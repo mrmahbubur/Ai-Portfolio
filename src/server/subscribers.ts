@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import { escapeHtml, safeEmailHref, sanitizeEmailSubject, stripHtmlTags } from './emailSanitizer.ts';
+import { serverConfig } from './config.ts';
 
 export interface SubscriberRecord {
   email: string;
@@ -477,11 +478,11 @@ export async function dispatchUpdateNotificationToSubscribers(
     customNote?: string;
     siteUrl?: string;
   },
-  transporter?: nodemailer.Transporter | null
+  transporter?: Transporter | null
 ): Promise<{ success: boolean; sentCount: number; totalSubscribers: number; updateRecord: SiteUpdateRecord }> {
   const subscribers = getAllSubscribers().filter((s) => s.receivePlatformUpdates);
   let sentCount = 0;
-  const gmailUser = process.env.GMAIL_USER || 'mr216873@gmail.com';
+  const gmailUser = serverConfig.gmailUser || 'mr216873@gmail.com';
 
   if (transporter && subscribers.length > 0) {
     for (const sub of subscribers) {

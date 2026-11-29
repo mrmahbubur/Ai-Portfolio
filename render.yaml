@@ -26,3 +26,7 @@ services:
         value: mr216873@gmail.com
       - key: ADMIN_SECRET
         generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: BIOMETRIC_TOKEN_SECRET
+        generateValue: true

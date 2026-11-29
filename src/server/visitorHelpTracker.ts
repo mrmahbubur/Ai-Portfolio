@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import { getVerifiedFacesLog } from './verifiedFaceStorage.ts';
 import { getAllSubscribers } from './subscribers.ts';
 import { getAllAccountsCount } from './accounts.ts';
@@ -8,6 +8,7 @@ import { getReferralStats } from './promotion.ts';
 import { getCurrentPolicies } from './annualUpdateEngine.ts';
 import { getAssistantSyncStatus } from './assistantBridge.ts';
 import { escapeHtml, sanitizeEmailSubject } from './emailSanitizer.ts';
+import { serverConfig } from './config.ts';
 
 export interface VisitorHelpRecord {
   trackingNumber: string; // e.g. "MRS-AID-10001"
@@ -914,7 +915,7 @@ Direct recipient: mr216873@gmail.com
  * Strictly guarantees execution ONCE A MONTH unless forced.
  */
 export async function sendMonthlyReport(
-  transporter?: nodemailer.Transporter | null,
+  transporter?: Transporter | null,
   force: boolean = false,
   targetMonth?: string
 ): Promise<{
@@ -968,7 +969,7 @@ export async function sendMonthlyReport(
 
   if (transporter) {
     try {
-      const gmailUser = process.env.GMAIL_USER || OWNER_EMAIL;
+      const gmailUser = serverConfig.gmailUser || OWNER_EMAIL;
       await transporter.sendMail({
         from: `"M R S Monthly Operations" <${gmailUser}>`,
         to: OWNER_EMAIL,
@@ -1011,7 +1012,7 @@ let reportSchedulerInterval: NodeJS.Timeout | null = null;
 /**
  * Checks and triggers the monthly report strictly once a month
  */
-export async function checkAndTriggerMonthlyReport(transporter?: nodemailer.Transporter | null) {
+export async function checkAndTriggerMonthlyReport(transporter?: Transporter | null) {
   ensureDataFiles();
   const now = new Date();
   const currentMonthKey = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
@@ -1050,7 +1051,7 @@ export async function checkAndTriggerMonthlyReport(transporter?: nodemailer.Tran
  * Starts a background timer that checks for monthly report dispatch every 6 hours.
  * Dispatches strictly once per month.
  */
-export function startMonthlyReportScheduler(getTransporter: () => nodemailer.Transporter | null) {
+export function startMonthlyReportScheduler(getTransporter: () => Transporter | null) {
   if (reportSchedulerInterval) return;
 
   // Run initial check 15 seconds after server startup

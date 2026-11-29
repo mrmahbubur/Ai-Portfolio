@@ -378,18 +378,35 @@ export default function App() {
           const parsed = readStoredAuthUser();
           if (parsed?.isServerAccount && parsed.email) {
             applyAuthSessionUser(parsed, { persist: false });
-            // Silently refresh server subscriber status to keep persisted server account current
-            fetch(`/api/subscribers/status?email=${encodeURIComponent(parsed.email)}`)
-              .then((res) => (res.ok ? res.json() : null))
-              .then((data) => {
-                if (!active || !data?.subscriber) return;
-                const refreshed = {
+            // Verify server HttpOnly session cookie validity and refresh subscriber status
+            fetch('/api/auth/session', { credentials: 'same-origin' })
+              .then(async (sessionRes) => {
+                if (!active) return;
+                if (sessionRes.status === 401) {
+                  applyAuthSessionUser(null);
+                  return;
+                }
+                const sessionData = sessionRes.ok ? await sessionRes.json().catch(() => null) : null;
+                if (sessionData?.authenticated && sessionData.user) {
+                  applyAuthSessionUser({
+                    ...parsed,
+                    ...sessionData.user,
+                    isServerAccount: true,
+                  });
+                }
+                const subRes = await fetch(
+                  `/api/subscribers/status?email=${encodeURIComponent(parsed.email || '')}`
+                ).catch(() => null);
+                const subData = subRes?.ok ? await subRes.json().catch(() => null) : null;
+                if (!active || !subData?.subscriber) return;
+                applyAuthSessionUser({
                   ...parsed,
-                  displayName: data.subscriber.name || parsed.displayName,
-                  receivePlatformUpdates: Boolean(data.subscriber.receivePlatformUpdates),
-                  receiveBlogUpdates: Boolean(data.subscriber.receiveBlogUpdates),
-                };
-                applyAuthSessionUser(refreshed);
+                  ...(sessionData?.user || {}),
+                  displayName: subData.subscriber.name || sessionData?.user?.displayName || parsed.displayName,
+                  receivePlatformUpdates: Boolean(subData.subscriber.receivePlatformUpdates),
+                  receiveBlogUpdates: Boolean(subData.subscriber.receiveBlogUpdates),
+                  isServerAccount: true,
+                });
               })
               .catch(() => {});
           } else {

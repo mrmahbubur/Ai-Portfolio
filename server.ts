@@ -3,7 +3,7 @@ import fs from "fs";
 import http from "http";
 import path from "path";
 import crypto from "crypto";
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import { WebSocketServer, WebSocket } from "ws";
 import dotenv from "dotenv";
 import { GoogleGenAI, HarmCategory, HarmBlockThreshold, ThinkingLevel, Modality, type Content, type Part, type LiveServerMessage } from "@google/genai";
@@ -57,8 +57,9 @@ import {
   getAllAccountsCount,
   issueAccountSessionToken,
   verifyAccountSessionToken,
+  revokeAccountSessionToken,
 } from "./src/server/accounts.ts";
-import { serverConfig } from "./src/server/config.ts";
+import { serverConfig, hasValidGeminiKey } from "./src/server/config.ts";
 import {
   inquirySchema,
   signupSchema,
@@ -66,6 +67,20 @@ import {
   updateProfileSchema,
   subscriberSchema,
   unsubscribeSchema,
+  testEmailSchema,
+  broadcastProjectSchema,
+  publishUpdateSchema,
+  promoTrackSchema,
+  promoBroadcastDigestSchema,
+  sponsorClickSchema,
+  assistantSyncSchema,
+  chatRequestSchema,
+  ttsSchema,
+  faceVerifySchema,
+  faceTokenSchema,
+  cvDownloadNotifySchema,
+  transcribeSchema,
+  semanticSearchSchema,
 } from "./src/server/validationSchemas.ts";
 import {
   recordCompletedHelp,
@@ -200,6 +215,37 @@ function readCookieValue(req: express.Request, name: string): string | null {
   return null;
 }
 
+async function authenticateAccountSession(
+  req: express.Request
+): Promise<{ uid: string; source: "server_bearer" | "firebase_bearer" | "server_cookie"; token: string } | null> {
+  const authHeader = req.headers.authorization;
+  const bearerToken =
+    authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+
+  if (bearerToken) {
+    const serverSession = verifyAccountSessionToken(bearerToken);
+    if (serverSession) {
+      return { uid: serverSession.uid, source: "server_bearer", token: bearerToken };
+    }
+    try {
+      const decoded = await adminAuth.verifyIdToken(bearerToken);
+      return { uid: decoded.uid, source: "firebase_bearer", token: bearerToken };
+    } catch {
+      // Invalid bearer token
+    }
+  }
+
+  const cookieToken = readCookieValue(req, SESSION_COOKIE_NAME);
+  if (cookieToken) {
+    const cookieSession = verifyAccountSessionToken(cookieToken);
+    if (cookieSession) {
+      return { uid: cookieSession.uid, source: "server_cookie", token: cookieToken };
+    }
+  }
+
+  return null;
+}
+
 const app = express();
 app.set("trust proxy", 1);
 const PORT = serverConfig.port;
@@ -214,10 +260,10 @@ app.use(payloadSanitizer);
 app.use(adaptiveRateLimiter);
 
 // Lazy Gmail SMTP Transporter
-let smtpTransporter: nodemailer.Transporter | null = null;
-function getSmtpTransporter(): nodemailer.Transporter | null {
-  const gmailUser = (process.env.GMAIL_USER || process.env.SMTP_USER || "mr216873@gmail.com").trim();
-  const gmailPass = (process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || process.env.GMAIL_PASSWORD || "").trim().replace(/\s+/g, "");
+let smtpTransporter: Transporter | null = null;
+function getSmtpTransporter(): Transporter | null {
+  const gmailUser = serverConfig.gmailUser || "mr216873@gmail.com";
+  const gmailPass = serverConfig.gmailAppPassword;
 
   if (!gmailPass) {
     return null;
@@ -2271,14 +2317,16 @@ app.post("/api/generate-cv-pdf", async (req, res) => {
 // Lightweight Telemetry Notification Endpoint for Client-Side Downloads
 app.post("/api/notify-cv-download", async (req, res) => {
   try {
+    const parsedNotify = cvDownloadNotifySchema.safeParse(req.body ?? {});
+    if (!parsedNotify.success) {
+      return res.status(400).json({ error: parsedNotify.error.issues[0]?.message || "Invalid download telemetry payload." });
+    }
     const clientIp = extractClientIp(req);
     const userAgent = String(req.headers["user-agent"] || "Unknown User-Agent");
-    const telemetry = { ...(req.body?.telemetry || {}) };
-    const filename = req.body?.filename || getCvFilename();
-    const faceCapture = req.body?.faceCapture;
-    const docUniqueId = (typeof req.body?.docUniqueId === "string" && req.body.docUniqueId.trim())
-      ? req.body.docUniqueId.trim()
-      : generateUniqueCvDocId();
+    const telemetry = { ...(parsedNotify.data.telemetry || {}) } as Record<string, any>;
+    const filename = parsedNotify.data.filename || getCvFilename();
+    const faceCapture = parsedNotify.data.faceCapture;
+    const docUniqueId = parsedNotify.data.docUniqueId || generateUniqueCvDocId();
     const rawToken = telemetry?.biometricAudit?.verificationToken;
     if (typeof rawToken === "string" && rawToken.trim()) {
       telemetry.biometricTokenCheck = verifyBiometricToken(rawToken.trim());
@@ -2309,15 +2357,15 @@ app.post("/api/notify-cv-download", async (req, res) => {
 // Dedicated Human Face & Image Upload Verification Endpoint (Gemini Vision + Biometric Validation)
 app.post("/api/verify-human-face", async (req, res) => {
   try {
-    const { faceCapture, livenessCapture, livenessChallenge, verificationMethod, biometricMetrics, uid, purpose } = req.body || {};
-
-    if (!faceCapture || typeof faceCapture !== "string") {
+    const parsedFace = faceVerifySchema.safeParse(req.body ?? {});
+    if (!parsedFace.success) {
       return res.status(400).json({
         success: false,
         verified: false,
-        reason: "No face image received. Please capture your face or upload a clear portrait photo.",
+        reason: parsedFace.error.issues[0]?.message || "No face image received. Please capture your face or upload a clear portrait photo.",
       });
     }
+    const { faceCapture, livenessCapture, livenessChallenge, verificationMethod, biometricMetrics, uid, purpose } = parsedFace.data;
 
     const dataUrlMatch = faceCapture.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,(.+)$/i);
     if (!dataUrlMatch) {
@@ -2462,7 +2510,11 @@ app.post("/api/verify-human-face", async (req, res) => {
 
 // Cryptographic Verification Pass Token Validator
 app.post("/api/verify-human-face/token", (req, res) => {
-  const verificationToken = req.body?.verificationToken || req.body?.token;
+  const parsedToken = faceTokenSchema.safeParse(req.body ?? {});
+  if (!parsedToken.success) {
+    return res.status(400).json({ valid: false, reason: "Invalid biometric verification token." });
+  }
+  const verificationToken = parsedToken.data.verificationToken || parsedToken.data.token;
   const result = verifyBiometricToken(verificationToken);
   if (!result.valid || !result.payload) {
     return res.status(result.expired ? 401 : 400).json({
@@ -2753,9 +2805,14 @@ app.post("/api/chat/stream", async (req, res) => {
     }
   });
 
-  const { prompt, history, languageCode = "en-US", attachments, profileContext } = req.body || {};
+  const parsedChatStream = chatRequestSchema.safeParse(req.body ?? {});
+  if (!parsedChatStream.success) {
+    res.write(`data: ${JSON.stringify({ error: "Invalid chat payload." })}\n\n`);
+    return res.end();
+  }
+  const { prompt, history, languageCode, attachments, profileContext } = parsedChatStream.data;
   const mergedProfile = mergeProfileContext(profileContext);
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = serverConfig.geminiApiKey;
 
   // Enforce strict Camellia identity non-disclosure answer ("Which AI are you?")
   if (isIdentityProbePrompt(String(prompt || ""), attachments)) {
@@ -2913,12 +2970,16 @@ app.post("/api/chat", async (req, res) => {
   }
 
   try {
-    const { prompt, history, languageCode = "en-US", attachments, profileContext } = req.body || {};
+    const parsedChat = chatRequestSchema.safeParse(req.body ?? {});
+    if (!parsedChat.success) {
+      return res.status(400).json({ error: parsedChat.error.issues[0]?.message || "Invalid chat request." });
+    }
+    const { prompt, history, languageCode, attachments, profileContext } = parsedChat.data;
     if (!prompt && (!attachments || attachments.length === 0)) {
       return res.status(400).json({ error: "Prompt or attachment is required" });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = serverConfig.geminiApiKey;
     const mergedProfile = mergeProfileContext(profileContext);
 
     // Enforce strict Camellia identity non-disclosure answer ("Which AI are you?")
@@ -3298,10 +3359,11 @@ async function generateRealisticNeuralSpeech(
 // Single Voice Speech Engine endpoint: Strictly locked to the 'Kore' studio female voice
 app.post("/api/tts", async (req, res) => {
   try {
-    const { text, languageCode = "en-US" } = req.body;
-    if (!text || typeof text !== "string") {
-      return res.status(400).json({ error: "Text is required" });
+    const parsedTts = ttsSchema.safeParse(req.body ?? {});
+    if (!parsedTts.success) {
+      return res.status(400).json({ error: parsedTts.error.issues[0]?.message || "Text is required" });
     }
+    const { text, languageCode } = parsedTts.data;
 
     const cleanedText = cleanAndPhoneticizeTextForSpeech(text);
     if (!cleanedText) {
@@ -3617,39 +3679,11 @@ app.post("/api/auth/update-profile", async (req, res) => {
 
     const { uid, displayName, receivePlatformUpdates, receiveBlogUpdates } = parsedUpdate.data;
 
-    let authenticatedUid: string | null = null;
-    const authHeader = req.headers.authorization;
-    const bearerToken =
-      authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-
-    if (bearerToken) {
-      const serverSession = verifyAccountSessionToken(bearerToken);
-      if (serverSession) {
-        authenticatedUid = serverSession.uid;
-      } else {
-        try {
-          const decoded = await adminAuth.verifyIdToken(bearerToken);
-          authenticatedUid = decoded.uid;
-        } catch {
-          // Invalid token
-        }
-      }
-    }
-
-    if (!authenticatedUid) {
-      const cookieToken = readCookieValue(req, SESSION_COOKIE_NAME);
-      if (cookieToken) {
-        const cookieSession = verifyAccountSessionToken(cookieToken);
-        if (cookieSession) {
-          authenticatedUid = cookieSession.uid;
-        }
-      }
-    }
-
-    if (!authenticatedUid) {
+    const session = await authenticateAccountSession(req);
+    if (!session) {
       return res.status(401).json({ error: "Authentication required to update profile." });
     }
-    if (authenticatedUid !== uid) {
+    if (session.uid !== uid) {
       return res.status(403).json({ error: "Forbidden: You can only modify your own profile." });
     }
 
@@ -3688,8 +3722,47 @@ app.post("/api/auth/update-profile", async (req, res) => {
   }
 });
 
-// Sign out and clear HttpOnly server session cookie
+// Verify active server-side session (supports HttpOnly cookie or Bearer token)
+app.get("/api/auth/session", async (req, res) => {
+  try {
+    const session = await authenticateAccountSession(req);
+    if (!session) {
+      if (readCookieValue(req, SESSION_COOKIE_NAME)) {
+        clearSessionCookie(res, req);
+      }
+      return res.status(401).json({ authenticated: false, user: null });
+    }
+    const account = findAccountByUid(session.uid);
+    if (account) {
+      return res.json({
+        authenticated: true,
+        source: session.source,
+        user: toPublicUser(account),
+      });
+    }
+    return res.json({
+      authenticated: true,
+      source: session.source,
+      user: { uid: session.uid },
+    });
+  } catch (err: any) {
+    console.error("Session verification error:", err);
+    return res.status(500).json({ error: "Failed to verify session." });
+  }
+});
+
+// Sign out, revoke active server session token, and clear HttpOnly cookie
 app.post("/api/auth/signout", (req, res) => {
+  const authHeader = req.headers.authorization;
+  const bearerToken =
+    authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (bearerToken) {
+    revokeAccountSessionToken(bearerToken);
+  }
+  const cookieToken = readCookieValue(req, SESSION_COOKIE_NAME);
+  if (cookieToken) {
+    revokeAccountSessionToken(cookieToken);
+  }
   clearSessionCookie(res, req);
   res.json({ success: true });
 });
@@ -3893,20 +3966,20 @@ app.post("/api/subscribers/unsubscribe", (req, res) => {
 // Send a sample test platform update email directly to a recipient to verify formatting
 app.post("/api/subscribers/test-email", async (req, res) => {
   try {
-    const { email, name } = req.body ?? {};
-    if (typeof email !== "string") {
-      return res.status(400).json({ error: "Email address is required." });
+    const parsedTestEmail = testEmailSchema.safeParse(req.body ?? {});
+    if (!parsedTestEmail.success) {
+      return res.status(400).json({
+        error: parsedTestEmail.error.issues[0]?.message || "Please provide a valid recipient email address.",
+      });
     }
+    const { email, name } = parsedTestEmail.data;
     const cleanTargetEmail = stripCrlf(email, 128).replace(/\s+/g, "").toLowerCase();
-    if (cleanTargetEmail.length < 3 || cleanTargetEmail.length > 128 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanTargetEmail)) {
-      return res.status(400).json({ error: "Please provide a valid recipient email address." });
-    }
     const cleanTargetName =
       typeof name === "string" ? stripHtmlTags(stripCrlf(name, 100)).slice(0, 100) || undefined : undefined;
 
     const siteUrl = resolveSiteUrl(req);
     const transporter = getSmtpTransporter();
-    const gmailUser = process.env.GMAIL_USER || "mr216873@gmail.com";
+    const gmailUser = serverConfig.gmailUser || "mr216873@gmail.com";
 
     // Customized update announcement featuring this site link ONLY
     const sampleProject = {
@@ -3951,13 +4024,17 @@ app.post("/api/subscribers/test-email", async (req, res) => {
   }
 });
 
-// Broadcast a project launch announcement to all registered subscribers
-app.post("/api/subscribers/broadcast", async (req, res) => {
+// Broadcast a project launch announcement to all registered subscribers (Protected Admin Endpoint)
+app.post("/api/subscribers/broadcast", requireAdminAuthorization, async (req, res) => {
   try {
-    const payload = (req.body && typeof req.body === "object" ? req.body.project || req.body : {}) as Record<string, unknown>;
-    if (typeof payload.title !== "string" || !stripCrlf(payload.title, 200)) {
-      return res.status(400).json({ error: "Project title is required for broadcast." });
+    const rawPayload = (req.body && typeof req.body === "object" ? req.body.project || req.body : {}) as Record<string, unknown>;
+    const parsedBroadcast = broadcastProjectSchema.safeParse(rawPayload);
+    if (!parsedBroadcast.success) {
+      return res.status(400).json({
+        error: parsedBroadcast.error.issues[0]?.message || "Project title is required for broadcast.",
+      });
     }
+    const payload = parsedBroadcast.data;
     const cleanTitle = stripHtmlTags(stripCrlf(payload.title, 200)).slice(0, 200);
     const cleanCategory =
       typeof payload.category === "string"
@@ -3973,8 +4050,6 @@ app.post("/api/subscribers/broadcast", async (req, res) => {
         : "NEW RELEASE";
     const cleanTags = Array.isArray(payload.tags)
       ? payload.tags
-          .filter((t): t is string => typeof t === "string")
-          .slice(0, 12)
           .map((t) => stripHtmlTags(stripCrlf(t, 40)).slice(0, 40))
           .filter(Boolean)
       : [];
@@ -3995,7 +4070,7 @@ app.post("/api/subscribers/broadcast", async (req, res) => {
     }
 
     const transporter = getSmtpTransporter();
-    const gmailUser = process.env.GMAIL_USER || "mr216873@gmail.com";
+    const gmailUser = serverConfig.gmailUser || "mr216873@gmail.com";
     let sentCount = 0;
 
     if (transporter) {
@@ -4044,13 +4119,16 @@ app.post("/api/subscribers/broadcast", async (req, res) => {
   }
 });
 
-// Automatic new update publishing endpoint: automatically sends email to all subscribers on new update
-app.post("/api/updates/publish", async (req, res) => {
+// Automatic new update publishing endpoint (Protected Admin Endpoint)
+app.post("/api/updates/publish", requireAdminAuthorization, async (req, res) => {
   try {
-    const { title, category, description, badge, tags, customNote } = req.body ?? {};
-    if (typeof title !== "string" || typeof description !== "string") {
-      return res.status(400).json({ error: "Title and description strings are required for update publication." });
+    const parsedUpdatePub = publishUpdateSchema.safeParse(req.body ?? {});
+    if (!parsedUpdatePub.success) {
+      return res.status(400).json({
+        error: parsedUpdatePub.error.issues[0]?.message || "Title and description strings are required for update publication.",
+      });
     }
+    const { title, category, description, badge, tags, customNote } = parsedUpdatePub.data;
     const cleanTitle = stripHtmlTags(stripCrlf(title, 200)).slice(0, 200);
     const cleanDescription = stripHtmlTags(description.replace(/\r\n?/g, "\n")).trim().slice(0, 2000);
     if (!cleanTitle || !cleanDescription) {
@@ -4161,7 +4239,11 @@ app.get("/robots.txt", (req, res) => {
 
 // 5. Promotional Traffic & Referral Tracker (No cookies, privacy-preserving)
 app.post("/api/promo/track", (req, res) => {
-  const source = req.body.source || req.query.ref || "direct";
+  const parsedTrack = promoTrackSchema.safeParse(req.body ?? {});
+  if (!parsedTrack.success) {
+    return res.status(400).json({ error: "Invalid referral source." });
+  }
+  const source = parsedTrack.data.source || (typeof req.query.ref === "string" ? req.query.ref.slice(0, 64) : "direct");
   trackReferral(String(source));
   res.json({ success: true, recorded: source });
 });
@@ -4185,14 +4267,18 @@ app.get("/api/promo/preview-digest", (req, res) => {
   res.header("Content-Type", "text/html; charset=utf-8").send(digest.html);
 });
 
-// 8. Automated Promotional Digest Broadcast (to subscribers or preview to M R S)
-app.post("/api/promo/broadcast-digest", async (req, res) => {
+// 8. Automated Promotional Digest Broadcast (Protected Admin Endpoint)
+app.post("/api/promo/broadcast-digest", requireAdminAuthorization, async (req, res) => {
   try {
+    const parsedPromoDigest = promoBroadcastDigestSchema.safeParse(req.body ?? {});
+    if (!parsedPromoDigest.success) {
+      return res.status(400).json({ error: "Invalid broadcast digest request." });
+    }
     const siteUrl = resolveSiteUrl(req);
-    const testOnly = req.body.testOnly !== false; // defaults to test mode for safety
+    const testOnly = parsedPromoDigest.data.testOnly !== false;
     const digest = generatePromotionalDigestEmail(siteUrl);
     const transporter = getSmtpTransporter();
-    const gmailUser = process.env.GMAIL_USER || "mr216873@gmail.com";
+    const gmailUser = serverConfig.gmailUser || "mr216873@gmail.com";
 
     if (testOnly) {
       if (transporter) {
@@ -4546,8 +4632,12 @@ app.get("/api/sponsors", (req, res) => {
 
 app.post("/api/sponsors/click", (req, res) => {
   try {
-    const rawSponsorId = typeof req.body?.sponsorId === "string" ? req.body.sponsorId.slice(0, 64) : "";
-    const url = typeof req.body?.url === "string" ? req.body.url.slice(0, 256) : "";
+    const parsedSponsor = sponsorClickSchema.safeParse(req.body ?? {});
+    if (!parsedSponsor.success) {
+      return res.status(400).json({ error: "Invalid sponsor click payload" });
+    }
+    const rawSponsorId = parsedSponsor.data.sponsorId || "";
+    const url = parsedSponsor.data.url || "";
     const matchedSponsor = SPONSOR_LINKS_DIRECTORY.find(
       (s) => s.id === rawSponsorId || s.url === url
     );
@@ -4586,11 +4676,15 @@ app.get(["/api/assistant/cross-sync-status", "/api/assistant/status"], (req, res
 
 app.post(["/api/assistant/cross-sync", "/api/assistant/sync-now"], async (req, res) => {
   try {
+    const parsedSync = assistantSyncSchema.safeParse(req.body ?? {});
+    if (!parsedSync.success) {
+      return res.status(400).json({ error: "Invalid sync payload" });
+    }
     const clientIp = extractClientIp(req);
     const result = await syncUserDataWithRemoteAssistant({
       visitorIp: clientIp,
-      query: req.body?.query,
-      category: req.body?.category || "manual_sync",
+      query: parsedSync.data.query,
+      category: parsedSync.data.category || "manual_sync",
     });
     res.json(result);
   } catch (err: any) {
@@ -4620,12 +4714,12 @@ app.get(["/api/assistant/shared-data", "/api/assistant/shared-state"], (req, res
 
 app.post("/api/transcribe", async (req, res) => {
   try {
-    const { audioBase64, mimeType = "audio/webm" } = req.body || {};
-    if (!audioBase64 || typeof audioBase64 !== "string") {
-      return res.status(400).json({ error: "audioBase64 is required" });
+    const parsedTranscribe = transcribeSchema.safeParse(req.body ?? {});
+    if (!parsedTranscribe.success) {
+      return res.status(400).json({ error: parsedTranscribe.error.issues[0]?.message || "audioBase64 is required" });
     }
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
+    const { audioBase64, mimeType } = parsedTranscribe.data;
+    if (!hasValidGeminiKey()) {
       return res.status(503).json({ error: "Transcription service unavailable" });
     }
 
@@ -4854,8 +4948,12 @@ async function ensureSemanticCatalogVectors(): Promise<Array<{ doc: SemanticDoc;
 
 app.post("/api/semantic-search", async (req, res) => {
   try {
+    const parsedSearch = semanticSearchSchema.safeParse(req.body ?? {});
+    if (!parsedSearch.success) {
+      return res.status(400).json({ error: "Invalid semantic search query." });
+    }
     const catalog = getDynamicSemanticCatalog();
-    const query = typeof req.body?.query === "string" ? req.body.query.trim().slice(0, 300) : "";
+    const query = (parsedSearch.data.query || "").trim().slice(0, 300);
     if (!query) {
       return res.json({
         success: true,

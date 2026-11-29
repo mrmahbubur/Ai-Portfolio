@@ -100,12 +100,43 @@ function verifyPassword(password: string, storedHash: string, salt: string): boo
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+interface ActiveSessionRecord {
+  uid: string;
+  issuedAt: number;
+  expiresAt: number;
+}
+
+const activeSessionRegistry = new Map<string, ActiveSessionRecord>();
+const revokedSessionRegistry = new Map<string, number>();
+
+function pruneExpiredSessions(now = Date.now()): void {
+  for (const [jti, session] of activeSessionRegistry.entries()) {
+    if (now >= session.expiresAt) {
+      activeSessionRegistry.delete(jti);
+    }
+  }
+  for (const [jti, exp] of revokedSessionRegistry.entries()) {
+    if (now >= exp) {
+      revokedSessionRegistry.delete(jti);
+    }
+  }
+}
+
+setInterval(() => pruneExpiredSessions(), 10 * 60 * 1000).unref?.();
+
 export function issueAccountSessionToken(uid: string, ttlMs = 7 * 24 * 60 * 60 * 1000): string {
+  const now = Date.now();
+  pruneExpiredSessions(now);
+  const jti = crypto.randomBytes(16).toString('hex');
+  const exp = now + ttlMs;
   const payloadObj = {
     uid,
-    exp: Date.now() + ttlMs,
-    nonce: crypto.randomBytes(8).toString('hex'),
+    jti,
+    iat: now,
+    exp,
   };
+  activeSessionRegistry.set(jti, { uid, issuedAt: now, expiresAt: exp });
+
   const payloadB64 = Buffer.from(JSON.stringify(payloadObj), 'utf-8').toString('base64url');
   const sig = crypto
     .createHmac('sha256', serverConfig.sessionSecret)
@@ -114,7 +145,9 @@ export function issueAccountSessionToken(uid: string, ttlMs = 7 * 24 * 60 * 60 *
   return `${payloadB64}.${sig}`;
 }
 
-export function verifyAccountSessionToken(token: string): { uid: string } | null {
+export function verifyAccountSessionToken(
+  token: string
+): { uid: string; jti?: string; expiresAt: number } | null {
   if (!token || typeof token !== 'string') return null;
   const parts = token.trim().split('.');
   if (parts.length !== 2) return null;
@@ -130,20 +163,44 @@ export function verifyAccountSessionToken(token: string): { uid: string } | null
   try {
     const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf-8')) as {
       uid?: unknown;
+      jti?: unknown;
       exp?: unknown;
     };
+    const now = Date.now();
     if (
-      typeof parsed.uid === 'string' &&
-      /^[a-zA-Z0-9_-]{1,128}$/.test(parsed.uid) &&
-      typeof parsed.exp === 'number' &&
-      parsed.exp > Date.now()
+      typeof parsed.uid !== 'string' ||
+      !/^[a-zA-Z0-9_-]{1,128}$/.test(parsed.uid) ||
+      typeof parsed.exp !== 'number' ||
+      parsed.exp <= now
     ) {
-      return { uid: parsed.uid };
+      return null;
     }
+    const jti = typeof parsed.jti === 'string' ? parsed.jti : undefined;
+    if (jti && revokedSessionRegistry.has(jti)) {
+      return null;
+    }
+    // Ensure referenced account still exists on server
+    if (!findAccountByUid(parsed.uid)) {
+      return null;
+    }
+    return { uid: parsed.uid, jti, expiresAt: parsed.exp };
   } catch {
     return null;
   }
-  return null;
+}
+
+export function revokeAccountSessionToken(token: string | null | undefined): boolean {
+  if (!token || typeof token !== 'string') return false;
+  const verified = verifyAccountSessionToken(token);
+  if (!verified || !verified.jti) return false;
+  activeSessionRegistry.delete(verified.jti);
+  revokedSessionRegistry.set(verified.jti, verified.expiresAt);
+  return true;
+}
+
+export function getActiveSessionsCount(): number {
+  pruneExpiredSessions();
+  return activeSessionRegistry.size;
 }
 
 export function toPublicUser(account: UserAccountRecord): PublicUserAccount {

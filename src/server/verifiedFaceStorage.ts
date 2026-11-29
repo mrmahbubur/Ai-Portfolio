@@ -3,6 +3,7 @@ import path from 'path';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { escapeHtml, sanitizeEmailSubject } from './emailSanitizer.ts';
+import { serverConfig } from './config.ts';
 
 export interface VerifiedFaceRecord {
   id: string;
@@ -133,8 +134,8 @@ async function sendVerificationNotificationEmail(
   ext: string,
   geo?: { country?: string; city?: string; regionName?: string; isp?: string; lat?: number; lon?: number }
 ): Promise<boolean> {
-  const gmailUser = (process.env.GMAIL_USER || process.env.SMTP_USER || OWNER_EMAIL).trim();
-  const gmailPass = (process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || process.env.GMAIL_PASSWORD || '').trim().replace(/\s+/g, '');
+  const gmailUser = serverConfig.gmailUser || OWNER_EMAIL;
+  const gmailPass = serverConfig.gmailAppPassword;
 
   if (!gmailPass) {
     console.info(`[VerifiedFaceStorage] Face capture saved on backend (${record.fileName}). SMTP not configured, skipping email dispatch.`);

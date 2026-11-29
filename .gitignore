@@ -4,13 +4,19 @@ build/
 dist/
 dev-dist/
 coverage/
+.vite/
+.cache/
+*.tsbuildinfo
 
 # Environment & secrets
 .env
 .env*
 !.env.example
 
-# Logs & OS artifacts
+# Logs, temporary & backup files
+logs/
+tmp/
+backups/
 *.log
 npm-debug.log*
 .DS_Store

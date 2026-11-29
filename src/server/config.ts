@@ -54,6 +54,10 @@ export const serverConfig = {
   ).trim(),
   sqlHost: (process.env.SQL_HOST || '').trim(),
   sqlDbName: (process.env.SQL_DB_NAME || '').trim(),
+  sqlUser: (process.env.SQL_USER || '').trim(),
+  sqlPassword: (process.env.SQL_PASSWORD || '').trim(),
+  sqlAdminUser: (process.env.SQL_ADMIN_USER || '').trim(),
+  sqlAdminPassword: (process.env.SQL_ADMIN_PASSWORD || '').trim(),
 } as const;
 
 export function hasValidGeminiKey(): boolean {

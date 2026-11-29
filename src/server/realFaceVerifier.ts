@@ -374,7 +374,7 @@ export async function verifyRealHumanFace(params: {
   }
 
   // Step 2: Primary Neural Biometric Verification via Gemini Vision
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const apiKey = serverConfig.geminiApiKey;
   if (apiKey && apiKey !== 'MY_GEMINI_API_KEY' && apiKey !== 'your_gemini_api_key_here') {
     const ai =
       params.aiClient ||

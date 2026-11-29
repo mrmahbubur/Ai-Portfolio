@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import nodemailer from 'nodemailer';
 import { escapeHtml, sanitizeEmailSubject } from './emailSanitizer.ts';
+import { serverConfig } from './config.ts';
 
 export interface SitePolicyItem {
   id: string;
@@ -253,8 +254,8 @@ function savePoliciesManifest(manifest: SitePoliciesManifest) {
  * Sends notification email to M R S when an annual update executes.
  */
 async function sendAnnualUpdateEmail(manifest: SitePoliciesManifest, updateType: 'annual_rollover' | 'system_refresh') {
-  const gmailUser = (process.env.GMAIL_USER || process.env.SMTP_USER || OWNER_EMAIL).trim();
-  const gmailPass = (process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || process.env.GMAIL_PASSWORD || '').trim().replace(/\s+/g, '');
+  const gmailUser = serverConfig.gmailUser || OWNER_EMAIL;
+  const gmailPass = serverConfig.gmailAppPassword;
 
   if (!gmailPass) {
     console.info(`[AnnualUpdate] SMTP not configured. Annual update for year ${manifest.effectiveYear} logged to backend storage.`);
