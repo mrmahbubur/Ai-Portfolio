@@ -7,11 +7,9 @@
  */
 import crypto from 'crypto';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { serverConfig } from './config.ts';
 
-const RUNTIME_HMAC_SECRET =
-  process.env.BIOMETRIC_TOKEN_SECRET ||
-  process.env.SESSION_SECRET ||
-  crypto.randomBytes(32).toString('hex');
+const RUNTIME_HMAC_SECRET = serverConfig.biometricTokenSecret;
 
 export interface BiometricPassPayload {
   verificationId: string;

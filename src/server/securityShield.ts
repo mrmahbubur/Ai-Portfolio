@@ -1,9 +1,13 @@
+import crypto from 'crypto';
+import helmet from 'helmet';
 import { Request, Response, NextFunction } from 'express';
 import { adminAuth } from '../lib/firebase-admin.ts';
+import { serverConfig } from './config.ts';
 
 const ADMIN_OWNER_EMAIL = 'mr216873@gmail.com';
+const HEALTH_PATHS = new Set(['/health', '/api/health', '/ready']);
 
-// In-Memory IP Sliding Window Rate Limiter
+// In-Memory IP Sliding Window Rate Limiters
 interface RateBucket {
   count: number;
   resetAt: number;
@@ -12,18 +16,19 @@ interface RateBucket {
 const generalRateLimitStore = new Map<string, RateBucket>();
 const sensitiveActionRateLimitStore = new Map<string, RateBucket>();
 const submissionRateLimitStore = new Map<string, RateBucket>();
+const authRateLimitStore = new Map<string, RateBucket>();
 
-// Clean expired buckets every 5 minutes
 setInterval(() => {
   const now = Date.now();
-  for (const [ip, bucket] of generalRateLimitStore.entries()) {
-    if (now > bucket.resetAt) generalRateLimitStore.delete(ip);
-  }
-  for (const [ip, bucket] of sensitiveActionRateLimitStore.entries()) {
-    if (now > bucket.resetAt) sensitiveActionRateLimitStore.delete(ip);
-  }
-  for (const [ip, bucket] of submissionRateLimitStore.entries()) {
-    if (now > bucket.resetAt) submissionRateLimitStore.delete(ip);
+  for (const store of [
+    generalRateLimitStore,
+    sensitiveActionRateLimitStore,
+    submissionRateLimitStore,
+    authRateLimitStore,
+  ]) {
+    for (const [ip, bucket] of store.entries()) {
+      if (now > bucket.resetAt) store.delete(ip);
+    }
   }
 }, 5 * 60 * 1000);
 
@@ -42,31 +47,141 @@ export function extractClientIp(req: Request): string {
   return req.socket.remoteAddress || req.ip || '127.0.0.1';
 }
 
+function normalizeRequestPath(rawPath: string): string {
+  const collapsed = (rawPath || '/').toLowerCase().replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  return collapsed || '/';
+}
+
 /**
- * 1. Security Headers Middleware (OWASP & Industry Standard Hardening)
+ * 0. Production HTTPS Enforcement (redirects plain HTTP browser traffic to HTTPS)
  */
+export function httpsRedirectMiddleware(req: Request, res: Response, next: NextFunction) {
+  if (!serverConfig.isProduction) {
+    return next();
+  }
+  const normalizedPath = normalizeRequestPath(req.path);
+  if (HEALTH_PATHS.has(normalizedPath)) {
+    return next();
+  }
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim();
+  if (
+    forwardedProto === 'http' &&
+    /^[a-zA-Z0-9.-]+(?::[0-9]{1,5})?$/.test(rawHost) &&
+    !rawHost.startsWith('127.0.0.1') &&
+    !rawHost.startsWith('localhost')
+  ) {
+    return res.redirect(301, `https://${rawHost}${req.originalUrl}`);
+  }
+  next();
+}
+
+/**
+ * 1. Helmet + Security Headers Middleware (CSP, HSTS, Clickjacking & MIME hardening)
+ */
+const helmetMiddleware = helmet({
+  contentSecurityPolicy: {
+    useDefaults: false,
+    directives: {
+      defaultSrc: ["'self'"],
+      baseUri: ["'self'"],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'self'"],
+      scriptSrc: [
+        "'self'",
+        "'unsafe-inline'",
+        ...(serverConfig.isProduction ? [] : ["'unsafe-eval'"]),
+        'https://apis.google.com',
+        'https://accounts.google.com',
+        'https://www.gstatic.com',
+      ],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+      mediaSrc: ["'self'", 'data:', 'blob:', 'https:'],
+      connectSrc: ["'self'", 'ws:', 'wss:', 'https:'],
+      frameSrc: ["'self'", 'https://accounts.google.com', 'https://*.firebaseapp.com', 'https:'],
+      formAction: ["'self'", 'https://mail.google.com'],
+    },
+  },
+  crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  frameguard: { action: 'sameorigin' },
+  hsts: serverConfig.isProduction ? { maxAge: 31536000, includeSubDomains: true } : false,
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+});
+
 export function securityHeadersMiddleware(req: Request, res: Response, next: NextFunction) {
-  // Conceal server stack
-  res.removeHeader('X-Powered-By');
-
-  // Protection against MIME type sniffing
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-
-  // Cross-Site Scripting (XSS) filter
-  res.setHeader('X-XSS-Protection', '1; mode=block');
-
-  // Referrer Policy
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-
-  // Clickjacking defense: Allow legitimate same-origin framing (and allow Blogspot embed when needed)
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-
-  // Device & API Permissions Policy
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(), payment=()');
+  return helmetMiddleware(req, res, next);
+}
 
-  // Cross-Origin Opener Policy
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+/**
+ * 1b. Strict API CORS & Cross-Origin Mutation Guard
+ */
+function buildAllowedHosts(req: Request): Set<string> {
+  const hosts = new Set<string>();
+  const addHost = (raw: string | undefined) => {
+    if (!raw) return;
+    const cleaned = raw.split(',')[0].trim().toLowerCase();
+    if (cleaned) hosts.add(cleaned);
+  };
+  addHost(typeof req.headers['x-forwarded-host'] === 'string' ? req.headers['x-forwarded-host'] : undefined);
+  addHost(typeof req.headers.host === 'string' ? req.headers.host : undefined);
 
+  for (const envUrl of [serverConfig.appUrl, serverConfig.renderExternalUrl, serverConfig.sharedAppUrl]) {
+    if (!envUrl) continue;
+    try {
+      hosts.add(new URL(envUrl).host.toLowerCase());
+    } catch {}
+  }
+  hosts.add('camellia-assistant.ai.studio');
+  return hosts;
+}
+
+export function isAllowedCorsOrigin(req: Request, originHeader: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(originHeader);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return false;
+  }
+  const originHost = parsed.host.toLowerCase();
+  if (!serverConfig.isProduction && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
+    return true;
+  }
+  return buildAllowedHosts(req).has(originHost);
+}
+
+export function strictApiCorsMiddleware(req: Request, res: Response, next: NextFunction) {
+  if (!req.path.startsWith('/api/')) {
+    return next();
+  }
+  const origin = String(req.headers.origin || '').trim();
+  res.setHeader('Vary', 'Origin');
+
+  if (origin) {
+    if (!isAllowedCorsOrigin(req, origin)) {
+      return res.status(403).json({ error: 'Cross-origin request blocked by policy.' });
+    }
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  }
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
   next();
 }
 
@@ -108,17 +223,14 @@ export function maliciousRequestGuard(req: Request, res: Response, next: NextFun
   const urlLower = req.originalUrl.toLowerCase();
   const userAgent = String(req.headers['user-agent'] || '').toLowerCase();
 
-  // Block directory traversal attempts
   if (urlLower.includes('..') || urlLower.includes('%2e%2e') || urlLower.includes('\\')) {
     return res.status(403).json({ error: 'Illegal request pattern' });
   }
 
-  // Block known vulnerability probes
   if (SUSPICIOUS_PATHS.some((path) => urlLower.includes(path))) {
     return res.status(404).json({ error: 'Resource not found' });
   }
 
-  // Block automated malicious vulnerability scanners
   if (MALICIOUS_USER_AGENTS.some((bot) => userAgent.includes(bot))) {
     return res.status(403).json({ error: 'Access forbidden for automated security scanners' });
   }
@@ -129,21 +241,29 @@ export function maliciousRequestGuard(req: Request, res: Response, next: NextFun
 /**
  * 3. Adaptive In-Memory Rate Limiter Middleware
  */
-function normalizeRequestPath(rawPath: string): string {
-  const collapsed = (rawPath || '/').toLowerCase().replace(/\/{2,}/g, '/').replace(/\/+$/, '');
-  return collapsed || '/';
+function checkBucket(store: Map<string, RateBucket>, key: string, limit: number, windowMs: number): boolean {
+  const now = Date.now();
+  const bucket = store.get(key) || { count: 0, resetAt: now + windowMs };
+  if (now > bucket.resetAt) {
+    bucket.count = 0;
+    bucket.resetAt = now + windowMs;
+  }
+  bucket.count++;
+  store.set(key, bucket);
+  return bucket.count <= limit;
 }
 
 export function adaptiveRateLimiter(req: Request, res: Response, next: NextFunction) {
   const normalizedPath = normalizeRequestPath(req.path);
-  if (normalizedPath === '/health' || normalizedPath === '/api/health' || normalizedPath === '/ready') {
+  if (HEALTH_PATHS.has(normalizedPath)) {
     return next();
   }
 
   const ip = extractClientIp(req);
-  const now = Date.now();
 
-  // Route Classification
+  const isAuthAttempt =
+    normalizedPath === '/api/auth/signin' ||
+    normalizedPath === '/api/auth/signup';
   const isSubmission =
     normalizedPath.startsWith('/api/inquiries') ||
     normalizedPath.startsWith('/api/subscribe');
@@ -152,44 +272,26 @@ export function adaptiveRateLimiter(req: Request, res: Response, next: NextFunct
     normalizedPath.startsWith('/api/generate-cv-pdf') ||
     normalizedPath.startsWith('/api/notify-cv-download');
 
-  if (isSubmission) {
-    const bucket = submissionRateLimitStore.get(ip) || { count: 0, resetAt: now + 5 * 60 * 1000 };
-    if (now > bucket.resetAt) {
-      bucket.count = 0;
-      bucket.resetAt = now + 5 * 60 * 1000;
+  if (isAuthAttempt) {
+    if (!checkBucket(authRateLimitStore, ip, 12, 15 * 60 * 1000)) {
+      return res.status(429).json({
+        error: 'Too many authentication attempts. Please wait 15 minutes before trying again.',
+      });
     }
-    bucket.count++;
-    submissionRateLimitStore.set(ip, bucket);
-
-    if (bucket.count > 10) {
+  } else if (isSubmission) {
+    if (!checkBucket(submissionRateLimitStore, ip, 10, 5 * 60 * 1000)) {
       return res.status(429).json({
         error: 'Too many submissions. Please wait 5 minutes before trying again.',
       });
     }
   } else if (isSensitiveVerification) {
-    const bucket = sensitiveActionRateLimitStore.get(ip) || { count: 0, resetAt: now + 60 * 1000 };
-    if (now > bucket.resetAt) {
-      bucket.count = 0;
-      bucket.resetAt = now + 60 * 1000;
-    }
-    bucket.count++;
-    sensitiveActionRateLimitStore.set(ip, bucket);
-
-    if (bucket.count > 20) {
+    if (!checkBucket(sensitiveActionRateLimitStore, ip, 20, 60 * 1000)) {
       return res.status(429).json({
         error: 'Verification rate limit exceeded. Please wait a moment before trying again.',
       });
     }
   } else if (normalizedPath === '/api' || normalizedPath.startsWith('/api/')) {
-    const bucket = generalRateLimitStore.get(ip) || { count: 0, resetAt: now + 60 * 1000 };
-    if (now > bucket.resetAt) {
-      bucket.count = 0;
-      bucket.resetAt = now + 60 * 1000;
-    }
-    bucket.count++;
-    generalRateLimitStore.set(ip, bucket);
-
-    if (bucket.count > 200) {
+    if (!checkBucket(generalRateLimitStore, ip, 200, 60 * 1000)) {
       return res.status(429).json({
         error: 'Rate limit reached. Please slow down requests.',
       });
@@ -200,8 +302,17 @@ export function adaptiveRateLimiter(req: Request, res: Response, next: NextFunct
 }
 
 /**
- * 4. Administrative Authorization Guard
- * Accepts configured environment secrets or a verified Firebase Admin ID token belonging to the owner email.
+ * Constant-time token comparison using SHA-256 digests.
+ */
+function timingSafeTokenMatch(provided: string, expected: string): boolean {
+  const a = crypto.createHash('sha256').update(provided).digest();
+  const b = crypto.createHash('sha256').update(expected).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * 4. Administrative Authorization Guard (Least Privilege)
+ * Accepts configured ADMIN_SECRET/ADMIN_KEY or a verified Firebase Admin ID token for owner email.
  */
 export async function requireAdminAuthorization(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers['authorization'];
@@ -217,15 +328,9 @@ export async function requireAdminAuthorization(req: Request, res: Response, nex
     providedToken = authHeader.substring(7).trim();
   }
 
-  const allowedKeys = [
-    process.env.ADMIN_SECRET,
-    process.env.ADMIN_KEY,
-    process.env.GMAIL_APP_PASSWORD,
-  ]
-    .map((k) => (k || '').trim())
-    .filter(Boolean);
+  const allowedKeys = [serverConfig.adminSecret, serverConfig.adminKey].filter(Boolean);
 
-  if (providedToken && allowedKeys.includes(providedToken)) {
+  if (providedToken && allowedKeys.some((expected) => timingSafeTokenMatch(providedToken, expected))) {
     return next();
   }
 
@@ -254,7 +359,6 @@ export async function requireAdminAuthorization(req: Request, res: Response, nex
  */
 function sanitizeValue(val: any): any {
   if (typeof val === 'string') {
-    // Strip script tags and control characters from textual payloads
     return val
       .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
       .replace(/\0/g, '');

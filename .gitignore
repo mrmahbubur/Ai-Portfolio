@@ -1,9 +1,33 @@
+# Dependencies & build outputs
 node_modules/
 build/
 dist/
 dev-dist/
 coverage/
-.DS_Store
-*.log
+
+# Environment & secrets
+.env
 .env*
 !.env.example
+
+# Logs & OS artifacts
+*.log
+npm-debug.log*
+.DS_Store
+
+# Local databases & private runtime data exports (keep public manifests tracked)
+*.db
+*.sqlite
+*.sqlite3
+data/accounts.json
+data/assistant_cross_sync.json
+data/cv_downloads_log.json
+data/inquiries_log.json
+data/sponsors_stats.json
+data/subscribers.json
+data/updates.json
+data/verified_faces_log.json
+data/verified_faces/
+data/visitor_help_counter.json
+data/visitor_help_history.json
+data/visitor_help_monthly_reports.json

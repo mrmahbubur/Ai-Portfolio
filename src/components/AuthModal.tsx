@@ -44,6 +44,8 @@ import {
   handleFirestoreError,
   OperationType,
   writeStoredAuthUser,
+  setServerSessionToken,
+  getServerSessionToken,
   type AuthSessionUser,
 } from '../lib/firebase';
 import { formatFirebaseAuthError } from '../lib/firebaseAuthErrors';
@@ -346,6 +348,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const signinData = await signinRes.json().catch(() => ({}));
 
       if (signinRes.ok && signinData.success && signinData.user) {
+        if (typeof signinData.sessionToken === 'string') {
+          setServerSessionToken(signinData.sessionToken);
+        }
         const serverUser = signinData.user;
         const activeUser = {
           uid: serverUser.uid,
@@ -510,6 +515,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         if (signupRes.ok) {
           const signupData = await signupRes.json();
           if (signupData.success) {
+            if (typeof signupData.sessionToken === 'string') {
+              setServerSessionToken(signupData.sessionToken);
+            }
             serverUser = signupData.user as Partial<AuthSessionUser>;
             welcomeEmailSent = Boolean(signupData.welcomeEmailSent);
           }
@@ -677,11 +685,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
+      const idToken =
+        auth.currentUser && auth.currentUser.uid === currentUser.uid
+          ? await auth.currentUser.getIdToken().catch(() => null)
+          : null;
+      const activeBearerToken = idToken || getServerSessionToken();
+      const profileHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (activeBearerToken) {
+        profileHeaders['Authorization'] = `Bearer ${activeBearerToken}`;
+      }
+
       // 1. Sync with server account profile
       try {
         await fetch('/api/auth/update-profile', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: profileHeaders,
+          credentials: 'same-origin',
           body: JSON.stringify({
             uid: currentUser.uid,
             displayName: cleanName,
@@ -756,10 +775,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
+      const idToken =
+        auth.currentUser && auth.currentUser.uid === currentUser.uid
+          ? await auth.currentUser.getIdToken().catch(() => null)
+          : null;
+      const activeBearerToken = idToken || getServerSessionToken();
+      const prefsHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (activeBearerToken) {
+        prefsHeaders['Authorization'] = `Bearer ${activeBearerToken}`;
+      }
+
       // 1. Sync with server profile & subscriber cache
       const updateRes = await fetch('/api/auth/update-profile', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: prefsHeaders,
+        credentials: 'same-origin',
         body: JSON.stringify({
           uid: currentUser.uid,
           displayName: sanitizeSingleLineText(currentUser.displayName || '', INPUT_LIMITS.NAME_MAX) || undefined,
@@ -849,6 +879,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setErrorMsg(null);
     try {
       writeStoredAuthUser(null);
+      setServerSessionToken(null);
+      await fetch('/api/auth/signout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
       if (auth.currentUser) {
         await signOut(auth);
       }

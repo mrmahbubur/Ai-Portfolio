@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { serverConfig } from './config.ts';
 
 export interface UserAccountRecord {
   uid: string;
@@ -77,16 +78,72 @@ function persistAccounts() {
   }
 }
 
-// Password hashing helper
+// Password hashing helper (scrypt for new accounts, backwards-compatible PBKDF2 verification)
 function hashPassword(password: string, salt?: string): { hash: string; salt: string } {
   const generatedSalt = salt || crypto.randomBytes(16).toString('hex');
-  const hash = crypto.pbkdf2Sync(password, generatedSalt, 10000, 64, 'sha512').toString('hex');
-  return { hash, salt: generatedSalt };
+  const derived = crypto.scryptSync(password, generatedSalt, 64).toString('hex');
+  return { hash: `scrypt:${derived}`, salt: generatedSalt };
 }
 
-function verifyPassword(password: string, hash: string, salt: string): boolean {
-  const { hash: computedHash } = hashPassword(password, salt);
-  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(computedHash, 'hex'));
+function verifyPassword(password: string, storedHash: string, salt: string): boolean {
+  if (!storedHash || !salt) return false;
+  if (storedHash.startsWith('scrypt:')) {
+    const expectedHex = storedHash.slice('scrypt:'.length);
+    const derivedHex = crypto.scryptSync(password, salt, 64).toString('hex');
+    const a = Buffer.from(expectedHex, 'hex');
+    const b = Buffer.from(derivedHex, 'hex');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  const legacyHash = crypto.pbkdf2Sync(password, salt, 10000, 64, 'sha512').toString('hex');
+  const a = Buffer.from(storedHash, 'hex');
+  const b = Buffer.from(legacyHash, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+export function issueAccountSessionToken(uid: string, ttlMs = 7 * 24 * 60 * 60 * 1000): string {
+  const payloadObj = {
+    uid,
+    exp: Date.now() + ttlMs,
+    nonce: crypto.randomBytes(8).toString('hex'),
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payloadObj), 'utf-8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', serverConfig.sessionSecret)
+    .update(payloadB64)
+    .digest('base64url');
+  return `${payloadB64}.${sig}`;
+}
+
+export function verifyAccountSessionToken(token: string): { uid: string } | null {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.trim().split('.');
+  if (parts.length !== 2) return null;
+  const [payloadB64, providedSig] = parts;
+  if (!payloadB64 || !providedSig) return null;
+  const expectedSig = crypto
+    .createHmac('sha256', serverConfig.sessionSecret)
+    .update(payloadB64)
+    .digest('base64url');
+  const a = Buffer.from(providedSig, 'utf-8');
+  const b = Buffer.from(expectedSig, 'utf-8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf-8')) as {
+      uid?: unknown;
+      exp?: unknown;
+    };
+    if (
+      typeof parsed.uid === 'string' &&
+      /^[a-zA-Z0-9_-]{1,128}$/.test(parsed.uid) &&
+      typeof parsed.exp === 'number' &&
+      parsed.exp > Date.now()
+    ) {
+      return { uid: parsed.uid };
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 export function toPublicUser(account: UserAccountRecord): PublicUserAccount {

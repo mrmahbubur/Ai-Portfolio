@@ -26,6 +26,7 @@
     "express": "^4.21.2",
     "firebase": "^12.18.0",
     "firebase-admin": "^14.3.0",
+    "helmet": "^8.3.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
@@ -36,7 +37,8 @@
     "tailwindcss": "^4.1.14",
     "vite": "^6.2.3",
     "vite-plugin-pwa": "^2.0.0",
-    "ws": "^8.23.0"
+    "ws": "^8.23.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

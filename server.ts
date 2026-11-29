@@ -55,7 +55,18 @@ import {
   findAccountByUid,
   toPublicUser,
   getAllAccountsCount,
+  issueAccountSessionToken,
+  verifyAccountSessionToken,
 } from "./src/server/accounts.ts";
+import { serverConfig } from "./src/server/config.ts";
+import {
+  inquirySchema,
+  signupSchema,
+  signinSchema,
+  updateProfileSchema,
+  subscriberSchema,
+  unsubscribeSchema,
+} from "./src/server/validationSchemas.ts";
 import {
   recordCompletedHelp,
   getVisitorHelpStats,
@@ -86,7 +97,9 @@ import {
   getFullSharedBackendState,
 } from "./src/server/assistantBridge.ts";
 import {
+  httpsRedirectMiddleware,
   securityHeadersMiddleware,
+  strictApiCorsMiddleware,
   maliciousRequestGuard,
   adaptiveRateLimiter,
   payloadSanitizer,
@@ -104,8 +117,8 @@ export const CAMELLIA_TTS_MODEL = "gemini-3.8-flash-lite-tts";
 dotenv.config();
 
 function resolveRequestOrigin(req: express.Request): string {
-  if (process.env.APP_URL) {
-    const envOrigin = resolveOriginUrl(process.env.APP_URL);
+  if (serverConfig.appUrl) {
+    const envOrigin = resolveOriginUrl(serverConfig.appUrl);
     if (envOrigin) return envOrigin;
   }
   const rawProto = String(req.headers["x-forwarded-proto"] || req.protocol || "https")
@@ -120,28 +133,81 @@ function resolveRequestOrigin(req: express.Request): string {
     const hostOrigin = resolveOriginUrl(`${proto}://${rawHost}`);
     if (hostOrigin) return hostOrigin;
   }
-  if (process.env.RENDER_EXTERNAL_URL) {
-    const renderOrigin = resolveOriginUrl(process.env.RENDER_EXTERNAL_URL);
+  if (serverConfig.renderExternalUrl) {
+    const renderOrigin = resolveOriginUrl(serverConfig.renderExternalUrl);
     if (renderOrigin) return renderOrigin;
   }
   return cleanSiteUrl();
 }
 
-function parseServerPort(rawValue: string | undefined, fallback = 3000): number {
-  const trimmed = (rawValue ?? "").trim();
-  if (!/^[1-9]\d{0,4}$/.test(trimmed)) {
-    return fallback;
+const SESSION_COOKIE_NAME = "mrs_session";
+
+function isSecureHttpsRequest(req: express.Request): boolean {
+  if (req.secure) return true;
+  const proto = String(req.headers["x-forwarded-proto"] || "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  return proto === "https";
+}
+
+function setSessionCookie(res: express.Response, req: express.Request, token: string): void {
+  const maxAgeSeconds = 7 * 24 * 60 * 60;
+  const secure = isSecureHttpsRequest(req);
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    "Path=/",
+    "HttpOnly",
+    `Max-Age=${maxAgeSeconds}`,
+    secure ? "SameSite=None" : "SameSite=Lax",
+  ];
+  if (secure) {
+    parts.push("Secure", "Partitioned");
   }
-  const parsed = Number(trimmed);
-  return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= 65535 ? parsed : fallback;
+  res.setHeader("Set-Cookie", parts.join("; "));
+}
+
+function clearSessionCookie(res: express.Response, req: express.Request): void {
+  const secure = isSecureHttpsRequest(req);
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    "Path=/",
+    "HttpOnly",
+    "Max-Age=0",
+    secure ? "SameSite=None" : "SameSite=Lax",
+  ];
+  if (secure) {
+    parts.push("Secure", "Partitioned");
+  }
+  res.setHeader("Set-Cookie", parts.join("; "));
+}
+
+function readCookieValue(req: express.Request, name: string): string | null {
+  const rawCookie = req.headers.cookie;
+  if (!rawCookie || typeof rawCookie !== "string") return null;
+  for (const pair of rawCookie.split(";")) {
+    const eqIndex = pair.indexOf("=");
+    if (eqIndex <= 0) continue;
+    const key = pair.slice(0, eqIndex).trim();
+    if (key === name) {
+      try {
+        return decodeURIComponent(pair.slice(eqIndex + 1).trim());
+      } catch {
+        return pair.slice(eqIndex + 1).trim();
+      }
+    }
+  }
+  return null;
 }
 
 const app = express();
 app.set("trust proxy", 1);
-const PORT = parseServerPort(process.env.PORT, 3000);
+const PORT = serverConfig.port;
 
 // High Security System Middleware Stack
+app.use(httpsRedirectMiddleware);
 app.use(securityHeadersMiddleware);
+app.use(strictApiCorsMiddleware);
 app.use(maliciousRequestGuard);
 app.use(express.json({ limit: "10mb" }));
 app.use(payloadSanitizer);
@@ -1323,16 +1389,17 @@ app.get("/api/gravatar", async (req, res) => {
       lastChangeDetectedAt: lastChangeDetectedAt || latestGravatarCache?.syncedAt,
     });
   } catch (error: any) {
+    console.error("Gravatar API sync notice:", error);
     if (latestGravatarCache) {
       return res.json({
         ...latestGravatarCache,
         backgroundDaemonActive: true,
-        warning: error.message,
+        warning: "Using cached Gravatar profile while live sync recovers.",
       });
     }
     res.status(500).json({
       success: false,
-      error: error.message,
+      error: "Failed to sync Gravatar profile.",
       syncedAt: new Date().toISOString(),
     });
   }
@@ -1365,7 +1432,8 @@ app.all(["/api/gravatar/sync", "/api/gravatar/refresh", "/api/gravatar/webhook"]
       activeSseClients: activeSseClients.size,
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
+    console.error("Gravatar force sync error:", error);
+    res.status(500).json({ success: false, error: "Failed to refresh Gravatar profile." });
   }
 });
 
@@ -2233,7 +2301,8 @@ app.post("/api/notify-cv-download", async (req, res) => {
       biometricTokenVerified: Boolean(telemetry.biometricTokenCheck?.valid),
     });
   } catch (err: any) {
-    res.status(500).json({ error: err?.message || "Failed to log download" });
+    console.error("Notify CV download error:", err);
+    res.status(500).json({ error: "Failed to log download" });
   }
 });
 
@@ -2386,7 +2455,7 @@ app.post("/api/verify-human-face", async (req, res) => {
     res.status(500).json({
       success: false,
       verified: false,
-      reason: err?.message || "Face verification encountered an error. Please try again.",
+      reason: "Face verification encountered an error. Please try again.",
     });
   }
 });
@@ -3274,13 +3343,13 @@ app.post("/api/tts", async (req, res) => {
 // Inquiries routing endpoint (Direct dispatch via Gmail SMTP - no persistent database storage)
 app.post("/api/inquiries", async (req, res) => {
   try {
-    const { name, email, note } = req.body ?? {};
-    if (typeof name !== "string" || typeof note !== "string") {
-      return res.status(400).json({ error: "Name and message note must be valid text." });
+    const parsedInquiry = inquirySchema.safeParse(req.body ?? {});
+    if (!parsedInquiry.success) {
+      return res.status(400).json({
+        error: parsedInquiry.error.issues[0]?.message || "Name and message note must be valid text.",
+      });
     }
-    if (email !== undefined && typeof email !== "string") {
-      return res.status(400).json({ error: "Email must be a valid text address." });
-    }
+    const { name, email, note } = parsedInquiry.data;
 
     const senderName = stripHtmlTags(stripCrlf(name, 200)).slice(0, 100);
     const rawEmail = stripCrlf(email || "", 128).replace(/\s+/g, "");
@@ -3418,10 +3487,11 @@ app.post("/api/inquiries", async (req, res) => {
       message: smtpDelivered
         ? `Message sent directly to ${destinationEmail} via Gmail SMTP!`
         : `Message ready to send to ${destinationEmail}`,
-      smtpError: smtpError || undefined,
+      smtpError: smtpError ? "Direct SMTP dispatch unavailable; fallback mail links prepared." : undefined,
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to process inquiry" });
+    console.error("Inquiry processing error:", err);
+    res.status(500).json({ error: "Failed to process inquiry" });
   }
 });
 
@@ -3432,18 +3502,14 @@ app.post("/api/inquiries", async (req, res) => {
 // Register a new user account and store on server
 app.post("/api/auth/signup", async (req, res) => {
   try {
-    const { email, password, displayName, receivePlatformUpdates = true, receiveBlogUpdates = true } = req.body ?? {};
-    if (typeof email !== "string") {
-      return res.status(400).json({ error: "A valid email address is required to create an account." });
+    const parsedSignup = signupSchema.safeParse(req.body ?? {});
+    if (!parsedSignup.success) {
+      return res.status(400).json({
+        error: parsedSignup.error.issues[0]?.message || "Valid email and password are required to create an account.",
+      });
     }
+    const { email, password, displayName, receivePlatformUpdates, receiveBlogUpdates } = parsedSignup.data;
     const cleanEmail = stripCrlf(email, 128).replace(/\s+/g, "").toLowerCase();
-    if (cleanEmail.length < 3 || cleanEmail.length > 128 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return res.status(400).json({ error: "A valid email address is required to create an account." });
-    }
-    if (typeof password !== "string" || password.length < 6 || password.length > 128) {
-      return res.status(400).json({ error: "Password must be between 6 and 128 characters." });
-    }
-
     const cleanDisplayName =
       typeof displayName === "string"
         ? stripHtmlTags(stripCrlf(displayName, 100)).slice(0, 100) || undefined
@@ -3491,59 +3557,108 @@ app.post("/api/auth/signup", async (req, res) => {
       }
     }
 
+    const sessionToken = issueAccountSessionToken(result.user.uid);
+    setSessionCookie(res, req, sessionToken);
+
     res.json({
       success: true,
       user: result.user,
+      sessionToken,
       welcomeEmailSent,
       message: "Account created and safely stored on server. Signed in successfully!",
     });
   } catch (err: any) {
     console.error("Sign up endpoint error:", err);
-    res.status(500).json({ error: err.message || "Internal server error during account creation." });
+    res.status(500).json({ error: "Internal server error during account creation." });
   }
 });
 
 // Authenticate user with server-stored account credentials
 app.post("/api/auth/signin", (req, res) => {
   try {
-    const { email, password } = req.body ?? {};
-    if (typeof email !== "string" || typeof password !== "string") {
-      return res.status(400).json({ error: "Email and password are required." });
+    const parsedSignin = signinSchema.safeParse(req.body ?? {});
+    if (!parsedSignin.success) {
+      return res.status(400).json({
+        error: parsedSignin.error.issues[0]?.message || "Email and password are required.",
+      });
     }
+    const { email, password } = parsedSignin.data;
     const cleanEmail = stripCrlf(email, 128).replace(/\s+/g, "").toLowerCase();
-    if (!cleanEmail || !password || password.length > 128) {
-      return res.status(400).json({ error: "Email and password are required." });
-    }
 
     const result = authenticateAccount(cleanEmail, password);
     if (!result.success) {
       return res.status(401).json({ error: result.error });
     }
 
+    const sessionToken = issueAccountSessionToken(result.user.uid);
+    setSessionCookie(res, req, sessionToken);
+
     res.json({
       success: true,
       user: result.user,
+      sessionToken,
       message: "Signed in successfully using your account credentials.",
     });
   } catch (err: any) {
     console.error("Sign in endpoint error:", err);
-    res.status(500).json({ error: err.message || "Internal server error during sign in." });
+    res.status(500).json({ error: "Internal server error during sign in." });
   }
 });
 
-// Update user profile or update email preferences
-app.post("/api/auth/update-profile", (req, res) => {
+// Update user profile or update email preferences (authenticated server-side)
+app.post("/api/auth/update-profile", async (req, res) => {
   try {
-    const { uid, displayName, receivePlatformUpdates, receiveBlogUpdates } = req.body ?? {};
-    if (typeof uid !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid.trim())) {
-      return res.status(400).json({ error: "Valid user UID is required." });
+    const parsedUpdate = updateProfileSchema.safeParse(req.body ?? {});
+    if (!parsedUpdate.success) {
+      return res.status(400).json({
+        error: parsedUpdate.error.issues[0]?.message || "Valid user UID is required.",
+      });
     }
+
+    const { uid, displayName, receivePlatformUpdates, receiveBlogUpdates } = parsedUpdate.data;
+
+    let authenticatedUid: string | null = null;
+    const authHeader = req.headers.authorization;
+    const bearerToken =
+      authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+
+    if (bearerToken) {
+      const serverSession = verifyAccountSessionToken(bearerToken);
+      if (serverSession) {
+        authenticatedUid = serverSession.uid;
+      } else {
+        try {
+          const decoded = await adminAuth.verifyIdToken(bearerToken);
+          authenticatedUid = decoded.uid;
+        } catch {
+          // Invalid token
+        }
+      }
+    }
+
+    if (!authenticatedUid) {
+      const cookieToken = readCookieValue(req, SESSION_COOKIE_NAME);
+      if (cookieToken) {
+        const cookieSession = verifyAccountSessionToken(cookieToken);
+        if (cookieSession) {
+          authenticatedUid = cookieSession.uid;
+        }
+      }
+    }
+
+    if (!authenticatedUid) {
+      return res.status(401).json({ error: "Authentication required to update profile." });
+    }
+    if (authenticatedUid !== uid) {
+      return res.status(403).json({ error: "Forbidden: You can only modify your own profile." });
+    }
+
     const cleanDisplayName =
       typeof displayName === "string"
         ? stripHtmlTags(stripCrlf(displayName, 100)).slice(0, 100)
         : undefined;
 
-    const result = updateAccountProfile(uid.trim(), {
+    const result = updateAccountProfile(uid, {
       displayName: cleanDisplayName,
       receivePlatformUpdates: receivePlatformUpdates !== undefined ? Boolean(receivePlatformUpdates) : undefined,
       receiveBlogUpdates: receiveBlogUpdates !== undefined ? Boolean(receiveBlogUpdates) : undefined,
@@ -3568,8 +3683,15 @@ app.post("/api/auth/update-profile", (req, res) => {
       message: "Profile and email notification preferences updated.",
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to update profile." });
+    console.error("Update profile error:", err);
+    res.status(500).json({ error: "Failed to update profile." });
   }
+});
+
+// Sign out and clear HttpOnly server session cookie
+app.post("/api/auth/signout", (req, res) => {
+  clearSessionCookie(res, req);
+  res.json({ success: true });
 });
 
 // Preview the official platform update email announcement
@@ -3644,7 +3766,7 @@ app.get("/api/user/profile", requireAuth, async (req: AuthRequest, res) => {
     });
   } catch (error: any) {
     console.error("Failed to fetch user profile:", error);
-    res.status(500).json({ error: error.message || "Failed to fetch profile" });
+    res.status(500).json({ error: "Failed to fetch profile" });
   }
 });
 
@@ -3677,18 +3799,17 @@ function resolveSiteUrl(req: express.Request): string {
 // Subscribe to M R S platform & project email updates
 app.post("/api/subscribers", async (req, res) => {
   try {
-    const { email, name, uid, receivePlatformUpdates = true, receiveBlogUpdates = true } = req.body ?? {};
-    if (typeof email !== "string") {
-      return res.status(400).json({ error: "A valid email address is required to subscribe." });
+    const parsedSubscriber = subscriberSchema.safeParse(req.body ?? {});
+    if (!parsedSubscriber.success) {
+      return res.status(400).json({
+        error: parsedSubscriber.error.issues[0]?.message || "A valid email address is required to subscribe.",
+      });
     }
+    const { email, name, uid, receivePlatformUpdates, receiveBlogUpdates } = parsedSubscriber.data;
 
     const cleanSubEmail = stripCrlf(email, 128).replace(/\s+/g, "").toLowerCase();
-    if (cleanSubEmail.length < 3 || cleanSubEmail.length > 128 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanSubEmail)) {
-      return res.status(400).json({ error: "Please provide a valid email address format." });
-    }
-
     const cleanSubName = typeof name === "string" ? stripHtmlTags(stripCrlf(name, 100)).slice(0, 100) : undefined;
-    const cleanSubUid = typeof uid === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(uid.trim()) ? uid.trim() : undefined;
+    const cleanSubUid = uid;
 
     const siteUrl = resolveSiteUrl(req);
     const subscriber = upsertSubscriber({
@@ -3728,7 +3849,7 @@ app.post("/api/subscribers", async (req, res) => {
     });
   } catch (err: any) {
     console.error("Failed to process subscriber:", err);
-    res.status(500).json({ error: err.message || "Failed to process subscription" });
+    res.status(500).json({ error: "Failed to process subscription" });
   }
 });
 
@@ -3746,25 +3867,26 @@ app.get("/api/subscribers/status", (req, res) => {
       totalSubscribers: getAllSubscribers().length,
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to check subscriber status" });
+    console.error("Subscriber status check error:", err);
+    res.status(500).json({ error: "Failed to check subscriber status" });
   }
 });
 
 // Unsubscribe
 app.post("/api/subscribers/unsubscribe", (req, res) => {
   try {
-    const { email } = req.body ?? {};
-    if (typeof email !== "string") {
-      return res.status(400).json({ error: "A valid email is required to unsubscribe." });
+    const parsedUnsub = unsubscribeSchema.safeParse(req.body ?? {});
+    if (!parsedUnsub.success) {
+      return res.status(400).json({
+        error: parsedUnsub.error.issues[0]?.message || "A valid email is required to unsubscribe.",
+      });
     }
-    const cleanEmail = stripCrlf(email, 128).replace(/\s+/g, "").toLowerCase();
-    if (cleanEmail.length < 3 || cleanEmail.length > 128 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return res.status(400).json({ error: "Please provide a valid email address." });
-    }
+    const cleanEmail = stripCrlf(parsedUnsub.data.email, 128).replace(/\s+/g, "").toLowerCase();
     const removed = removeSubscriber(cleanEmail);
     res.json({ success: true, removed, message: "Unsubscribed successfully." });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to unsubscribe" });
+    console.error("Unsubscribe error:", err);
+    res.status(500).json({ error: "Failed to unsubscribe" });
   }
 });
 
@@ -3824,7 +3946,8 @@ app.post("/api/subscribers/test-email", async (req, res) => {
       preview: emailContent,
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to dispatch test email" });
+    console.error("Dispatch test email error:", err);
+    res.status(500).json({ error: "Failed to dispatch test email" });
   }
 });
 
@@ -3916,7 +4039,8 @@ app.post("/api/subscribers/broadcast", async (req, res) => {
         : `SMTP dispatch is unconfigured (GMAIL_APP_PASSWORD missing). 0 emails sent; ${subscribers.length} subscribers queued.`,
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to broadcast project update" });
+    console.error("Broadcast project update error:", err);
+    res.status(500).json({ error: "Failed to broadcast project update" });
   }
 });
 
@@ -3982,7 +4106,7 @@ app.post("/api/updates/publish", async (req, res) => {
     });
   } catch (err: any) {
     console.error("Failed to publish update:", err);
-    res.status(500).json({ error: err.message || "Failed to publish update and notify subscribers." });
+    res.status(500).json({ error: "Failed to publish update and notify subscribers." });
   }
 });
 
@@ -3992,7 +4116,8 @@ app.get("/api/updates/history", (req, res) => {
     const history = getUpdatesHistory();
     res.json({ success: true, count: history.length, updates: history });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to retrieve updates history." });
+    console.error("Retrieve updates history error:", err);
+    res.status(500).json({ error: "Failed to retrieve updates history." });
   }
 });
 
@@ -4125,7 +4250,8 @@ app.post("/api/promo/broadcast-digest", async (req, res) => {
         : `SMTP is not configured (GMAIL_APP_PASSWORD missing). Live promotional broadcast was not sent; 0 of ${subscribers.length} subscribers dispatched.`,
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to broadcast promotional digest" });
+    console.error("Broadcast promotional digest error:", err);
+    res.status(500).json({ error: "Failed to broadcast promotional digest" });
   }
 });
 
@@ -4140,7 +4266,8 @@ app.get(["/api/backend/visitor-help-stats", "/api/visitor-help/stats"], (req, re
     const stats = getVisitorHelpStats();
     res.json(stats);
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to retrieve visitor help stats" });
+    console.error("Retrieve visitor help stats error:", err);
+    res.status(500).json({ error: "Failed to retrieve visitor help stats" });
   }
 });
 
@@ -4157,7 +4284,8 @@ app.post(["/api/backend/send-monthly-report", "/api/send-monthly-report"], requi
       recipient: "mr216873@gmail.com",
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to dispatch monthly report" });
+    console.error("Send monthly report error:", err);
+    res.status(500).json({ error: "Failed to dispatch monthly report" });
   }
 });
 
@@ -4171,7 +4299,8 @@ app.get(["/api/backend/preview-monthly-report", "/api/preview-monthly-report"], 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.send(report.html);
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to generate monthly report preview" });
+    console.error("Preview monthly report error:", err);
+    res.status(500).json({ error: "Failed to generate monthly report preview" });
   }
 });
 
@@ -4182,7 +4311,8 @@ app.get(["/api/backend/verified-faces", "/api/verified-faces"], requireAdminAuth
     const faces = getVerifiedFacesLog(monthKey);
     res.json({ success: true, count: faces.length, faces });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to load verified faces log" });
+    console.error("Load verified faces log error:", err);
+    res.status(500).json({ error: "Failed to load verified faces log" });
   }
 });
 
@@ -4196,7 +4326,8 @@ app.get(["/api/policies/current", "/api/site-policies"], (req, res) => {
     const policies = getCurrentPolicies();
     res.json(policies);
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to load current policies" });
+    console.error("Load current policies error:", err);
+    res.status(500).json({ error: "Failed to load current policies" });
   }
 });
 
@@ -4206,7 +4337,8 @@ app.post(["/api/backend/run-annual-update", "/api/run-annual-update"], requireAd
     const log = await checkAndApplyAnnualUpdate(force);
     res.json({ success: true, log });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to execute annual update" });
+    console.error("Annual update error:", err);
+    res.status(500).json({ error: "Failed to execute annual update" });
   }
 });
 
@@ -4432,7 +4564,8 @@ app.post("/api/sponsors/click", (req, res) => {
     saveSponsorStats();
     res.json({ success: true, sponsorId: canonicalId, recorded: true, clicks: updated.clicks });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to record sponsor click" });
+    console.error("Record sponsor click error:", err);
+    res.status(500).json({ error: "Failed to record sponsor click" });
   }
 });
 
@@ -4446,7 +4579,8 @@ app.get(["/api/assistant/cross-sync-status", "/api/assistant/status"], (req, res
     const status = getAssistantSyncStatus();
     res.json(status);
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to get assistant sync status" });
+    console.error("Assistant sync status error:", err);
+    res.status(500).json({ error: "Failed to get assistant sync status" });
   }
 });
 
@@ -4460,21 +4594,20 @@ app.post(["/api/assistant/cross-sync", "/api/assistant/sync-now"], async (req, r
     });
     res.json(result);
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Cross-sync failed" });
+    console.error("Assistant cross-sync error:", err);
+    res.status(500).json({ error: "Cross-sync failed" });
   }
 });
 
-// Full Shared State API for https://camellia-assistant.ai.studio/ (CORS Enabled)
+// Full Shared State API for https://camellia-assistant.ai.studio/ (CORS allowlisted by strictApiCorsMiddleware)
 app.get(["/api/assistant/shared-data", "/api/assistant/shared-state"], (req, res) => {
   try {
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
     const cachedProfile = latestGravatarCache?.profile;
     const fullState = getFullSharedBackendState(cachedProfile);
     res.json(fullState);
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to load shared state" });
+    console.error("Load shared state error:", err);
+    res.status(500).json({ error: "Failed to load shared state" });
   }
 });
 
@@ -4810,7 +4943,8 @@ app.post("/api/semantic-search", async (req, res) => {
       results: fallbackResults,
     });
   } catch (err: any) {
-    res.status(500).json({ error: err?.message || "Semantic search failed" });
+    console.error("Semantic search error:", err);
+    res.status(500).json({ error: "Semantic search failed" });
   }
 });
 

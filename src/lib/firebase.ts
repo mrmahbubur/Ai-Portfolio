@@ -20,6 +20,15 @@ import {
 
 const VALID_UID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 export const AUTH_STORAGE_KEY = 'mrs_auth_user';
+let inMemoryServerSessionToken: string | null = null;
+
+export function setServerSessionToken(token: string | null): void {
+  inMemoryServerSessionToken = typeof token === 'string' && token.trim() ? token.trim() : null;
+}
+
+export function getServerSessionToken(): string | null {
+  return inMemoryServerSessionToken;
+}
 
 export interface AuthSessionUser {
   uid: string;
@@ -91,6 +100,7 @@ export function parseStoredAuthUser(raw: string | null): AuthSessionUser | null 
 }
 
 export function clearStoredAuthUser(): void {
+  inMemoryServerSessionToken = null;
   if (typeof window === 'undefined') return;
   try {
     localStorage.removeItem(AUTH_STORAGE_KEY);

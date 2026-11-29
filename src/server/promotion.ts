@@ -224,6 +224,9 @@ export function generateRobotsTxt(siteUrl?: string): string {
   const targetUrl = cleanSiteUrl(siteUrl);
   return `User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /health
+Disallow: /ready
 
 Sitemap: ${targetUrl}/sitemap.xml
 Sitemap: ${targetUrl}/rss.xml
