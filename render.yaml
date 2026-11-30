@@ -30,3 +30,5 @@ services:
         generateValue: true
       - key: BIOMETRIC_TOKEN_SECRET
         generateValue: true
+      - key: DATABASE_URL
+        sync: false

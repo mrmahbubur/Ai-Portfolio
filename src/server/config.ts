@@ -52,7 +52,10 @@ export const serverConfig = {
     process.env.SESSION_SECRET ||
     RUNTIME_FALLBACK_SECRET
   ).trim(),
+  databaseUrl: (process.env.DATABASE_URL || '').trim(),
   sqlHost: (process.env.SQL_HOST || '').trim(),
+  sqlPort: parseServerPort(process.env.SQL_PORT, 5432),
+  sqlSsl: ['1', 'true', 'yes', 'require'].includes((process.env.SQL_SSL || '').trim().toLowerCase()),
   sqlDbName: (process.env.SQL_DB_NAME || '').trim(),
   sqlUser: (process.env.SQL_USER || '').trim(),
   sqlPassword: (process.env.SQL_PASSWORD || '').trim(),
@@ -62,4 +65,8 @@ export const serverConfig = {
 
 export function hasValidGeminiKey(): boolean {
   return Boolean(serverConfig.geminiApiKey && serverConfig.geminiApiKey !== 'MY_GEMINI_API_KEY');
+}
+
+export function isSqlConfigured(): boolean {
+  return Boolean(serverConfig.databaseUrl || (serverConfig.sqlHost && serverConfig.sqlDbName));
 }

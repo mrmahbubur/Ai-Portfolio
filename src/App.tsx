@@ -374,6 +374,28 @@ export default function App() {
           };
 
           applyAuthSessionUser(mergedSession);
+
+          user
+            .getIdToken()
+            .then(async (idToken) => {
+              if (!active || !idToken) return;
+              const sessionRes = await fetch('/api/auth/session', {
+                headers: { Authorization: `Bearer ${idToken}` },
+                credentials: 'same-origin',
+              }).catch(() => null);
+              const sessionData = sessionRes?.ok ? await sessionRes.json().catch(() => null) : null;
+              if (!active || !sessionData?.authenticated || !sessionData.user) return;
+              applyAuthSessionUser({
+                ...mergedSession,
+                displayName: mergedSession.displayName || sessionData.user.displayName || null,
+                receivePlatformUpdates:
+                  sessionData.user.receivePlatformUpdates ?? mergedSession.receivePlatformUpdates,
+                receiveBlogUpdates:
+                  sessionData.user.receiveBlogUpdates ?? mergedSession.receiveBlogUpdates,
+                isServerAccount: false,
+              });
+            })
+            .catch(() => {});
         } else {
           const parsed = readStoredAuthUser();
           if (parsed?.isServerAccount && parsed.email) {

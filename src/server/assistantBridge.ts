@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { serverConfig } from './config.ts';
 
 export interface RemoteAssistantSyncPayload {
   syncId: string;
@@ -57,16 +58,22 @@ export function buildRealtimeAssistantPayload(extraContext?: {
     }
   } catch (_) {}
 
+  const canonicalSourceUrl =
+    serverConfig.appUrl ||
+    serverConfig.renderExternalUrl ||
+    serverConfig.sharedAppUrl ||
+    'https://ais-dev-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app';
+
   const payload: RemoteAssistantSyncPayload = {
     syncId: `SYNC-${Date.now()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`,
     timestamp: new Date().toISOString(),
     sourceAppletId: 'a6510147-723b-4cac-bedf-157fd3baa6a1',
-    sourceUrl: 'https://ais-dev-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app',
+    sourceUrl: canonicalSourceUrl,
     targetAssistantUrl: CAMELLIA_ASSISTANT_URL,
     status: 'synchronized',
     sharedData: {
       portfolioOwner: 'M R S',
-      ownerEmail: 'mr216873@gmail.com',
+      ownerEmail: serverConfig.gmailRecipient || 'mr216873@gmail.com',
       totalVisitorHelpCount: helpStats.totalHelpCompleted || 0,
       activeSessionId: extraContext?.visitorIp ? `sess-${Buffer.from(extraContext.visitorIp).toString('hex').slice(0, 10)}` : undefined,
       lastHelpQuery: extraContext?.query,
@@ -181,7 +188,7 @@ export function getFullSharedBackendState(cachedProfile?: any): Record<string, a
       displayName: cachedProfile?.displayName || 'M R S',
       roleTitle: cachedProfile?.roleTitle || 'Certified IT Support Professional & Web Manager',
       location: cachedProfile?.location || 'Global / Remote',
-      email: cachedProfile?.socials?.email || 'mr216873@gmail.com',
+      email: cachedProfile?.socials?.email || serverConfig.gmailRecipient || 'mr216873@gmail.com',
       phone: cachedProfile?.socials?.phone || '+880 961 105 6361',
       linkedinUrl: cachedProfile?.socials?.linkedinUrl || 'https://www.linkedin.com/in/mrmahbubur',
       gravatarUrl: cachedProfile?.socials?.gravatarUrl || 'https://gravatar.com/mrxshahin',

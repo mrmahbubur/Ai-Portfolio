@@ -60,6 +60,12 @@ export function getSubscriberByEmail(email: string): SubscriberRecord | undefine
   return subscribersCache.find((s) => s.email.toLowerCase() === normalized);
 }
 
+export function getSubscriberByUid(uid: string): SubscriberRecord | undefined {
+  const cleanUid = uid.trim();
+  if (!cleanUid) return undefined;
+  return subscribersCache.find((s) => s.uid === cleanUid);
+}
+
 export function upsertSubscriber(subscriber: {
   email: string;
   name?: string;
@@ -69,14 +75,17 @@ export function upsertSubscriber(subscriber: {
 }): SubscriberRecord {
   const normalizedEmail = subscriber.email.trim().toLowerCase();
   const existingIdx = subscribersCache.findIndex((s) => s.email.toLowerCase() === normalizedEmail);
+  const existing = existingIdx >= 0 ? subscribersCache[existingIdx] : undefined;
 
   const record: SubscriberRecord = {
     email: normalizedEmail,
-    name: subscriber.name?.trim() || (existingIdx >= 0 ? subscribersCache[existingIdx].name : undefined),
-    uid: subscriber.uid || (existingIdx >= 0 ? subscribersCache[existingIdx].uid : undefined),
-    subscribedAt: existingIdx >= 0 ? subscribersCache[existingIdx].subscribedAt : new Date().toISOString(),
-    receivePlatformUpdates: subscriber.receivePlatformUpdates ?? true,
-    receiveBlogUpdates: subscriber.receiveBlogUpdates ?? true,
+    name: subscriber.name?.trim() || existing?.name,
+    uid: subscriber.uid || existing?.uid,
+    subscribedAt: existing ? existing.subscribedAt : new Date().toISOString(),
+    receivePlatformUpdates:
+      subscriber.receivePlatformUpdates ?? existing?.receivePlatformUpdates ?? true,
+    receiveBlogUpdates:
+      subscriber.receiveBlogUpdates ?? existing?.receiveBlogUpdates ?? true,
   };
 
   if (existingIdx >= 0) {

@@ -11,14 +11,24 @@ declare global {
 // Function to create or retrieve the connection pool.
 export const createPool = () => {
   if (!global._postgresPool) {
-    global._postgresPool = new Pool({
-      host: serverConfig.sqlHost,
-      user: serverConfig.sqlUser,
-      password: serverConfig.sqlPassword,
-      database: serverConfig.sqlDbName,
-      max: 10,
-      connectionTimeoutMillis: 15000,
-    });
+    const sslConfig = serverConfig.sqlSsl ? { rejectUnauthorized: false } : undefined;
+    global._postgresPool = serverConfig.databaseUrl
+      ? new Pool({
+          connectionString: serverConfig.databaseUrl,
+          ssl: sslConfig,
+          max: 10,
+          connectionTimeoutMillis: 15000,
+        })
+      : new Pool({
+          host: serverConfig.sqlHost,
+          port: serverConfig.sqlPort,
+          user: serverConfig.sqlUser,
+          password: serverConfig.sqlPassword,
+          database: serverConfig.sqlDbName,
+          ssl: sslConfig,
+          max: 10,
+          connectionTimeoutMillis: 15000,
+        });
 
     // Prevent unhandled pool-level errors from crashing the application
     global._postgresPool.on('error', (err) => {

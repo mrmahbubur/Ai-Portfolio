@@ -1,13 +1,5 @@
 [
   {
-    "updateId": "annual-upd-2026-1792830181023",
-    "year": 2026,
-    "timestamp": "2026-10-24T08:23:03.498Z",
-    "status": "applied",
-    "summary": "Successfully applied automatic annual update for year 2026. Updated 5 policies and copyright.",
-    "emailNotified": true
-  },
-  {
     "updateId": "annual-upd-2026-1792830248186",
     "year": 2026,
     "timestamp": "2026-10-24T08:24:08.186Z",
@@ -387,6 +379,22 @@
     "updateId": "annual-upd-2026-1795845656104",
     "year": 2026,
     "timestamp": "2026-11-28T06:00:56.104Z",
+    "status": "already_up_to_date",
+    "summary": "Policies and copyright are already up to date for year 2026.",
+    "emailNotified": false
+  },
+  {
+    "updateId": "annual-upd-2026-1796030487989",
+    "year": 2026,
+    "timestamp": "2026-11-30T09:21:27.990Z",
+    "status": "already_up_to_date",
+    "summary": "Policies and copyright are already up to date for year 2026.",
+    "emailNotified": false
+  },
+  {
+    "updateId": "annual-upd-2026-1796030774211",
+    "year": 2026,
+    "timestamp": "2026-11-30T09:26:14.211Z",
     "status": "already_up_to_date",
     "summary": "Policies and copyright are already up to date for year 2026.",
     "emailNotified": false

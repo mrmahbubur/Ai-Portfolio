@@ -5,7 +5,6 @@ import path from "path";
 import crypto from "crypto";
 import nodemailer, { type Transporter } from "nodemailer";
 import { WebSocketServer, WebSocket } from "ws";
-import dotenv from "dotenv";
 import { GoogleGenAI, HarmCategory, HarmBlockThreshold, ThinkingLevel, Modality, type Content, type Part, type LiveServerMessage } from "@google/genai";
 import { requireAuth, AuthRequest } from "./src/middleware/auth.ts";
 import { adminAuth } from "./src/lib/firebase-admin.ts";
@@ -18,6 +17,7 @@ import { buildRealTimeCvContent } from "./src/utils/cvContent.ts";
 import {
   getAllSubscribers,
   getSubscriberByEmail,
+  getSubscriberByUid,
   upsertSubscriber,
   removeSubscriber,
   formatProjectUpdateEmail,
@@ -59,7 +59,7 @@ import {
   verifyAccountSessionToken,
   revokeAccountSessionToken,
 } from "./src/server/accounts.ts";
-import { serverConfig, hasValidGeminiKey } from "./src/server/config.ts";
+import { serverConfig, hasValidGeminiKey, isSqlConfigured } from "./src/server/config.ts";
 import {
   inquirySchema,
   signupSchema,
@@ -128,8 +128,6 @@ import {
 // Configurable Flash-class model constant for Camellia Assistant
 export const CAMELLIA_MODEL = "gemini-4-hydrogen";
 export const CAMELLIA_TTS_MODEL = "gemini-3.8-flash-lite-tts";
-
-dotenv.config();
 
 function resolveRequestOrigin(req: express.Request): string {
   if (serverConfig.appUrl) {
@@ -217,7 +215,15 @@ function readCookieValue(req: express.Request, name: string): string | null {
 
 async function authenticateAccountSession(
   req: express.Request
-): Promise<{ uid: string; source: "server_bearer" | "firebase_bearer" | "server_cookie"; token: string } | null> {
+): Promise<{
+  uid: string;
+  source: "server_bearer" | "firebase_bearer" | "server_cookie";
+  token: string;
+  email?: string;
+  displayName?: string;
+  emailVerified?: boolean;
+  photoURL?: string;
+} | null> {
   const authHeader = req.headers.authorization;
   const bearerToken =
     authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
@@ -229,7 +235,15 @@ async function authenticateAccountSession(
     }
     try {
       const decoded = await adminAuth.verifyIdToken(bearerToken);
-      return { uid: decoded.uid, source: "firebase_bearer", token: bearerToken };
+      return {
+        uid: decoded.uid,
+        source: "firebase_bearer",
+        token: bearerToken,
+        email: typeof decoded.email === "string" ? decoded.email : undefined,
+        displayName: typeof decoded.name === "string" ? decoded.name : undefined,
+        emailVerified: Boolean(decoded.email_verified),
+        photoURL: typeof decoded.picture === "string" ? decoded.picture : undefined,
+      };
     } catch {
       // Invalid bearer token
     }
@@ -290,7 +304,7 @@ function getSmtpTransporter(): Transporter | null {
 let aiClient: GoogleGenAI | null = null;
 function getAI(): GoogleGenAI {
   if (!aiClient) {
-    const apiKey = process.env.GEMINI_API_KEY || "";
+    const apiKey = serverConfig.geminiApiKey;
     aiClient = new GoogleGenAI({
       apiKey,
       httpOptions: {
@@ -307,7 +321,7 @@ function getAI(): GoogleGenAI {
 let ttsAiClient: GoogleGenAI | null = null;
 function getTtsAI(): GoogleGenAI {
   if (!ttsAiClient) {
-    const apiKey = process.env.GEMINI_API_KEY || "";
+    const apiKey = serverConfig.geminiApiKey;
     ttsAiClient = new GoogleGenAI({
       apiKey,
       httpOptions: {
@@ -325,7 +339,7 @@ function getTtsAI(): GoogleGenAI {
 let alphaAiClient: GoogleGenAI | null = null;
 function getAlphaAI(): GoogleGenAI {
   if (!alphaAiClient) {
-    const apiKey = process.env.GEMINI_API_KEY || "";
+    const apiKey = serverConfig.geminiApiKey;
     alphaAiClient = new GoogleGenAI({
       apiKey,
       httpOptions: {
@@ -344,9 +358,10 @@ app.get(["/health", "/api/health"], (req, res) => {
   res.json({
     status: "ok",
     uptimeSeconds: Math.round(process.uptime()),
-    hasKey: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== "MY_GEMINI_API_KEY"),
-    smtpConfigured: Boolean(process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS),
-    destinationEmail: process.env.GMAIL_RECIPIENT || process.env.GMAIL_USER || "mr216873@gmail.com",
+    hasKey: hasValidGeminiKey(),
+    smtpConfigured: Boolean(serverConfig.gmailAppPassword),
+    sqlConfigured: isSqlConfigured(),
+    destinationEmail: serverConfig.gmailRecipient,
   });
 });
 
@@ -359,7 +374,7 @@ app.get("/ready", (req, res) => {
     storageWritable = true;
   } catch {}
   const gravatarLoaded = Boolean(latestGravatarCache?.profile);
-  const aiReady = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== "MY_GEMINI_API_KEY");
+  const aiReady = hasValidGeminiKey();
   const isReady = storageWritable;
   res.status(isReady ? 200 : 503).json({
     ready: isReady,
@@ -471,11 +486,7 @@ async function fetchFreshGravatarProfile(usernameParam?: string, emailParam?: st
   const md5Hash = crypto.createHash("md5").update(emailClean).digest("hex");
   const sha256Hash = crypto.createHash("sha256").update(emailClean).digest("hex");
 
-  const gravatarApiKey =
-    process.env.GRAVATAR_API_KEY ||
-    process.env.GRAVATAR_ACCESS_TOKEN ||
-    process.env.GRAVATAR_BEARER_TOKEN ||
-    "";
+  const gravatarApiKey = serverConfig.gravatarApiKey;
 
   const requestHeaders: Record<string, string> = {
     "User-Agent": "Mozilla/5.0 (compatible; MRSHAHIN-GravatarContinuousSync/4.0; +https://gravatar.com)",
@@ -840,7 +851,7 @@ async function fetchFreshGravatarProfile(usernameParam?: string, emailParam?: st
       "mrxshahin.ai.studio",
       "ais-dev-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app",
       "ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app",
-      ...[process.env.APP_URL, process.env.SHARED_APP_URL, process.env.RENDER_EXTERNAL_URL]
+      ...[serverConfig.appUrl, serverConfig.sharedAppUrl, serverConfig.renderExternalUrl]
         .filter((u): u is string => Boolean(u))
         .map((u) => normalizeUrl(u)),
     ].filter(Boolean);
@@ -1802,8 +1813,8 @@ async function sendCvDownloadNotificationEmail(info: {
   recentCvEmailDispatches.set(docUniqueId, Date.now());
 
   const transporter = getSmtpTransporter();
-  const destinationEmail = process.env.GMAIL_RECIPIENT || process.env.GMAIL_USER || "mr216873@gmail.com";
-  const gmailUser = process.env.GMAIL_USER || "mr216873@gmail.com";
+  const destinationEmail = serverConfig.gmailRecipient;
+  const gmailUser = serverConfig.gmailUser;
   const parsed = parseUserAgentDetails(info.userAgent);
   const now = new Date();
   const dateFormatted = now.toUTCString();
@@ -3244,8 +3255,7 @@ async function generateRealisticNeuralSpeech(
 
   const runSynthesis = (async (): Promise<{ buffer: Buffer; format: "wav" | "mp3"; voice: string }> => {
     // 2. Real Neural Synthesis via Gemini Studio TTS ('Kore' Female Profile) when GEMINI_API_KEY is configured and not cooling down
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (apiKey && apiKey !== "MY_GEMINI_API_KEY" && Date.now() >= geminiTtsCooldownUntil) {
+    if (hasValidGeminiKey() && Date.now() >= geminiTtsCooldownUntil) {
       try {
         const ttsAi = getTtsAI();
         // Use large 2400-char segments so full tour sections & narrations complete in a single API call
@@ -3432,8 +3442,8 @@ app.post("/api/inquiries", async (req, res) => {
       return res.status(400).json({ error: "Valid name and message note are required." });
     }
 
-    const destinationEmail = process.env.GMAIL_RECIPIENT || process.env.GMAIL_USER || "mr216873@gmail.com";
-    const gmailUser = process.env.GMAIL_USER || "mr216873@gmail.com";
+    const destinationEmail = serverConfig.gmailRecipient;
+    const gmailUser = serverConfig.gmailUser;
 
     const safeHtmlName = escapeHtml(senderName);
     const safeHtmlEmail = escapeHtml(senderEmail);
@@ -3528,8 +3538,8 @@ app.post("/api/inquiries", async (req, res) => {
       console.warn("[Inquiry Log] Failed to log inquiry:", logErr);
     }
 
-    // Persist inquiry to Cloud SQL PostgreSQL database only when SQL_HOST is configured
-    if (process.env.SQL_HOST && process.env.SQL_DB_NAME) {
+    // Persist inquiry to PostgreSQL / Cloud SQL database only when SQL is configured
+    if (isSqlConfigured()) {
       try {
         await saveInquiry(senderName, senderEmail, `[MRS Inquiry] Message from ${senderName}`, senderNote);
         console.log(`[Cloud SQL] Persisted inquiry from ${senderName} to database.`);
@@ -3541,7 +3551,7 @@ app.post("/api/inquiries", async (req, res) => {
     res.json({
       success: true,
       smtpDelivered,
-      smtpConfigured: Boolean(process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS),
+      smtpConfigured: Boolean(serverConfig.gmailAppPassword),
       messageId: smtpMessageId || undefined,
       destinationEmail,
       directGmailUrl,
@@ -3604,7 +3614,7 @@ app.post("/api/auth/signup", async (req, res) => {
     let welcomeEmailSent = false;
     if (transporter) {
       try {
-        const gmailUser = process.env.GMAIL_USER || "mr216873@gmail.com";
+        const gmailUser = serverConfig.gmailUser;
         const emailContent = formatWelcomeSubscriberEmail(result.user.email, result.user.displayName, siteUrl);
         await transporter.sendMail({
           from: `"Camellia (M R S Assistant)" <${gmailUser}>`,
@@ -3616,6 +3626,15 @@ app.post("/api/auth/signup", async (req, res) => {
         welcomeEmailSent = true;
       } catch (mailErr) {
         console.warn("[Auth] Welcome confirmation email dispatch notice:", mailErr);
+      }
+    }
+
+    // Non-fatal SQL user sync if configured
+    if (isSqlConfigured()) {
+      try {
+        await getOrCreateUser(result.user.uid, result.user.email, result.user.displayName);
+      } catch (dbErr) {
+        console.warn("[Cloud SQL] Non-fatal signup user sync notice:", dbErr);
       }
     }
 
@@ -3636,7 +3655,7 @@ app.post("/api/auth/signup", async (req, res) => {
 });
 
 // Authenticate user with server-stored account credentials
-app.post("/api/auth/signin", (req, res) => {
+app.post("/api/auth/signin", async (req, res) => {
   try {
     const parsedSignin = signinSchema.safeParse(req.body ?? {});
     if (!parsedSignin.success) {
@@ -3650,6 +3669,14 @@ app.post("/api/auth/signin", (req, res) => {
     const result = authenticateAccount(cleanEmail, password);
     if (!result.success) {
       return res.status(401).json({ error: result.error });
+    }
+
+    if (isSqlConfigured()) {
+      try {
+        await getOrCreateUser(result.user.uid, result.user.email, result.user.displayName);
+      } catch (dbErr) {
+        console.warn("[Cloud SQL] Non-fatal signin user sync notice:", dbErr);
+      }
     }
 
     const sessionToken = issueAccountSessionToken(result.user.uid);
@@ -3698,24 +3725,74 @@ app.post("/api/auth/update-profile", async (req, res) => {
       receiveBlogUpdates: receiveBlogUpdates !== undefined ? Boolean(receiveBlogUpdates) : undefined,
     });
 
-    if (!result.success) {
-      return res.status(404).json({ error: result.error });
+    if (result.success) {
+      upsertSubscriber({
+        email: result.user.email,
+        name: result.user.displayName,
+        uid: result.user.uid,
+        receivePlatformUpdates: result.user.receivePlatformUpdates,
+        receiveBlogUpdates: result.user.receiveBlogUpdates,
+      });
+
+      if (isSqlConfigured()) {
+        try {
+          await getOrCreateUser(result.user.uid, result.user.email, result.user.displayName);
+        } catch (dbErr) {
+          console.warn("[Cloud SQL] Non-fatal profile sync notice:", dbErr);
+        }
+      }
+
+      return res.json({
+        success: true,
+        user: { ...result.user, isServerAccount: true },
+        message: "Profile and email notification preferences updated.",
+      });
     }
 
-    // Synchronize subscriber cache
-    upsertSubscriber({
-      email: result.user.email,
-      name: result.user.displayName,
-      uid: result.user.uid,
-      receivePlatformUpdates: result.user.receivePlatformUpdates,
-      receiveBlogUpdates: result.user.receiveBlogUpdates,
-    });
+    // For Firebase-authenticated sessions not stored in accounts.json, synchronize subscriber & SQL state cleanly
+    if (session.source === "firebase_bearer") {
+      const existingSub = getSubscriberByUid(uid) || (session.email ? getSubscriberByEmail(session.email) : undefined);
+      const resolvedEmail = (session.email || existingSub?.email || "").trim().toLowerCase();
 
-    res.json({
-      success: true,
-      user: result.user,
-      message: "Profile and email notification preferences updated.",
-    });
+      if (resolvedEmail) {
+        const subscriber = upsertSubscriber({
+          email: resolvedEmail,
+          name: cleanDisplayName !== undefined ? cleanDisplayName || undefined : existingSub?.name || session.displayName,
+          uid,
+          receivePlatformUpdates:
+            receivePlatformUpdates !== undefined
+              ? Boolean(receivePlatformUpdates)
+              : existingSub?.receivePlatformUpdates,
+          receiveBlogUpdates:
+            receiveBlogUpdates !== undefined ? Boolean(receiveBlogUpdates) : existingSub?.receiveBlogUpdates,
+        });
+
+        if (isSqlConfigured()) {
+          try {
+            await getOrCreateUser(uid, resolvedEmail, subscriber.name || session.displayName, session.photoURL);
+          } catch (dbErr) {
+            console.warn("[Cloud SQL] Non-fatal Firebase profile sync notice:", dbErr);
+          }
+        }
+
+        return res.json({
+          success: true,
+          user: {
+            uid,
+            email: subscriber.email,
+            displayName: subscriber.name || session.displayName || null,
+            photoURL: session.photoURL || null,
+            emailVerified: Boolean(session.emailVerified),
+            receivePlatformUpdates: subscriber.receivePlatformUpdates,
+            receiveBlogUpdates: subscriber.receiveBlogUpdates,
+            isServerAccount: false,
+          },
+          message: "Profile and email notification preferences updated.",
+        });
+      }
+    }
+
+    return res.status(404).json({ error: result.error });
   } catch (err: any) {
     console.error("Update profile error:", err);
     res.status(500).json({ error: "Failed to update profile." });
@@ -3733,17 +3810,39 @@ app.get("/api/auth/session", async (req, res) => {
       return res.status(401).json({ authenticated: false, user: null });
     }
     const account = findAccountByUid(session.uid);
+    const subscriber =
+      getSubscriberByUid(session.uid) ||
+      (account?.email ? getSubscriberByEmail(account.email) : undefined) ||
+      (session.email ? getSubscriberByEmail(session.email) : undefined);
+    const sqlUser = isSqlConfigured() ? await getUserByUid(session.uid).catch(() => null) : null;
+
     if (account) {
+      const publicUser = toPublicUser(account);
       return res.json({
         authenticated: true,
         source: session.source,
-        user: toPublicUser(account),
+        user: {
+          ...publicUser,
+          displayName: publicUser.displayName || subscriber?.name || sqlUser?.displayName || null,
+          receivePlatformUpdates: subscriber?.receivePlatformUpdates ?? publicUser.receivePlatformUpdates,
+          receiveBlogUpdates: subscriber?.receiveBlogUpdates ?? publicUser.receiveBlogUpdates,
+          isServerAccount: true,
+        },
       });
     }
     return res.json({
       authenticated: true,
       source: session.source,
-      user: { uid: session.uid },
+      user: {
+        uid: session.uid,
+        email: session.email || subscriber?.email || sqlUser?.email || null,
+        displayName: subscriber?.name || sqlUser?.displayName || session.displayName || null,
+        photoURL: session.photoURL || sqlUser?.photoUrl || null,
+        emailVerified: Boolean(session.emailVerified),
+        receivePlatformUpdates: subscriber?.receivePlatformUpdates,
+        receiveBlogUpdates: subscriber?.receiveBlogUpdates,
+        isServerAccount: false,
+      },
     });
   } catch (err: any) {
     console.error("Session verification error:", err);
@@ -3802,16 +3901,21 @@ app.post("/api/auth/sync-user", async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith("Bearer ")) {
-      const token = authHeader.split("Bearer ")[1];
+      const token = authHeader.slice(7).trim();
+      if (!token) {
+        return res.status(401).json({ error: "Unauthorized: Missing token" });
+      }
       const decoded = await adminAuth.verifyIdToken(token);
-      if (process.env.SQL_HOST && process.env.SQL_DB_NAME && decoded?.uid && decoded?.email) {
+      let sqlSynced = false;
+      if (isSqlConfigured() && decoded?.uid && decoded?.email) {
         try {
           await getOrCreateUser(decoded.uid, decoded.email, decoded.name, decoded.picture);
+          sqlSynced = true;
         } catch (dbErr) {
           console.warn("Non-fatal Cloud SQL sync warning:", dbErr);
         }
       }
-      return res.json({ success: true, uid: decoded.uid });
+      return res.json({ success: true, uid: decoded.uid, sqlSynced });
     }
     return res.status(401).json({ error: "Unauthorized: Missing token" });
   } catch {
@@ -3827,8 +3931,7 @@ app.get("/api/user/profile", requireAuth, async (req: AuthRequest, res) => {
       return res.status(400).json({ error: "Missing user UID in auth token" });
     }
 
-    const userRecord =
-      process.env.SQL_HOST && process.env.SQL_DB_NAME ? await getUserByUid(uid) : null;
+    const userRecord = isSqlConfigured() ? await getUserByUid(uid) : null;
     res.json({
       success: true,
       user: userRecord || {
@@ -3846,8 +3949,8 @@ app.get("/api/user/profile", requireAuth, async (req: AuthRequest, res) => {
 app.get("/api/inquiries", (req, res) => {
   res.json({
     success: true,
-    smtpConfigured: Boolean(process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS),
-    destinationEmail: process.env.GMAIL_RECIPIENT || process.env.GMAIL_USER || "mr216873@gmail.com",
+    smtpConfigured: Boolean(serverConfig.gmailAppPassword),
+    destinationEmail: serverConfig.gmailRecipient,
   });
 });
 
@@ -3898,7 +4001,7 @@ app.post("/api/subscribers", async (req, res) => {
     let welcomeEmailSent = false;
     if (transporter) {
       try {
-        const gmailUser = process.env.GMAIL_USER || "mr216873@gmail.com";
+        const gmailUser = serverConfig.gmailUser;
         const emailContent = formatWelcomeSubscriberEmail(subscriber.email, subscriber.name, siteUrl);
         await transporter.sendMail({
           from: `"Camellia (M R S Assistant)" <${gmailUser}>`,
@@ -4890,8 +4993,7 @@ async function ensureSemanticCatalogVectors(): Promise<Array<{ doc: SemanticDoc;
     return semanticEmbedInFlight;
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === "MY_GEMINI_API_KEY") return null;
+  if (!hasValidGeminiKey()) return null;
 
   cachedSemanticCatalogSignature = signature;
   semanticEmbedInFlight = (async () => {
@@ -4972,9 +5074,8 @@ app.post("/api/semantic-search", async (req, res) => {
     }
 
     const catalogVectors = await ensureSemanticCatalogVectors();
-    const apiKey = process.env.GEMINI_API_KEY;
 
-    if (catalogVectors && catalogVectors.length > 0 && apiKey && apiKey !== "MY_GEMINI_API_KEY") {
+    if (catalogVectors && catalogVectors.length > 0 && hasValidGeminiKey()) {
       for (const client of [getTtsAI(), getAI()]) {
         try {
           const qEmbed = await client.models.embedContent({
@@ -5125,7 +5226,7 @@ async function startServer() {
     return updatedHtml;
   };
 
-  if (process.env.NODE_ENV !== "production") {
+  if (!serverConfig.isProduction) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: {
@@ -5255,7 +5356,7 @@ async function startServer() {
     if (typeof req.headers.host === "string") {
       addHost(req.headers.host);
     }
-    for (const envCandidate of [process.env.APP_URL, process.env.RENDER_EXTERNAL_URL, process.env.SHARED_APP_URL]) {
+    for (const envCandidate of [serverConfig.appUrl, serverConfig.renderExternalUrl, serverConfig.sharedAppUrl]) {
       if (!envCandidate) continue;
       try {
         allowedHosts.add(new URL(cleanSiteUrl(envCandidate)).host.toLowerCase());
@@ -5339,7 +5440,7 @@ async function startServer() {
     const reqUrl = new URL(req.url || "/api/live", `http://${req.headers.host || "localhost"}`);
     const rawLang = (reqUrl.searchParams.get("lang") || "en-US").trim();
     const lang = /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?$/.test(rawLang) ? rawLang : "en-US";
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = serverConfig.geminiApiKey;
 
     let liveSession: any = null;
     let isClosed = false;

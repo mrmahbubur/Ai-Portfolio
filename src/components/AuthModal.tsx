@@ -319,6 +319,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
+  // Synchronize verified Firebase session with backend SQL / user state
+  const syncFirebaseUserWithBackend = async (fbUser: User) => {
+    try {
+      const idToken = await fbUser.getIdToken();
+      if (!idToken) return;
+      await fetch('/api/auth/sync-user', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        credentials: 'same-origin',
+      });
+    } catch (err) {
+      console.debug('Backend Firebase user sync notice:', err);
+    }
+  };
+
   // 1. Email & Password Sign In (Authenticates against server and Firebase)
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -396,6 +414,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         onUserChanged?.(persisted);
         await syncUserToFirestore(cred.user);
+        await syncFirebaseUserWithBackend(cred.user);
         await registerSubscriberOnServer(
           cred.user.email || cleanEmail,
           cred.user.displayName || undefined,
@@ -472,6 +491,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         }
         try {
           await syncUserToFirestore(cred.user, name);
+          await syncFirebaseUserWithBackend(cred.user);
         } catch (fErr) {
           console.warn('Firebase syncUserToFirestore notice:', fErr);
         }
@@ -598,6 +618,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const persistedGoogleUser = writeStoredAuthUser(googleSessionUser) || googleSessionUser;
       onUserChanged?.(persistedGoogleUser);
       await syncUserToFirestore(cred.user);
+      await syncFirebaseUserWithBackend(cred.user);
       await registerSubscriberOnServer(
         cred.user.email || '',
         cred.user.displayName || undefined,
@@ -696,17 +717,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
 
       // 1. Sync with server account profile
-      try {
-        await fetch('/api/auth/update-profile', {
-          method: 'POST',
-          headers: profileHeaders,
-          credentials: 'same-origin',
-          body: JSON.stringify({
-            uid: currentUser.uid,
-            displayName: cleanName,
-          }),
-        });
-      } catch (srvErr) {}
+      const profileRes = await fetch('/api/auth/update-profile', {
+        method: 'POST',
+        headers: profileHeaders,
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          uid: currentUser.uid,
+          displayName: cleanName,
+        }),
+      }).catch(() => null);
+      if (profileRes && !profileRes.ok && !auth.currentUser) {
+        const errPayload = await profileRes.json().catch(() => ({}));
+        throw new Error(errPayload.error || 'Could not update display name.');
+      }
 
       // 2. Update Firebase auth profile if applicable
       try {
