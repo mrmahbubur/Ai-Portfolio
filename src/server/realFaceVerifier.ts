@@ -8,6 +8,7 @@
 import crypto from 'crypto';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { serverConfig } from './config.ts';
+import { parseSignedTokenParts } from './authTokens.ts';
 
 const RUNTIME_HMAC_SECRET = serverConfig.biometricTokenSecret;
 
@@ -52,10 +53,9 @@ export function issueBiometricToken(params: {
 export function verifyBiometricToken(
   token: string | undefined | null
 ): { valid: boolean; expired?: boolean; payload?: BiometricPassPayload } {
-  if (!token || typeof token !== 'string') return { valid: false };
-  const parts = token.split('.');
-  if (parts.length !== 2) return { valid: false };
-  const [encoded, sig] = parts;
+  const parsedToken = parseSignedTokenParts(token, 4096);
+  if (!parsedToken) return { valid: false };
+  const { payloadB64: encoded, signature: sig } = parsedToken;
   const expectedSig = crypto
     .createHmac('sha256', RUNTIME_HMAC_SECRET)
     .update(encoded)
@@ -69,7 +69,11 @@ export function verifyBiometricToken(
 
   try {
     const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as BiometricPassPayload;
-    if (!payload.verificationId || typeof payload.expiresAt !== 'number') {
+    if (
+      !payload.verificationId ||
+      typeof payload.expiresAt !== 'number' ||
+      !Number.isFinite(payload.expiresAt)
+    ) {
       return { valid: false };
     }
     if (Date.now() > payload.expiresAt) {

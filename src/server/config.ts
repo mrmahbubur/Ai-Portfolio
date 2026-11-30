@@ -1,5 +1,20 @@
 import crypto from 'crypto';
 import dotenv from 'dotenv';
+import {
+  buildSqlConnectionUrl,
+  normalizeDatabaseUrl,
+  parseSqlSslMode,
+  resolvePgSslOption,
+  type SqlSslMode,
+} from '../db/connectionConfig.ts';
+
+export {
+  buildSqlConnectionUrl,
+  normalizeDatabaseUrl,
+  parseSqlSslMode,
+  resolvePgSslOption,
+  type SqlSslMode,
+};
 
 dotenv.config();
 
@@ -10,70 +25,6 @@ export function parseServerPort(rawValue: string | undefined, fallback = 3000): 
   }
   const parsed = Number(trimmed);
   return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= 65535 ? parsed : fallback;
-}
-
-export type SqlSslMode = '' | 'disable' | 'allow' | 'prefer' | 'require' | 'verify-full' | 'no-verify';
-
-export function parseSqlSslMode(rawValue: string | undefined): SqlSslMode {
-  const normalized = (rawValue ?? '').trim().toLowerCase();
-  if (!normalized) return '';
-  if (['0', 'false', 'no', 'off', 'disable'].includes(normalized)) return 'disable';
-  if (['1', 'true', 'yes', 'on', 'require'].includes(normalized)) return 'require';
-  if (normalized === 'verify-full' || normalized === 'prefer' || normalized === 'allow' || normalized === 'no-verify') {
-    return normalized;
-  }
-  return '';
-}
-
-export function normalizeDatabaseUrl(rawValue: string | undefined): string {
-  const trimmed = (rawValue ?? '').trim();
-  if (!trimmed) return '';
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') {
-      return '';
-    }
-    return parsed.toString();
-  } catch {
-    return '';
-  }
-}
-
-export function buildSqlConnectionUrl(rawUrl: string, sslModeOverride?: SqlSslMode): string {
-  const normalized = normalizeDatabaseUrl(rawUrl);
-  if (!normalized) return '';
-  const parsed = new URL(normalized);
-  const effectiveOverride = sslModeOverride ?? serverConfig.sqlSslMode;
-
-  if (effectiveOverride === 'disable') {
-    parsed.searchParams.set('sslmode', 'disable');
-  } else if (effectiveOverride && !parsed.searchParams.has('sslmode')) {
-    parsed.searchParams.set('sslmode', effectiveOverride);
-  }
-  return parsed.toString();
-}
-
-export function resolvePgSslOption(
-  databaseUrl?: string,
-  sslModeOverride?: SqlSslMode
-): false | { rejectUnauthorized: boolean } | undefined {
-  const effectiveOverride = sslModeOverride ?? serverConfig.sqlSslMode;
-  let urlSslMode: SqlSslMode = '';
-  if (databaseUrl) {
-    try {
-      urlSslMode = parseSqlSslMode(new URL(databaseUrl).searchParams.get('sslmode') ?? undefined);
-    } catch {
-      urlSslMode = '';
-    }
-  }
-
-  const resolvedMode = effectiveOverride || urlSslMode;
-  if (resolvedMode === 'disable') return false;
-  if (resolvedMode === 'verify-full') return { rejectUnauthorized: true };
-  if (resolvedMode === 'require' || resolvedMode === 'prefer' || resolvedMode === 'allow' || resolvedMode === 'no-verify') {
-    return { rejectUnauthorized: false };
-  }
-  return undefined;
 }
 
 const RUNTIME_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { serverConfig } from './config.ts';
+import { parseSignedTokenParts } from './authTokens.ts';
 
 export interface UserAccountRecord {
   uid: string;
@@ -148,20 +149,9 @@ export function issueAccountSessionToken(uid: string, ttlMs = 7 * 24 * 60 * 60 *
 export function verifyAccountSessionToken(
   token: string
 ): { uid: string; jti?: string; expiresAt: number } | null {
-  if (!token || typeof token !== 'string') return null;
-  const trimmed = token.trim();
-  if (!trimmed || trimmed.length > 4096) return null;
-  const parts = trimmed.split('.');
-  if (parts.length !== 2) return null;
-  const [payloadB64, providedSig] = parts;
-  if (
-    !payloadB64 ||
-    !providedSig ||
-    !/^[A-Za-z0-9_-]+$/.test(payloadB64) ||
-    !/^[A-Za-z0-9_-]+$/.test(providedSig)
-  ) {
-    return null;
-  }
+  const parsedToken = parseSignedTokenParts(token, 4096);
+  if (!parsedToken) return null;
+  const { payloadB64, signature: providedSig } = parsedToken;
   const expectedSig = crypto
     .createHmac('sha256', serverConfig.sessionSecret)
     .update(payloadB64)

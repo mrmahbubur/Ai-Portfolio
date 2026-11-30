@@ -1,4 +1,15 @@
 const MAX_BEARER_TOKEN_LENGTH = 8192;
+const MAX_SIGNED_TOKEN_LENGTH = 4096;
+const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+/**
+ * Validate printable ASCII token format with bounded length.
+ */
+export function isValidTokenFormat(token: unknown, maxLength = MAX_BEARER_TOKEN_LENGTH): token is string {
+  if (typeof token !== 'string') return false;
+  if (!token || token.length > maxLength) return false;
+  return !/[^\x21-\x7E]/.test(token);
+}
 
 /**
  * Extract a valid Bearer token from an Authorization header with strict scheme,
@@ -10,9 +21,7 @@ export function extractBearerToken(authHeader: unknown): string {
   const match = /^Bearer\s+([^\s]+)$/i.exec(trimmed);
   if (!match) return '';
   const token = match[1];
-  if (!token || token.length > MAX_BEARER_TOKEN_LENGTH) return '';
-  if (/[\u0000-\u001F\u007F]/.test(token)) return '';
-  return token;
+  return isValidTokenFormat(token, MAX_BEARER_TOKEN_LENGTH) ? token : '';
 }
 
 /**
@@ -24,4 +33,28 @@ export function extractHeaderSecret(headerValue: unknown): string {
   if (!trimmed || trimmed.length > MAX_BEARER_TOKEN_LENGTH) return '';
   if (/[\u0000-\u001F\u007F]/.test(trimmed)) return '';
   return trimmed;
+}
+
+/**
+ * Parse and validate a `<payloadB64>.<signature>` signed token before cryptographic checks.
+ */
+export function parseSignedTokenParts(
+  token: unknown,
+  maxLength = MAX_SIGNED_TOKEN_LENGTH
+): { payloadB64: string; signature: string } | null {
+  if (typeof token !== 'string') return null;
+  const trimmed = token.trim();
+  if (!isValidTokenFormat(trimmed, maxLength)) return null;
+  const parts = trimmed.split('.');
+  if (parts.length !== 2) return null;
+  const [payloadB64, signature] = parts;
+  if (
+    !payloadB64 ||
+    !signature ||
+    !BASE64URL_PATTERN.test(payloadB64) ||
+    !BASE64URL_PATTERN.test(signature)
+  ) {
+    return null;
+  }
+  return { payloadB64, signature };
 }

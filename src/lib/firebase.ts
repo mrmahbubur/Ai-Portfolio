@@ -36,7 +36,7 @@ export function buildAuthHeaders(
 ): Record<string, string> {
   const headers: Record<string, string> = { ...baseHeaders };
   const cleanToken = typeof token === 'string' ? token.trim() : '';
-  if (cleanToken) {
+  if (cleanToken && cleanToken.length <= 8192 && !/[^\x21-\x7E]/.test(cleanToken)) {
     headers['Authorization'] = `Bearer ${cleanToken}`;
   }
   return headers;
