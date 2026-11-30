@@ -149,10 +149,19 @@ export function verifyAccountSessionToken(
   token: string
 ): { uid: string; jti?: string; expiresAt: number } | null {
   if (!token || typeof token !== 'string') return null;
-  const parts = token.trim().split('.');
+  const trimmed = token.trim();
+  if (!trimmed || trimmed.length > 4096) return null;
+  const parts = trimmed.split('.');
   if (parts.length !== 2) return null;
   const [payloadB64, providedSig] = parts;
-  if (!payloadB64 || !providedSig) return null;
+  if (
+    !payloadB64 ||
+    !providedSig ||
+    !/^[A-Za-z0-9_-]+$/.test(payloadB64) ||
+    !/^[A-Za-z0-9_-]+$/.test(providedSig)
+  ) {
+    return null;
+  }
   const expectedSig = crypto
     .createHmac('sha256', serverConfig.sessionSecret)
     .update(payloadB64)
@@ -164,6 +173,7 @@ export function verifyAccountSessionToken(
     const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf-8')) as {
       uid?: unknown;
       jti?: unknown;
+      iat?: unknown;
       exp?: unknown;
     };
     const now = Date.now();
@@ -171,11 +181,21 @@ export function verifyAccountSessionToken(
       typeof parsed.uid !== 'string' ||
       !/^[a-zA-Z0-9_-]{1,128}$/.test(parsed.uid) ||
       typeof parsed.exp !== 'number' ||
+      !Number.isFinite(parsed.exp) ||
       parsed.exp <= now
     ) {
       return null;
     }
-    const jti = typeof parsed.jti === 'string' ? parsed.jti : undefined;
+    if (
+      parsed.iat !== undefined &&
+      (typeof parsed.iat !== 'number' || !Number.isFinite(parsed.iat) || parsed.iat > now + 60_000)
+    ) {
+      return null;
+    }
+    const jti = typeof parsed.jti === 'string' && /^[a-f0-9]{16,64}$/i.test(parsed.jti) ? parsed.jti : undefined;
+    if (parsed.jti !== undefined && !jti) {
+      return null;
+    }
     if (jti && revokedSessionRegistry.has(jti)) {
       return null;
     }

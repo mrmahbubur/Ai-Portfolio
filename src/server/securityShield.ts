@@ -310,12 +310,28 @@ function timingSafeTokenMatch(provided: string, expected: string): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
+const MAX_BEARER_TOKEN_LENGTH = 8192;
+
+/**
+ * Extract a valid Bearer token from an Authorization header with strict bounds and scheme checks.
+ */
+export function extractBearerToken(authHeader: unknown): string {
+  if (typeof authHeader !== 'string') return '';
+  const trimmed = authHeader.trim();
+  const match = /^Bearer\s+([^\s]+)$/i.exec(trimmed);
+  if (!match) return '';
+  const token = match[1];
+  if (!token || token.length > MAX_BEARER_TOKEN_LENGTH) return '';
+  if (/[\u0000-\u001F\u007F]/.test(token)) return '';
+  return token;
+}
+
 /**
  * 4. Administrative Authorization Guard (Least Privilege)
  * Accepts configured ADMIN_SECRET/ADMIN_KEY or a verified Firebase Admin ID token for owner email.
  */
 export async function requireAdminAuthorization(req: Request, res: Response, next: NextFunction) {
-  const authHeader = req.headers['authorization'];
+  const bearerToken = extractBearerToken(req.headers['authorization']);
   const adminKeyHeader =
     req.headers['x-admin-key'] ||
     req.headers['x-admin-secret'] ||
@@ -323,9 +339,12 @@ export async function requireAdminAuthorization(req: Request, res: Response, nex
 
   let providedToken = '';
   if (typeof adminKeyHeader === 'string') {
-    providedToken = adminKeyHeader.trim();
-  } else if (authHeader && authHeader.startsWith('Bearer ')) {
-    providedToken = authHeader.substring(7).trim();
+    const trimmedKey = adminKeyHeader.trim();
+    if (trimmedKey && trimmedKey.length <= MAX_BEARER_TOKEN_LENGTH && !/[\u0000-\u001F\u007F]/.test(trimmedKey)) {
+      providedToken = trimmedKey;
+    }
+  } else if (bearerToken) {
+    providedToken = bearerToken;
   }
 
   const allowedKeys = [serverConfig.adminSecret, serverConfig.adminKey].filter(Boolean);
@@ -334,17 +353,14 @@ export async function requireAdminAuthorization(req: Request, res: Response, nex
     return next();
   }
 
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const idToken = authHeader.substring(7).trim();
-    if (idToken) {
-      try {
-        const decoded = await adminAuth.verifyIdToken(idToken);
-        if (decoded.email === ADMIN_OWNER_EMAIL && decoded.email_verified === true) {
-          return next();
-        }
-      } catch {
-        // Fall through to 403
+  if (bearerToken) {
+    try {
+      const decoded = await adminAuth.verifyIdToken(bearerToken);
+      if (decoded.email === ADMIN_OWNER_EMAIL && decoded.email_verified === true) {
+        return next();
       }
+    } catch {
+      // Fall through to 403
     }
   }
 

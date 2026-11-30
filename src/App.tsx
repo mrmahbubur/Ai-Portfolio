@@ -24,6 +24,7 @@ import {
   auth,
   authPersistencePromise,
   clearStoredAuthUser,
+  getServerSessionToken,
   isAuthStorageSyncEvent,
   normalizeAuthSessionUser,
   parseStoredAuthUser,
@@ -398,39 +399,59 @@ export default function App() {
             .catch(() => {});
         } else {
           const parsed = readStoredAuthUser();
+          const serverBearerToken = getServerSessionToken();
           if (parsed?.isServerAccount && parsed.email) {
             applyAuthSessionUser(parsed, { persist: false });
-            // Verify server HttpOnly session cookie validity and refresh subscriber status
-            fetch('/api/auth/session', { credentials: 'same-origin' })
+          }
+
+          if ((parsed?.isServerAccount && parsed.email) || serverBearerToken || !parsed) {
+            const sessionHeaders: Record<string, string> = {};
+            if (serverBearerToken) {
+              sessionHeaders['Authorization'] = `Bearer ${serverBearerToken}`;
+            }
+            // Verify server HttpOnly session cookie / Bearer validity and refresh subscriber state
+            fetch('/api/auth/session', {
+              headers: sessionHeaders,
+              credentials: 'same-origin',
+            })
               .then(async (sessionRes) => {
                 if (!active) return;
-                if (sessionRes.status === 401) {
+                if (sessionRes.status === 401 || !sessionRes.ok) {
                   applyAuthSessionUser(null);
                   return;
                 }
-                const sessionData = sessionRes.ok ? await sessionRes.json().catch(() => null) : null;
-                if (sessionData?.authenticated && sessionData.user) {
-                  applyAuthSessionUser({
-                    ...parsed,
-                    ...sessionData.user,
-                    isServerAccount: true,
-                  });
+                const sessionData = await sessionRes.json().catch(() => null);
+                if (!active || !sessionData?.authenticated || !sessionData.user?.uid) {
+                  applyAuthSessionUser(null);
+                  return;
                 }
+                const syncedUser: AuthSessionUser = {
+                  ...(parsed || {}),
+                  ...sessionData.user,
+                  isServerAccount: true,
+                };
+                applyAuthSessionUser(syncedUser);
+
+                const lookupEmail = syncedUser.email || parsed?.email;
+                if (!lookupEmail) return;
                 const subRes = await fetch(
-                  `/api/subscribers/status?email=${encodeURIComponent(parsed.email || '')}`
+                  `/api/subscribers/status?email=${encodeURIComponent(lookupEmail)}`
                 ).catch(() => null);
                 const subData = subRes?.ok ? await subRes.json().catch(() => null) : null;
                 if (!active || !subData?.subscriber) return;
                 applyAuthSessionUser({
-                  ...parsed,
-                  ...(sessionData?.user || {}),
-                  displayName: subData.subscriber.name || sessionData?.user?.displayName || parsed.displayName,
+                  ...syncedUser,
+                  displayName: subData.subscriber.name || syncedUser.displayName || null,
                   receivePlatformUpdates: Boolean(subData.subscriber.receivePlatformUpdates),
                   receiveBlogUpdates: Boolean(subData.subscriber.receiveBlogUpdates),
                   isServerAccount: true,
                 });
               })
-              .catch(() => {});
+              .catch(() => {
+                if (!parsed) {
+                  applyAuthSessionUser(null);
+                }
+              });
           } else {
             applyAuthSessionUser(null);
           }

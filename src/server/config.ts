@@ -12,9 +12,24 @@ export function parseServerPort(rawValue: string | undefined, fallback = 3000): 
   return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= 65535 ? parsed : fallback;
 }
 
+export function normalizeDatabaseUrl(rawValue: string | undefined): string {
+  const trimmed = (rawValue ?? '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') {
+      return '';
+    }
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+}
+
 const RUNTIME_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
 
 const rawNodeEnv = (process.env.NODE_ENV || 'development').trim().toLowerCase();
+const rawSqlSsl = (process.env.SQL_SSL || '').trim().toLowerCase();
 
 export const serverConfig = {
   nodeEnv: rawNodeEnv,
@@ -52,10 +67,11 @@ export const serverConfig = {
     process.env.SESSION_SECRET ||
     RUNTIME_FALLBACK_SECRET
   ).trim(),
-  databaseUrl: (process.env.DATABASE_URL || '').trim(),
+  databaseUrl: normalizeDatabaseUrl(process.env.DATABASE_URL),
   sqlHost: (process.env.SQL_HOST || '').trim(),
   sqlPort: parseServerPort(process.env.SQL_PORT, 5432),
-  sqlSsl: ['1', 'true', 'yes', 'require'].includes((process.env.SQL_SSL || '').trim().toLowerCase()),
+  sqlSsl: ['1', 'true', 'yes', 'require', 'verify-full'].includes(rawSqlSsl),
+  sqlSslMode: rawSqlSsl,
   sqlDbName: (process.env.SQL_DB_NAME || '').trim(),
   sqlUser: (process.env.SQL_USER || '').trim(),
   sqlPassword: (process.env.SQL_PASSWORD || '').trim(),

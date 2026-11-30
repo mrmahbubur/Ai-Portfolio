@@ -119,6 +119,7 @@ import {
   adaptiveRateLimiter,
   payloadSanitizer,
   requireAdminAuthorization,
+  extractBearerToken,
 } from "./src/server/securityShield.ts";
 import {
   CAMELLIA_SYSTEM_INSTRUCTION,
@@ -224,9 +225,7 @@ async function authenticateAccountSession(
   emailVerified?: boolean;
   photoURL?: string;
 } | null> {
-  const authHeader = req.headers.authorization;
-  const bearerToken =
-    authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const bearerToken = extractBearerToken(req.headers.authorization);
 
   if (bearerToken) {
     const serverSession = verifyAccountSessionToken(bearerToken);
@@ -3809,14 +3808,16 @@ app.get("/api/auth/session", async (req, res) => {
       }
       return res.status(401).json({ authenticated: false, user: null });
     }
-    const account = findAccountByUid(session.uid);
+    const account =
+      findAccountByUid(session.uid) ||
+      (session.email ? findAccountByEmail(session.email) : undefined);
     const subscriber =
       getSubscriberByUid(session.uid) ||
       (account?.email ? getSubscriberByEmail(account.email) : undefined) ||
       (session.email ? getSubscriberByEmail(session.email) : undefined);
     const sqlUser = isSqlConfigured() ? await getUserByUid(session.uid).catch(() => null) : null;
 
-    if (account) {
+    if (account && session.source !== "firebase_bearer") {
       const publicUser = toPublicUser(account);
       return res.json({
         authenticated: true,
@@ -3835,12 +3836,12 @@ app.get("/api/auth/session", async (req, res) => {
       source: session.source,
       user: {
         uid: session.uid,
-        email: session.email || subscriber?.email || sqlUser?.email || null,
-        displayName: subscriber?.name || sqlUser?.displayName || session.displayName || null,
+        email: session.email || account?.email || subscriber?.email || sqlUser?.email || null,
+        displayName: subscriber?.name || account?.displayName || sqlUser?.displayName || session.displayName || null,
         photoURL: session.photoURL || sqlUser?.photoUrl || null,
-        emailVerified: Boolean(session.emailVerified),
-        receivePlatformUpdates: subscriber?.receivePlatformUpdates,
-        receiveBlogUpdates: subscriber?.receiveBlogUpdates,
+        emailVerified: Boolean(session.emailVerified || account?.emailVerified),
+        receivePlatformUpdates: subscriber?.receivePlatformUpdates ?? account?.receivePlatformUpdates,
+        receiveBlogUpdates: subscriber?.receiveBlogUpdates ?? account?.receiveBlogUpdates,
         isServerAccount: false,
       },
     });
@@ -3852,9 +3853,7 @@ app.get("/api/auth/session", async (req, res) => {
 
 // Sign out, revoke active server session token, and clear HttpOnly cookie
 app.post("/api/auth/signout", (req, res) => {
-  const authHeader = req.headers.authorization;
-  const bearerToken =
-    authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const bearerToken = extractBearerToken(req.headers.authorization);
   if (bearerToken) {
     revokeAccountSessionToken(bearerToken);
   }
@@ -3899,25 +3898,31 @@ app.get("/api/email/preview-update", (req, res) => {
 // Synchronize verified Firebase user with optional SQL database if configured
 app.post("/api/auth/sync-user", async (req, res) => {
   try {
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      const token = authHeader.slice(7).trim();
-      if (!token) {
-        return res.status(401).json({ error: "Unauthorized: Missing token" });
-      }
-      const decoded = await adminAuth.verifyIdToken(token);
-      let sqlSynced = false;
-      if (isSqlConfigured() && decoded?.uid && decoded?.email) {
-        try {
-          await getOrCreateUser(decoded.uid, decoded.email, decoded.name, decoded.picture);
-          sqlSynced = true;
-        } catch (dbErr) {
-          console.warn("Non-fatal Cloud SQL sync warning:", dbErr);
-        }
-      }
-      return res.json({ success: true, uid: decoded.uid, sqlSynced });
+    const token = extractBearerToken(req.headers.authorization);
+    if (!token) {
+      return res.status(401).json({ error: "Unauthorized: Missing token" });
     }
-    return res.status(401).json({ error: "Unauthorized: Missing token" });
+    const decoded = await adminAuth.verifyIdToken(token);
+    if (decoded?.uid && decoded?.email) {
+      const existingSub = getSubscriberByUid(decoded.uid) || getSubscriberByEmail(decoded.email);
+      upsertSubscriber({
+        email: decoded.email,
+        name: typeof decoded.name === "string" ? decoded.name : existingSub?.name,
+        uid: decoded.uid,
+        receivePlatformUpdates: existingSub?.receivePlatformUpdates,
+        receiveBlogUpdates: existingSub?.receiveBlogUpdates,
+      });
+    }
+    let sqlSynced = false;
+    if (isSqlConfigured() && decoded?.uid && decoded?.email) {
+      try {
+        await getOrCreateUser(decoded.uid, decoded.email, decoded.name, decoded.picture);
+        sqlSynced = true;
+      } catch (dbErr) {
+        console.warn("Non-fatal Cloud SQL sync warning:", dbErr);
+      }
+    }
+    return res.json({ success: true, uid: decoded.uid, sqlSynced });
   } catch {
     return res.status(401).json({ error: "Unauthorized: Invalid token" });
   }

@@ -385,7 +385,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         // Non-fatal parallel sign-in with Firebase if available
         try {
-          await signInWithEmailAndPassword(auth, cleanEmail, password);
+          const fbCred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+          await syncFirebaseUserWithBackend(fbCred.user);
         } catch (fbSyncErr) {
           console.debug('Parallel Firebase auth sync notice:', formatFirebaseAuthError(fbSyncErr));
         }
@@ -901,9 +902,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleSignOut = async () => {
     setErrorMsg(null);
     try {
+      const activeToken = getServerSessionToken();
       writeStoredAuthUser(null);
       setServerSessionToken(null);
-      await fetch('/api/auth/signout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+      const signoutHeaders: Record<string, string> = {};
+      if (activeToken) {
+        signoutHeaders['Authorization'] = `Bearer ${activeToken}`;
+      }
+      await fetch('/api/auth/signout', {
+        method: 'POST',
+        headers: signoutHeaders,
+        credentials: 'same-origin',
+      }).catch(() => {});
       if (auth.currentUser) {
         await signOut(auth);
       }

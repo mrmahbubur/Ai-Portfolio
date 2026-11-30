@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { adminAuth } from '../lib/firebase-admin.ts';
 import { DecodedIdToken } from 'firebase-admin/auth';
+import { extractBearerToken } from '../server/securityShield.ts';
 
 export interface AuthRequest extends Request {
   user?: DecodedIdToken;
@@ -11,12 +12,7 @@ export const requireAuth = async (
   res: Response,
   next: NextFunction
 ) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Unauthorized: Missing token' });
-  }
-
-  const token = authHeader.slice(7).trim();
+  const token = extractBearerToken(req.headers.authorization);
   if (!token) {
     return res.status(401).json({ error: 'Unauthorized: Missing token' });
   }
