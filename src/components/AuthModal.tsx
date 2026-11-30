@@ -46,6 +46,8 @@ import {
   writeStoredAuthUser,
   setServerSessionToken,
   getServerSessionToken,
+  buildAuthHeaders,
+  resolveActiveBearerToken,
   type AuthSessionUser,
 } from '../lib/firebase';
 import { formatFirebaseAuthError } from '../lib/firebaseAuthErrors';
@@ -139,8 +141,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         const fetchPreferences = async () => {
           if (!auth.currentUser || auth.currentUser.uid !== currentUser.uid) {
-            // Hydrate server-backed account preferences from subscriber endpoint
+            // Hydrate server-backed session & subscriber preferences using Bearer token and HttpOnly cookie
             try {
+              const sessionToken = getServerSessionToken();
+              const sessionRes = await fetch('/api/auth/session', {
+                headers: buildAuthHeaders(sessionToken),
+                credentials: 'same-origin',
+              });
+              const sessionData = sessionRes.ok ? await sessionRes.json().catch(() => null) : null;
+              if (sessionData?.authenticated && sessionData.user) {
+                if (sessionData.user.receivePlatformUpdates !== undefined) {
+                  setReceivePlatformUpdates(Boolean(sessionData.user.receivePlatformUpdates));
+                }
+                if (sessionData.user.receiveBlogUpdates !== undefined) {
+                  setReceiveBlogUpdates(Boolean(sessionData.user.receiveBlogUpdates));
+                }
+                if (sessionData.user.displayName && !currentUser.displayName) {
+                  setDisplayName(sessionData.user.displayName);
+                }
+                return;
+              }
               const statusRes = await fetch(
                 `/api/subscribers/status?email=${encodeURIComponent(currentUser.email)}`
               );
@@ -243,10 +263,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           updatedAt: nowIso,
         });
       } else {
+        const existingData = existingSnap.data();
         await updateDoc(userRef, {
-          displayName: cleanName,
-          receivePlatformUpdates,
-          receiveBlogUpdates,
+          displayName: name ? cleanName : (existingData.displayName || cleanName),
+          receivePlatformUpdates:
+            existingData.receivePlatformUpdates !== undefined
+              ? Boolean(existingData.receivePlatformUpdates)
+              : receivePlatformUpdates,
+          receiveBlogUpdates:
+            existingData.receiveBlogUpdates !== undefined
+              ? Boolean(existingData.receiveBlogUpdates)
+              : receiveBlogUpdates,
           updatedAt: nowIso,
         });
       }
@@ -320,20 +347,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   // Synchronize verified Firebase session with backend SQL / user state
-  const syncFirebaseUserWithBackend = async (fbUser: User) => {
+  const syncFirebaseUserWithBackend = async (fbUser: User): Promise<Partial<AuthSessionUser> | null> => {
     try {
       const idToken = await fbUser.getIdToken();
-      if (!idToken) return;
-      await fetch('/api/auth/sync-user', {
+      if (!idToken) return null;
+      const res = await fetch('/api/auth/sync-user', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
+        headers: buildAuthHeaders(idToken, { 'Content-Type': 'application/json' }),
         credentials: 'same-origin',
       });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      return data?.user || null;
     } catch (err) {
       console.debug('Backend Firebase user sync notice:', err);
+      return null;
     }
   };
 
@@ -415,7 +443,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         onUserChanged?.(persisted);
         await syncUserToFirestore(cred.user);
-        await syncFirebaseUserWithBackend(cred.user);
+        const syncedBackendUser = await syncFirebaseUserWithBackend(cred.user);
+        if (syncedBackendUser) {
+          const reconciled =
+            writeStoredAuthUser({
+              ...persisted,
+              displayName: persisted.displayName || syncedBackendUser.displayName || null,
+              receivePlatformUpdates: syncedBackendUser.receivePlatformUpdates,
+              receiveBlogUpdates: syncedBackendUser.receiveBlogUpdates,
+            }) || persisted;
+          onUserChanged?.(reconciled);
+        }
         await registerSubscriberOnServer(
           cred.user.email || cleanEmail,
           cred.user.displayName || undefined,
@@ -619,7 +657,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const persistedGoogleUser = writeStoredAuthUser(googleSessionUser) || googleSessionUser;
       onUserChanged?.(persistedGoogleUser);
       await syncUserToFirestore(cred.user);
-      await syncFirebaseUserWithBackend(cred.user);
+      const syncedGoogleBackendUser = await syncFirebaseUserWithBackend(cred.user);
+      if (syncedGoogleBackendUser) {
+        const reconciledGoogle =
+          writeStoredAuthUser({
+            ...persistedGoogleUser,
+            displayName: persistedGoogleUser.displayName || syncedGoogleBackendUser.displayName || null,
+            receivePlatformUpdates: syncedGoogleBackendUser.receivePlatformUpdates,
+            receiveBlogUpdates: syncedGoogleBackendUser.receiveBlogUpdates,
+          }) || persistedGoogleUser;
+        onUserChanged?.(reconciledGoogle);
+      }
       await registerSubscriberOnServer(
         cred.user.email || '',
         cred.user.displayName || undefined,
@@ -707,15 +755,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
-      const idToken =
-        auth.currentUser && auth.currentUser.uid === currentUser.uid
-          ? await auth.currentUser.getIdToken().catch(() => null)
-          : null;
-      const activeBearerToken = idToken || getServerSessionToken();
-      const profileHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (activeBearerToken) {
-        profileHeaders['Authorization'] = `Bearer ${activeBearerToken}`;
-      }
+      const activeBearerToken = await resolveActiveBearerToken(currentUser.uid);
+      const profileHeaders = buildAuthHeaders(activeBearerToken, { 'Content-Type': 'application/json' });
 
       // 1. Sync with server account profile
       const profileRes = await fetch('/api/auth/update-profile', {
@@ -799,15 +840,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
-      const idToken =
-        auth.currentUser && auth.currentUser.uid === currentUser.uid
-          ? await auth.currentUser.getIdToken().catch(() => null)
-          : null;
-      const activeBearerToken = idToken || getServerSessionToken();
-      const prefsHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (activeBearerToken) {
-        prefsHeaders['Authorization'] = `Bearer ${activeBearerToken}`;
-      }
+      const activeBearerToken = await resolveActiveBearerToken(currentUser.uid);
+      const prefsHeaders = buildAuthHeaders(activeBearerToken, { 'Content-Type': 'application/json' });
 
       // 1. Sync with server profile & subscriber cache
       const updateRes = await fetch('/api/auth/update-profile', {
@@ -905,13 +939,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const activeToken = getServerSessionToken();
       writeStoredAuthUser(null);
       setServerSessionToken(null);
-      const signoutHeaders: Record<string, string> = {};
-      if (activeToken) {
-        signoutHeaders['Authorization'] = `Bearer ${activeToken}`;
-      }
       await fetch('/api/auth/signout', {
         method: 'POST',
-        headers: signoutHeaders,
+        headers: buildAuthHeaders(activeToken),
         credentials: 'same-origin',
       }).catch(() => {});
       if (auth.currentUser) {

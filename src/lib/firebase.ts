@@ -30,6 +30,28 @@ export function getServerSessionToken(): string | null {
   return inMemoryServerSessionToken;
 }
 
+export function buildAuthHeaders(
+  token?: string | null,
+  baseHeaders: Record<string, string> = {}
+): Record<string, string> {
+  const headers: Record<string, string> = { ...baseHeaders };
+  const cleanToken = typeof token === 'string' ? token.trim() : '';
+  if (cleanToken) {
+    headers['Authorization'] = `Bearer ${cleanToken}`;
+  }
+  return headers;
+}
+
+export async function resolveActiveBearerToken(expectedUid?: string): Promise<string | null> {
+  if (auth.currentUser && (!expectedUid || auth.currentUser.uid === expectedUid)) {
+    const idToken = await auth.currentUser.getIdToken().catch(() => null);
+    if (idToken && idToken.trim()) {
+      return idToken.trim();
+    }
+  }
+  return getServerSessionToken();
+}
+
 export interface AuthSessionUser {
   uid: string;
   email: string | null;

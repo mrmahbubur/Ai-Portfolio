@@ -3,6 +3,9 @@ import helmet from 'helmet';
 import { Request, Response, NextFunction } from 'express';
 import { adminAuth } from '../lib/firebase-admin.ts';
 import { serverConfig } from './config.ts';
+import { extractBearerToken, extractHeaderSecret } from './authTokens.ts';
+
+export { extractBearerToken, extractHeaderSecret };
 
 const ADMIN_OWNER_EMAIL = 'mr216873@gmail.com';
 const HEALTH_PATHS = new Set(['/health', '/api/health', '/ready']);
@@ -310,22 +313,6 @@ function timingSafeTokenMatch(provided: string, expected: string): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
-const MAX_BEARER_TOKEN_LENGTH = 8192;
-
-/**
- * Extract a valid Bearer token from an Authorization header with strict bounds and scheme checks.
- */
-export function extractBearerToken(authHeader: unknown): string {
-  if (typeof authHeader !== 'string') return '';
-  const trimmed = authHeader.trim();
-  const match = /^Bearer\s+([^\s]+)$/i.exec(trimmed);
-  if (!match) return '';
-  const token = match[1];
-  if (!token || token.length > MAX_BEARER_TOKEN_LENGTH) return '';
-  if (/[\u0000-\u001F\u007F]/.test(token)) return '';
-  return token;
-}
-
 /**
  * 4. Administrative Authorization Guard (Least Privilege)
  * Accepts configured ADMIN_SECRET/ADMIN_KEY or a verified Firebase Admin ID token for owner email.
@@ -337,15 +324,8 @@ export async function requireAdminAuthorization(req: Request, res: Response, nex
     req.headers['x-admin-secret'] ||
     req.headers['x-api-key'];
 
-  let providedToken = '';
-  if (typeof adminKeyHeader === 'string') {
-    const trimmedKey = adminKeyHeader.trim();
-    if (trimmedKey && trimmedKey.length <= MAX_BEARER_TOKEN_LENGTH && !/[\u0000-\u001F\u007F]/.test(trimmedKey)) {
-      providedToken = trimmedKey;
-    }
-  } else if (bearerToken) {
-    providedToken = bearerToken;
-  }
+  const headerSecret = extractHeaderSecret(adminKeyHeader);
+  const providedToken = headerSecret || bearerToken;
 
   const allowedKeys = [serverConfig.adminSecret, serverConfig.adminKey].filter(Boolean);
 

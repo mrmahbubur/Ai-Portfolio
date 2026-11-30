@@ -23,6 +23,7 @@ import { generateIntelligentAnswer } from './utils/intelligentQA';
 import {
   auth,
   authPersistencePromise,
+  buildAuthHeaders,
   clearStoredAuthUser,
   getServerSessionToken,
   isAuthStorageSyncEvent,
@@ -381,7 +382,7 @@ export default function App() {
             .then(async (idToken) => {
               if (!active || !idToken) return;
               const sessionRes = await fetch('/api/auth/session', {
-                headers: { Authorization: `Bearer ${idToken}` },
+                headers: buildAuthHeaders(idToken),
                 credentials: 'same-origin',
               }).catch(() => null);
               const sessionData = sessionRes?.ok ? await sessionRes.json().catch(() => null) : null;
@@ -405,13 +406,9 @@ export default function App() {
           }
 
           if ((parsed?.isServerAccount && parsed.email) || serverBearerToken || !parsed) {
-            const sessionHeaders: Record<string, string> = {};
-            if (serverBearerToken) {
-              sessionHeaders['Authorization'] = `Bearer ${serverBearerToken}`;
-            }
             // Verify server HttpOnly session cookie / Bearer validity and refresh subscriber state
             fetch('/api/auth/session', {
-              headers: sessionHeaders,
+              headers: buildAuthHeaders(serverBearerToken),
               credentials: 'same-origin',
             })
               .then(async (sessionRes) => {

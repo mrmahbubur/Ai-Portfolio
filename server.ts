@@ -119,8 +119,8 @@ import {
   adaptiveRateLimiter,
   payloadSanitizer,
   requireAdminAuthorization,
-  extractBearerToken,
 } from "./src/server/securityShield.ts";
+import { extractBearerToken } from "./src/server/authTokens.ts";
 import {
   CAMELLIA_SYSTEM_INSTRUCTION,
   getCamelliaSystemInstruction,
@@ -225,9 +225,13 @@ async function authenticateAccountSession(
   emailVerified?: boolean;
   photoURL?: string;
 } | null> {
+  const hasAuthHeader = req.headers.authorization !== undefined;
   const bearerToken = extractBearerToken(req.headers.authorization);
 
-  if (bearerToken) {
+  if (hasAuthHeader) {
+    if (!bearerToken) {
+      return null;
+    }
     const serverSession = verifyAccountSessionToken(bearerToken);
     if (serverSession) {
       return { uid: serverSession.uid, source: "server_bearer", token: bearerToken };
@@ -244,7 +248,7 @@ async function authenticateAccountSession(
         photoURL: typeof decoded.picture === "string" ? decoded.picture : undefined,
       };
     } catch {
-      // Invalid bearer token
+      return null;
     }
   }
 
@@ -257,6 +261,39 @@ async function authenticateAccountSession(
   }
 
   return null;
+}
+
+async function resolveUnifiedAccountContext(params: {
+  uid: string;
+  email?: string;
+  trustEmailLink?: boolean;
+}) {
+  const cleanUid = params.uid.trim();
+  const uidAccount = findAccountByUid(cleanUid);
+  const subByUid = getSubscriberByUid(cleanUid);
+  const sqlUser = isSqlConfigured() ? await getUserByUid(cleanUid).catch(() => null) : null;
+  const normalizedEmail = (
+    params.email ||
+    uidAccount?.email ||
+    subByUid?.email ||
+    sqlUser?.email ||
+    ""
+  )
+    .trim()
+    .toLowerCase();
+  const linkedAccount =
+    uidAccount ||
+    (normalizedEmail && params.trustEmailLink ? findAccountByEmail(normalizedEmail) : undefined);
+  const subscriber =
+    subByUid || (normalizedEmail ? getSubscriberByEmail(normalizedEmail) : undefined);
+
+  return {
+    uidAccount,
+    linkedAccount,
+    subscriber,
+    sqlUser,
+    resolvedEmail: normalizedEmail,
+  };
 }
 
 const app = express();
@@ -3748,27 +3785,45 @@ app.post("/api/auth/update-profile", async (req, res) => {
       });
     }
 
-    // For Firebase-authenticated sessions not stored in accounts.json, synchronize subscriber & SQL state cleanly
+    // For Firebase-authenticated sessions not stored under that UID in accounts.json, synchronize subscriber, SQL & verified linked account
     if (session.source === "firebase_bearer") {
-      const existingSub = getSubscriberByUid(uid) || (session.email ? getSubscriberByEmail(session.email) : undefined);
-      const resolvedEmail = (session.email || existingSub?.email || "").trim().toLowerCase();
+      const ctx = await resolveUnifiedAccountContext({
+        uid,
+        email: session.email,
+        trustEmailLink: Boolean(session.emailVerified),
+      });
 
-      if (resolvedEmail) {
+      if (ctx.resolvedEmail) {
+        if (ctx.linkedAccount && session.emailVerified) {
+          updateAccountProfile(ctx.linkedAccount.uid, {
+            displayName: cleanDisplayName,
+            receivePlatformUpdates:
+              receivePlatformUpdates !== undefined ? Boolean(receivePlatformUpdates) : undefined,
+            receiveBlogUpdates:
+              receiveBlogUpdates !== undefined ? Boolean(receiveBlogUpdates) : undefined,
+          });
+        }
+
         const subscriber = upsertSubscriber({
-          email: resolvedEmail,
-          name: cleanDisplayName !== undefined ? cleanDisplayName || undefined : existingSub?.name || session.displayName,
+          email: ctx.resolvedEmail,
+          name:
+            cleanDisplayName !== undefined
+              ? cleanDisplayName || undefined
+              : ctx.subscriber?.name || ctx.linkedAccount?.displayName || session.displayName,
           uid,
           receivePlatformUpdates:
             receivePlatformUpdates !== undefined
               ? Boolean(receivePlatformUpdates)
-              : existingSub?.receivePlatformUpdates,
+              : ctx.subscriber?.receivePlatformUpdates ?? ctx.linkedAccount?.receivePlatformUpdates,
           receiveBlogUpdates:
-            receiveBlogUpdates !== undefined ? Boolean(receiveBlogUpdates) : existingSub?.receiveBlogUpdates,
+            receiveBlogUpdates !== undefined
+              ? Boolean(receiveBlogUpdates)
+              : ctx.subscriber?.receiveBlogUpdates ?? ctx.linkedAccount?.receiveBlogUpdates,
         });
 
         if (isSqlConfigured()) {
           try {
-            await getOrCreateUser(uid, resolvedEmail, subscriber.name || session.displayName, session.photoURL);
+            await getOrCreateUser(uid, ctx.resolvedEmail, subscriber.name || session.displayName, session.photoURL);
           } catch (dbErr) {
             console.warn("[Cloud SQL] Non-fatal Firebase profile sync notice:", dbErr);
           }
@@ -3808,25 +3863,23 @@ app.get("/api/auth/session", async (req, res) => {
       }
       return res.status(401).json({ authenticated: false, user: null });
     }
-    const account =
-      findAccountByUid(session.uid) ||
-      (session.email ? findAccountByEmail(session.email) : undefined);
-    const subscriber =
-      getSubscriberByUid(session.uid) ||
-      (account?.email ? getSubscriberByEmail(account.email) : undefined) ||
-      (session.email ? getSubscriberByEmail(session.email) : undefined);
-    const sqlUser = isSqlConfigured() ? await getUserByUid(session.uid).catch(() => null) : null;
 
-    if (account && session.source !== "firebase_bearer") {
-      const publicUser = toPublicUser(account);
+    const ctx = await resolveUnifiedAccountContext({
+      uid: session.uid,
+      email: session.email,
+      trustEmailLink: Boolean(session.emailVerified || session.source !== "firebase_bearer"),
+    });
+
+    if (ctx.uidAccount && session.source !== "firebase_bearer") {
+      const publicUser = toPublicUser(ctx.uidAccount);
       return res.json({
         authenticated: true,
         source: session.source,
         user: {
           ...publicUser,
-          displayName: publicUser.displayName || subscriber?.name || sqlUser?.displayName || null,
-          receivePlatformUpdates: subscriber?.receivePlatformUpdates ?? publicUser.receivePlatformUpdates,
-          receiveBlogUpdates: subscriber?.receiveBlogUpdates ?? publicUser.receiveBlogUpdates,
+          displayName: publicUser.displayName || ctx.subscriber?.name || ctx.sqlUser?.displayName || null,
+          receivePlatformUpdates: ctx.subscriber?.receivePlatformUpdates ?? publicUser.receivePlatformUpdates,
+          receiveBlogUpdates: ctx.subscriber?.receiveBlogUpdates ?? publicUser.receiveBlogUpdates,
           isServerAccount: true,
         },
       });
@@ -3836,12 +3889,19 @@ app.get("/api/auth/session", async (req, res) => {
       source: session.source,
       user: {
         uid: session.uid,
-        email: session.email || account?.email || subscriber?.email || sqlUser?.email || null,
-        displayName: subscriber?.name || account?.displayName || sqlUser?.displayName || session.displayName || null,
-        photoURL: session.photoURL || sqlUser?.photoUrl || null,
-        emailVerified: Boolean(session.emailVerified || account?.emailVerified),
-        receivePlatformUpdates: subscriber?.receivePlatformUpdates ?? account?.receivePlatformUpdates,
-        receiveBlogUpdates: subscriber?.receiveBlogUpdates ?? account?.receiveBlogUpdates,
+        email: session.email || ctx.resolvedEmail || null,
+        displayName:
+          ctx.subscriber?.name ||
+          ctx.linkedAccount?.displayName ||
+          ctx.sqlUser?.displayName ||
+          session.displayName ||
+          null,
+        photoURL: session.photoURL || ctx.sqlUser?.photoUrl || null,
+        emailVerified: Boolean(session.emailVerified || ctx.linkedAccount?.emailVerified),
+        receivePlatformUpdates:
+          ctx.subscriber?.receivePlatformUpdates ?? ctx.linkedAccount?.receivePlatformUpdates,
+        receiveBlogUpdates:
+          ctx.subscriber?.receiveBlogUpdates ?? ctx.linkedAccount?.receiveBlogUpdates,
         isServerAccount: false,
       },
     });
@@ -3895,7 +3955,7 @@ app.get("/api/email/preview-update", (req, res) => {
   });
 });
 
-// Synchronize verified Firebase user with optional SQL database if configured
+// Synchronize verified Firebase user with subscriber registry and optional SQL database
 app.post("/api/auth/sync-user", async (req, res) => {
   try {
     const token = extractBearerToken(req.headers.authorization);
@@ -3903,26 +3963,58 @@ app.post("/api/auth/sync-user", async (req, res) => {
       return res.status(401).json({ error: "Unauthorized: Missing token" });
     }
     const decoded = await adminAuth.verifyIdToken(token);
-    if (decoded?.uid && decoded?.email) {
-      const existingSub = getSubscriberByUid(decoded.uid) || getSubscriberByEmail(decoded.email);
-      upsertSubscriber({
-        email: decoded.email,
-        name: typeof decoded.name === "string" ? decoded.name : existingSub?.name,
+    const ctx = await resolveUnifiedAccountContext({
+      uid: decoded.uid,
+      email: typeof decoded.email === "string" ? decoded.email : undefined,
+      trustEmailLink: Boolean(decoded.email_verified),
+    });
+
+    let subscriber = ctx.subscriber;
+    if (decoded?.uid && ctx.resolvedEmail) {
+      subscriber = upsertSubscriber({
+        email: ctx.resolvedEmail,
+        name:
+          typeof decoded.name === "string"
+            ? decoded.name
+            : ctx.subscriber?.name || ctx.linkedAccount?.displayName,
         uid: decoded.uid,
-        receivePlatformUpdates: existingSub?.receivePlatformUpdates,
-        receiveBlogUpdates: existingSub?.receiveBlogUpdates,
+        receivePlatformUpdates:
+          ctx.subscriber?.receivePlatformUpdates ?? ctx.linkedAccount?.receivePlatformUpdates,
+        receiveBlogUpdates:
+          ctx.subscriber?.receiveBlogUpdates ?? ctx.linkedAccount?.receiveBlogUpdates,
       });
     }
+
     let sqlSynced = false;
-    if (isSqlConfigured() && decoded?.uid && decoded?.email) {
+    if (isSqlConfigured() && decoded?.uid && ctx.resolvedEmail) {
       try {
-        await getOrCreateUser(decoded.uid, decoded.email, decoded.name, decoded.picture);
+        await getOrCreateUser(
+          decoded.uid,
+          ctx.resolvedEmail,
+          subscriber?.name || decoded.name,
+          typeof decoded.picture === "string" ? decoded.picture : undefined
+        );
         sqlSynced = true;
       } catch (dbErr) {
         console.warn("Non-fatal Cloud SQL sync warning:", dbErr);
       }
     }
-    return res.json({ success: true, uid: decoded.uid, sqlSynced });
+
+    return res.json({
+      success: true,
+      uid: decoded.uid,
+      sqlSynced,
+      user: {
+        uid: decoded.uid,
+        email: ctx.resolvedEmail || null,
+        displayName: subscriber?.name || ctx.linkedAccount?.displayName || decoded.name || null,
+        photoURL: typeof decoded.picture === "string" ? decoded.picture : null,
+        emailVerified: Boolean(decoded.email_verified),
+        receivePlatformUpdates: subscriber?.receivePlatformUpdates ?? ctx.linkedAccount?.receivePlatformUpdates,
+        receiveBlogUpdates: subscriber?.receiveBlogUpdates ?? ctx.linkedAccount?.receiveBlogUpdates,
+        isServerAccount: false,
+      },
+    });
   } catch {
     return res.status(401).json({ error: "Unauthorized: Invalid token" });
   }
@@ -3936,13 +4028,27 @@ app.get("/api/user/profile", requireAuth, async (req: AuthRequest, res) => {
       return res.status(400).json({ error: "Missing user UID in auth token" });
     }
 
-    const userRecord = isSqlConfigured() ? await getUserByUid(uid) : null;
+    const ctx = await resolveUnifiedAccountContext({
+      uid,
+      email: typeof req.user?.email === "string" ? req.user.email : undefined,
+      trustEmailLink: Boolean(req.user?.email_verified),
+    });
+
     res.json({
       success: true,
-      user: userRecord || {
+      user: ctx.sqlUser || {
         uid,
-        email: req.user?.email || null,
-        displayName: req.user?.name || null,
+        email: ctx.resolvedEmail || req.user?.email || null,
+        displayName:
+          ctx.subscriber?.name ||
+          ctx.linkedAccount?.displayName ||
+          req.user?.name ||
+          null,
+        photoUrl: typeof req.user?.picture === "string" ? req.user.picture : null,
+        receivePlatformUpdates:
+          ctx.subscriber?.receivePlatformUpdates ?? ctx.linkedAccount?.receivePlatformUpdates,
+        receiveBlogUpdates:
+          ctx.subscriber?.receiveBlogUpdates ?? ctx.linkedAccount?.receiveBlogUpdates,
       },
     });
   } catch (error: any) {

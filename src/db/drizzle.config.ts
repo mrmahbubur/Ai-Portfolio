@@ -1,13 +1,5 @@
 import { defineConfig } from "drizzle-kit";
-import { serverConfig } from "../server/config.ts";
-
-function buildDrizzleConnectionUrl(rawUrl: string): string {
-  const parsed = new URL(rawUrl);
-  if (serverConfig.sqlSsl && !parsed.searchParams.has("sslmode")) {
-    parsed.searchParams.set("sslmode", serverConfig.sqlSslMode === "verify-full" ? "verify-full" : "require");
-  }
-  return parsed.toString();
-}
+import { buildSqlConnectionUrl, resolvePgSslOption, serverConfig } from "../server/config.ts";
 
 const hasConnectionString = Boolean(serverConfig.databaseUrl);
 const sqlHost = serverConfig.sqlHost;
@@ -30,6 +22,8 @@ if (!hasConnectionString) {
   }
 }
 
+const drizzleSsl = resolvePgSslOption(serverConfig.databaseUrl) ?? false;
+
 export default defineConfig({
   schema: "./src/db/schema.ts",
   out: "./drizzle", // Output directory for migrations.
@@ -37,7 +31,7 @@ export default defineConfig({
   schemaFilter: ["public"],
   dbCredentials: hasConnectionString
     ? {
-        url: buildDrizzleConnectionUrl(serverConfig.databaseUrl),
+        url: buildSqlConnectionUrl(serverConfig.databaseUrl),
       }
     : {
         host: sqlHost,
@@ -45,7 +39,7 @@ export default defineConfig({
         user,
         password,
         database: sqlDbName,
-        ssl: serverConfig.sqlSsl ? { rejectUnauthorized: false } : false,
+        ssl: drizzleSsl,
       },
   verbose: true, // Enable verbose output.
 });

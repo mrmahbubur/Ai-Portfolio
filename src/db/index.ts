@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema.ts';
-import { serverConfig } from '../server/config.ts';
+import { buildSqlConnectionUrl, resolvePgSslOption, serverConfig } from '../server/config.ts';
 
 // Add global connection pool caching to persist across hot-reloads
 declare global {
@@ -11,10 +11,14 @@ declare global {
 // Function to create or retrieve the connection pool.
 export const createPool = () => {
   if (!global._postgresPool) {
-    const sslConfig = serverConfig.sqlSsl ? { rejectUnauthorized: false } : undefined;
-    global._postgresPool = serverConfig.databaseUrl
+    const connectionString = serverConfig.databaseUrl
+      ? buildSqlConnectionUrl(serverConfig.databaseUrl)
+      : '';
+    const sslConfig = resolvePgSslOption(connectionString);
+
+    global._postgresPool = connectionString
       ? new Pool({
-          connectionString: serverConfig.databaseUrl,
+          connectionString,
           ssl: sslConfig,
           max: 10,
           connectionTimeoutMillis: 15000,
