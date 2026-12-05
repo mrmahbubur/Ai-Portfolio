@@ -3861,7 +3861,8 @@ app.get("/api/auth/session", async (req, res) => {
       if (readCookieValue(req, SESSION_COOKIE_NAME)) {
         clearSessionCookie(res, req);
       }
-      return res.status(401).json({ authenticated: false, user: null });
+      const status = req.headers.authorization !== undefined ? 401 : 200;
+      return res.status(status).json({ authenticated: false, user: null });
     }
 
     const ctx = await resolveUnifiedAccountContext({
