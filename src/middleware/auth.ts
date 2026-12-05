@@ -12,12 +12,13 @@ export const requireAuth = async (
   res: Response,
   next: NextFunction
 ) => {
-  if (req.headers.authorization === undefined) {
+  const rawAuthHeader = req.headers.authorization;
+  if (rawAuthHeader === undefined || (typeof rawAuthHeader === 'string' && !rawAuthHeader.trim())) {
     return res.status(200).json({ authenticated: false, user: null });
   }
-  const token = extractBearerToken(req.headers.authorization);
+  const token = extractBearerToken(rawAuthHeader);
   if (!token) {
-    return res.status(401).json({ error: 'Unauthorized: Missing token' });
+    return res.status(401).json({ error: 'Unauthorized: Invalid authorization header' });
   }
   try {
     const decodedToken = await adminAuth.verifyIdToken(token);

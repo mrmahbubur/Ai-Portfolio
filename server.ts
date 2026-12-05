@@ -225,8 +225,10 @@ async function authenticateAccountSession(
   emailVerified?: boolean;
   photoURL?: string;
 } | null> {
-  const hasAuthHeader = req.headers.authorization !== undefined;
-  const bearerToken = extractBearerToken(req.headers.authorization);
+  const rawAuthHeader = req.headers.authorization;
+  const hasAuthHeader =
+    rawAuthHeader !== undefined && !(typeof rawAuthHeader === "string" && !rawAuthHeader.trim());
+  const bearerToken = extractBearerToken(rawAuthHeader);
 
   if (hasAuthHeader) {
     if (!bearerToken) {
@@ -3861,7 +3863,10 @@ app.get("/api/auth/session", async (req, res) => {
       if (readCookieValue(req, SESSION_COOKIE_NAME)) {
         clearSessionCookie(res, req);
       }
-      const status = req.headers.authorization !== undefined ? 401 : 200;
+      const rawAuthHeader = req.headers.authorization;
+      const hasAuthHeader =
+        rawAuthHeader !== undefined && !(typeof rawAuthHeader === "string" && !rawAuthHeader.trim());
+      const status = hasAuthHeader ? 401 : 200;
       return res.status(status).json({ authenticated: false, user: null });
     }
 

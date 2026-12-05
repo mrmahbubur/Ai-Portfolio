@@ -326,6 +326,20 @@ async function sendAnnualUpdateEmail(manifest: SitePoliciesManifest, updateType:
   }
 }
 
+export function deduplicateAnnualUpdateLogs(logs: AnnualUpdateLog[]): AnnualUpdateLog[] {
+  const latestUpToDateIndexByYear = new Map<number, number>();
+  logs.forEach((entry, index) => {
+    if (entry.status === 'already_up_to_date') {
+      latestUpToDateIndexByYear.set(entry.year, index);
+    }
+  });
+
+  return logs.filter((entry, index) => {
+    if (entry.status !== 'already_up_to_date') return true;
+    return latestUpToDateIndexByYear.get(entry.year) === index;
+  });
+}
+
 /**
  * Checks if the current year requires an update, applies it automatically, and records logs.
  */
@@ -395,12 +409,9 @@ export async function checkAndApplyAnnualUpdate(force = false): Promise<AnnualUp
       }
     }
 
-    if (log.status === 'already_up_to_date') {
-      // Collapse prior already_up_to_date entries for the same year and keep the latest check
-      logs = logs.filter((entry) => !(entry.year === currentYear && entry.status === 'already_up_to_date'));
-    }
     logs.push(log);
-    fs.writeFileSync(LOGS_FILE, JSON.stringify(logs.slice(-50), null, 2), 'utf-8');
+    const cleanedLogs = deduplicateAnnualUpdateLogs(logs).slice(-50);
+    fs.writeFileSync(LOGS_FILE, JSON.stringify(cleanedLogs, null, 2), 'utf-8');
   } catch (err) {
     console.warn('[AnnualUpdate] Failed to write annual update history log:', err);
   }
