@@ -32,16 +32,24 @@ export function parseSqlSslMode(rawValue: string | undefined): SqlSslMode {
 
 export function normalizeDatabaseUrl(rawValue: string | undefined): string {
   const trimmed = (rawValue ?? '').trim();
-  if (!trimmed) return '';
+  if (!trimmed || trimmed.length > 4096 || /[\u0000-\u001F\u007F\s]/.test(trimmed)) {
+    return '';
+  }
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') {
+    if ((parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') || !parsed.hostname) {
       return '';
     }
     return parsed.toString();
   } catch {
     return '';
   }
+}
+
+export function resolveSqlPort(port: number | undefined, fallback = 5432): number {
+  return typeof port === 'number' && Number.isSafeInteger(port) && port >= 1 && port <= 65535
+    ? port
+    : fallback;
 }
 
 export function buildSqlConnectionUrl(rawUrl: string, sslModeOverride: SqlSslMode = ''): string {
@@ -102,7 +110,7 @@ export function resolvePgPoolConfig(input: SqlConnectionInput): PoolConfig {
 
   return {
     host: input.sqlHost || '',
-    port: input.sqlPort || 5432,
+    port: resolveSqlPort(input.sqlPort, 5432),
     user: input.sqlUser || '',
     password: input.sqlPassword || '',
     database: input.sqlDbName || '',
@@ -153,7 +161,7 @@ export function resolveDrizzleDbCredentials(
 
   return {
     host,
-    port: input.sqlPort || 5432,
+    port: resolveSqlPort(input.sqlPort, 5432),
     user,
     password,
     database,

@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { serverConfig } from './config.ts';
-import { parseSignedTokenParts } from './authTokens.ts';
+import { isValidUid, parseSignedTokenParts } from './authTokens.ts';
 
 export interface UserAccountRecord {
   uid: string;
@@ -168,8 +168,7 @@ export function verifyAccountSessionToken(
     };
     const now = Date.now();
     if (
-      typeof parsed.uid !== 'string' ||
-      !/^[a-zA-Z0-9_-]{1,128}$/.test(parsed.uid) ||
+      !isValidUid(parsed.uid) ||
       typeof parsed.exp !== 'number' ||
       !Number.isFinite(parsed.exp) ||
       parsed.exp <= now

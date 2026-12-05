@@ -1,9 +1,17 @@
 const MAX_BEARER_TOKEN_LENGTH = 8192;
 const MAX_SIGNED_TOKEN_LENGTH = 4096;
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
+export const SAFE_UID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 
 /**
- * Validate printable ASCII token format with bounded length.
+ * Validate safe account UID format.
+ */
+export function isValidUid(uid: unknown): uid is string {
+  return typeof uid === 'string' && SAFE_UID_PATTERN.test(uid);
+}
+
+/**
+ * Validate printable non-whitespace ASCII token format with bounded length.
  */
 export function isValidTokenFormat(token: unknown, maxLength = MAX_BEARER_TOKEN_LENGTH): token is string {
   if (typeof token !== 'string') return false;
@@ -16,7 +24,7 @@ export function isValidTokenFormat(token: unknown, maxLength = MAX_BEARER_TOKEN_
  * whitespace, character, and length bounds.
  */
 export function extractBearerToken(authHeader: unknown): string {
-  if (typeof authHeader !== 'string') return '';
+  if (typeof authHeader !== 'string' || Array.isArray(authHeader)) return '';
   const trimmed = authHeader.trim();
   const match = /^Bearer\s+([^\s]+)$/i.exec(trimmed);
   if (!match) return '';
@@ -25,14 +33,12 @@ export function extractBearerToken(authHeader: unknown): string {
 }
 
 /**
- * Validate raw API / admin header secrets with control-character and length guards.
+ * Validate raw API / admin header secrets with strict printable ASCII and length guards.
  */
 export function extractHeaderSecret(headerValue: unknown): string {
-  if (typeof headerValue !== 'string') return '';
+  if (typeof headerValue !== 'string' || Array.isArray(headerValue)) return '';
   const trimmed = headerValue.trim();
-  if (!trimmed || trimmed.length > MAX_BEARER_TOKEN_LENGTH) return '';
-  if (/[\u0000-\u001F\u007F]/.test(trimmed)) return '';
-  return trimmed;
+  return isValidTokenFormat(trimmed, MAX_BEARER_TOKEN_LENGTH) ? trimmed : '';
 }
 
 /**
@@ -42,7 +48,7 @@ export function parseSignedTokenParts(
   token: unknown,
   maxLength = MAX_SIGNED_TOKEN_LENGTH
 ): { payloadB64: string; signature: string } | null {
-  if (typeof token !== 'string') return null;
+  if (typeof token !== 'string' || Array.isArray(token)) return null;
   const trimmed = token.trim();
   if (!isValidTokenFormat(trimmed, maxLength)) return null;
   const parts = trimmed.split('.');

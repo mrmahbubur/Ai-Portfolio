@@ -8,9 +8,14 @@
 import crypto from 'crypto';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { serverConfig } from './config.ts';
-import { parseSignedTokenParts } from './authTokens.ts';
+import { isValidUid, parseSignedTokenParts } from './authTokens.ts';
 
 const RUNTIME_HMAC_SECRET = serverConfig.biometricTokenSecret;
+const BIOMETRIC_VERIFICATION_ID_PATTERN = /^[A-Za-z0-9_-]{3,128}$/;
+const MIN_BIOMETRIC_TTL_MS = 60 * 1000;
+const DEFAULT_BIOMETRIC_TTL_MS = 30 * 60 * 1000;
+const MAX_BIOMETRIC_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_BIOMETRIC_CLOCK_SKEW_MS = 60 * 1000;
 
 export interface BiometricPassPayload {
   verificationId: string;
@@ -28,15 +33,39 @@ export function issueBiometricToken(params: {
   uid?: string;
   ttlMs?: number;
 }): { token: string; issuedAt: number; expiresAt: number } {
+  const verificationId = typeof params.verificationId === 'string' ? params.verificationId.trim() : '';
+  if (!BIOMETRIC_VERIFICATION_ID_PATTERN.test(verificationId)) {
+    throw new Error('Invalid biometric verificationId.');
+  }
+
+  const method = typeof params.method === 'string' ? params.method.trim().slice(0, 64) : '';
+  if (!method) {
+    throw new Error('Invalid biometric verification method.');
+  }
+
+  if (typeof params.confidence !== 'number' || !Number.isFinite(params.confidence)) {
+    throw new Error('Invalid biometric confidence score.');
+  }
+  const confidence = Math.min(100, Math.max(0, Math.round(params.confidence)));
+
+  const rawTtl =
+    typeof params.ttlMs === 'number' && Number.isFinite(params.ttlMs)
+      ? Math.round(params.ttlMs)
+      : DEFAULT_BIOMETRIC_TTL_MS;
+  const ttlMs = Math.min(MAX_BIOMETRIC_TTL_MS, Math.max(MIN_BIOMETRIC_TTL_MS, rawTtl));
+
+  const trimmedUid = typeof params.uid === 'string' ? params.uid.trim() : '';
+  const safeUid = trimmedUid && isValidUid(trimmedUid) ? trimmedUid : undefined;
+
   const issuedAt = Date.now();
-  const expiresAt = issuedAt + (params.ttlMs ?? 30 * 60 * 1000);
+  const expiresAt = issuedAt + ttlMs;
   const payload: BiometricPassPayload = {
-    verificationId: params.verificationId,
-    method: params.method,
-    confidence: Math.round(params.confidence),
+    verificationId,
+    method,
+    confidence,
     issuedAt,
     expiresAt,
-    ...(params.uid ? { uid: params.uid } : {}),
+    ...(safeUid ? { uid: safeUid } : {}),
   };
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = crypto
@@ -68,15 +97,69 @@ export function verifyBiometricToken(
   }
 
   try {
-    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as BiometricPassPayload;
+    const rawPayload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as unknown;
+    if (!rawPayload || typeof rawPayload !== 'object' || Array.isArray(rawPayload)) {
+      return { valid: false };
+    }
+    const candidate = rawPayload as Record<string, unknown>;
+    const now = Date.now();
+
     if (
-      !payload.verificationId ||
-      typeof payload.expiresAt !== 'number' ||
-      !Number.isFinite(payload.expiresAt)
+      typeof candidate.verificationId !== 'string' ||
+      !BIOMETRIC_VERIFICATION_ID_PATTERN.test(candidate.verificationId)
     ) {
       return { valid: false };
     }
-    if (Date.now() > payload.expiresAt) {
+
+    if (typeof candidate.method !== 'string') {
+      return { valid: false };
+    }
+    const method = candidate.method.trim();
+    if (!method || method.length > 64 || method !== candidate.method) {
+      return { valid: false };
+    }
+
+    if (
+      typeof candidate.confidence !== 'number' ||
+      !Number.isFinite(candidate.confidence) ||
+      candidate.confidence < 0 ||
+      candidate.confidence > 100
+    ) {
+      return { valid: false };
+    }
+
+    if (
+      typeof candidate.issuedAt !== 'number' ||
+      !Number.isFinite(candidate.issuedAt) ||
+      candidate.issuedAt <= 0 ||
+      candidate.issuedAt > now + MAX_BIOMETRIC_CLOCK_SKEW_MS
+    ) {
+      return { valid: false };
+    }
+
+    if (
+      typeof candidate.expiresAt !== 'number' ||
+      !Number.isFinite(candidate.expiresAt) ||
+      candidate.expiresAt <= candidate.issuedAt ||
+      candidate.expiresAt - candidate.issuedAt > MAX_BIOMETRIC_TTL_MS
+    ) {
+      return { valid: false };
+    }
+
+    if (candidate.uid !== undefined && !isValidUid(candidate.uid)) {
+      return { valid: false };
+    }
+
+    const payload: BiometricPassPayload = {
+      verificationId: candidate.verificationId,
+      method,
+      confidence: candidate.confidence,
+      issuedAt: candidate.issuedAt,
+      expiresAt: candidate.expiresAt,
+      ...(typeof candidate.uid === 'string' ? { uid: candidate.uid } : {}),
+    };
+
+    if (now > payload.expiresAt) {
       return { valid: false, expired: true, payload };
     }
     return { valid: true, payload };

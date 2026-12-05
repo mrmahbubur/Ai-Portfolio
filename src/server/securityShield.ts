@@ -5,8 +5,6 @@ import { adminAuth } from '../lib/firebase-admin.ts';
 import { serverConfig } from './config.ts';
 import { extractBearerToken, extractHeaderSecret } from './authTokens.ts';
 
-export { extractBearerToken, extractHeaderSecret };
-
 const ADMIN_OWNER_EMAIL = 'mr216873@gmail.com';
 const HEALTH_PATHS = new Set(['/health', '/api/health', '/ready']);
 
@@ -102,6 +100,8 @@ const helmetMiddleware = helmet({
         'https://apis.google.com',
         'https://accounts.google.com',
         'https://www.gstatic.com',
+        'https://www.googletagmanager.com',
+        'https://www.google-analytics.com',
       ],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],

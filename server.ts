@@ -120,7 +120,7 @@ import {
   payloadSanitizer,
   requireAdminAuthorization,
 } from "./src/server/securityShield.ts";
-import { extractBearerToken } from "./src/server/authTokens.ts";
+import { extractBearerToken, isValidUid } from "./src/server/authTokens.ts";
 import {
   CAMELLIA_SYSTEM_INSTRUCTION,
   getCamelliaSystemInstruction,
@@ -2528,7 +2528,7 @@ app.post("/api/verify-human-face", async (req, res) => {
       verificationId,
       method: verification.method,
       confidence: verification.confidence,
-      uid: typeof uid === "string" && uid.trim() ? uid.trim() : undefined,
+      uid: typeof uid === "string" && isValidUid(uid.trim()) ? uid.trim() : undefined,
     });
 
     return res.json({
