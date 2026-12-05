@@ -12,6 +12,9 @@ export const requireAuth = async (
   res: Response,
   next: NextFunction
 ) => {
+  if (req.headers.authorization === undefined) {
+    return res.status(200).json({ authenticated: false, user: null });
+  }
   const token = extractBearerToken(req.headers.authorization);
   if (!token) {
     return res.status(401).json({ error: 'Unauthorized: Missing token' });

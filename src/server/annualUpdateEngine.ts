@@ -378,7 +378,7 @@ export async function checkAndApplyAnnualUpdate(force = false): Promise<AnnualUp
     };
   }
 
-  // Append to history log
+  // Update history log cleanly without accumulating redundant same-year status checks
   try {
     let logs: AnnualUpdateLog[] = [];
     if (fs.existsSync(LOGS_FILE)) {
@@ -393,6 +393,11 @@ export async function checkAndApplyAnnualUpdate(force = false): Promise<AnnualUp
         console.warn('[AnnualUpdate] Malformed annual update history file; resetting:', parseErr);
         logs = [];
       }
+    }
+
+    if (log.status === 'already_up_to_date') {
+      // Collapse prior already_up_to_date entries for the same year and keep the latest check
+      logs = logs.filter((entry) => !(entry.year === currentYear && entry.status === 'already_up_to_date'));
     }
     logs.push(log);
     fs.writeFileSync(LOGS_FILE, JSON.stringify(logs.slice(-50), null, 2), 'utf-8');
