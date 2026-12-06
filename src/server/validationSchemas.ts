@@ -102,13 +102,20 @@ export const promoTrackSchema = z.object({
 });
 
 export const promoBroadcastDigestSchema = z.object({
-  testOnly: z.boolean().optional().default(true),
   siteUrl: z.string().trim().max(512).optional(),
 });
 
 export const sponsorClickSchema = z.object({
   sponsorId: z.string().trim().max(64).optional(),
   url: z.string().trim().max(256).optional(),
+  zone: z.string().trim().max(64).optional(),
+  format: z.string().trim().max(32).optional(),
+});
+
+export const sponsorImpressionSchema = z.object({
+  sponsorId: z.string().trim().max(64),
+  zone: z.string().trim().max(64).optional(),
+  format: z.string().trim().max(32).optional(),
 });
 
 export const assistantSyncSchema = z.object({

@@ -20,7 +20,10 @@ export interface SponsorAdLink {
   ctaLabel: string;
   placement: 'featured' | 'directory';
   clicks?: number;
+  impressions?: number;
   lastClickedAt?: string | null;
+  lastImpressionAt?: string | null;
+  runMode?: 'live';
 }
 
 export const SPONSOR_AD_LINKS: SponsorAdLink[] = [
@@ -217,9 +220,41 @@ export function getSponsorsForContext(
 }
 
 export const SPONSOR_CLICK_EVENT = 'mrs:sponsor-click-sync';
+export const SPONSOR_IMPRESSION_EVENT = 'mrs:sponsor-impression-sync';
+
+export interface SponsorActionMeta {
+  format?: string;
+  zone?: string;
+}
 
 let cachedFetchPromise: Promise<SponsorAdLink[] | null> | null = null;
 let cachedMergedSponsors: SponsorAdLink[] | null = null;
+const recordedImpressions = new Set<string>();
+
+function dispatchGtagPromotionEvent(
+  eventName: 'view_promotion' | 'select_promotion',
+  sponsor: SponsorAdLink | undefined,
+  sponsorId: string,
+  meta?: SponsorActionMeta,
+  linkUrl?: string
+): void {
+  if (typeof window === 'undefined') return;
+  const gtagFn = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
+  if (typeof gtagFn !== 'function') return;
+
+  try {
+    gtagFn('event', eventName, {
+      promotion_id: sponsorId,
+      promotion_name: sponsor?.title || sponsorId,
+      creative_name: sponsor?.ctaLabel || sponsor?.category || 'Sponsored Partner',
+      creative_slot: meta?.format || 'banner',
+      location_id: meta?.zone || sponsor?.matchedSection || 'portfolio',
+      ...(linkUrl ? { link_url: linkUrl, outbound: true } : {}),
+    });
+  } catch {
+    // Analytics must never interrupt ad rendering or click navigation
+  }
+}
 
 export async function fetchLiveSponsors(forceRefresh = false): Promise<SponsorAdLink[] | null> {
   if (!forceRefresh && cachedMergedSponsors) return cachedMergedSponsors;
@@ -249,13 +284,73 @@ export async function fetchLiveSponsors(forceRefresh = false): Promise<SponsorAd
   return cachedFetchPromise;
 }
 
-export function recordSponsorClick(sponsorId: string, url: string): void {
+export function recordSponsorImpression(sponsorId: string, meta?: SponsorActionMeta): void {
+  if (typeof window === 'undefined' || !sponsorId) return;
+  const dedupeKey = `${sponsorId}|${meta?.format || 'banner'}|${meta?.zone || 'all'}`;
+  if (recordedImpressions.has(dedupeKey)) return;
+  recordedImpressions.add(dedupeKey);
+
+  try {
+    const matched = SPONSOR_AD_LINKS.find((s) => s.id === sponsorId);
+    dispatchGtagPromotionEvent('view_promotion', matched, sponsorId, meta);
+
+    if (cachedMergedSponsors) {
+      cachedMergedSponsors = cachedMergedSponsors.map((item) =>
+        item.id === sponsorId
+          ? {
+              ...item,
+              impressions: (item.impressions || 0) + 1,
+              lastImpressionAt: new Date().toISOString(),
+            }
+          : item
+      );
+    }
+
+    window.dispatchEvent(
+      new CustomEvent(SPONSOR_IMPRESSION_EVENT, {
+        detail: { sponsorId },
+      })
+    );
+
+    const payload = JSON.stringify({
+      sponsorId,
+      zone: meta?.zone,
+      format: meta?.format,
+    });
+
+    fetch('/api/sponsors/impression', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+      keepalive: true,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && typeof data.impressions === 'number' && cachedMergedSponsors) {
+          cachedMergedSponsors = cachedMergedSponsors.map((item) =>
+            item.id === sponsorId
+              ? { ...item, impressions: data.impressions, lastImpressionAt: data.lastImpressionAt || item.lastImpressionAt }
+              : item
+          );
+        }
+      })
+      .catch(() => {});
+  } catch {
+    // Non-blocking impression telemetry
+  }
+}
+
+export function recordSponsorClick(sponsorId: string, url: string, meta?: SponsorActionMeta): void {
   if (typeof window === 'undefined') return;
   try {
+    const matched = SPONSOR_AD_LINKS.find((s) => s.id === sponsorId || s.url === url);
+    dispatchGtagPromotionEvent('select_promotion', matched, sponsorId, meta, url);
+
+    const nowIso = new Date().toISOString();
     if (cachedMergedSponsors) {
       cachedMergedSponsors = cachedMergedSponsors.map((item) =>
         item.id === sponsorId || item.url === url
-          ? { ...item, clicks: (item.clicks || 0) + 1, lastClickedAt: new Date().toISOString() }
+          ? { ...item, clicks: (item.clicks || 0) + 1, lastClickedAt: nowIso }
           : item
       );
     }
@@ -268,20 +363,32 @@ export function recordSponsorClick(sponsorId: string, url: string): void {
     const payload = JSON.stringify({
       sponsorId,
       url,
-      viewportWidth: window.innerWidth,
-      timestamp: new Date().toISOString(),
+      zone: meta?.zone,
+      format: meta?.format,
     });
-    if (navigator.sendBeacon) {
-      const blob = new Blob([payload], { type: 'application/json' });
-      navigator.sendBeacon('/api/sponsors/click', blob);
-    } else {
-      fetch('/api/sponsors/click', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: payload,
-        keepalive: true,
-      }).catch(() => {});
-    }
+
+    fetch('/api/sponsors/click', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+      keepalive: true,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && typeof data.clicks === 'number' && cachedMergedSponsors) {
+          cachedMergedSponsors = cachedMergedSponsors.map((item) =>
+            item.id === sponsorId || item.url === url
+              ? { ...item, clicks: data.clicks, lastClickedAt: data.lastClickedAt || nowIso }
+              : item
+          );
+        }
+      })
+      .catch(() => {
+        if (navigator.sendBeacon) {
+          const blob = new Blob([payload], { type: 'application/json' });
+          navigator.sendBeacon('/api/sponsors/click', blob);
+        }
+      });
   } catch {
     // Non-blocking telemetry failure must never hinder outbound navigation
   }

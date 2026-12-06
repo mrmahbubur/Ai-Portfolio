@@ -73,6 +73,7 @@ import {
   promoTrackSchema,
   promoBroadcastDigestSchema,
   sponsorClickSchema,
+  sponsorImpressionSchema,
   assistantSyncSchema,
   chatRequestSchema,
   ttsSchema,
@@ -4487,7 +4488,7 @@ app.get("/api/promo/preview-digest", (req, res) => {
   res.header("Content-Type", "text/html; charset=utf-8").send(digest.html);
 });
 
-// 8. Automated Promotional Digest Broadcast (Protected Admin Endpoint)
+// 8. Automated Promotional Digest Broadcast (Protected Admin Endpoint — Live Run Mode Only)
 app.post("/api/promo/broadcast-digest", requireAdminAuthorization, async (req, res) => {
   try {
     const parsedPromoDigest = promoBroadcastDigestSchema.safeParse(req.body ?? {});
@@ -4495,36 +4496,11 @@ app.post("/api/promo/broadcast-digest", requireAdminAuthorization, async (req, r
       return res.status(400).json({ error: "Invalid broadcast digest request." });
     }
     const siteUrl = resolveSiteUrl(req);
-    const testOnly = parsedPromoDigest.data.testOnly !== false;
     const digest = generatePromotionalDigestEmail(siteUrl);
     const transporter = getSmtpTransporter();
     const gmailUser = serverConfig.gmailUser || "mr216873@gmail.com";
 
-    if (testOnly) {
-      if (transporter) {
-        await transporter.sendMail({
-          from: `"Camellia (M R S Assistant)" <${gmailUser}>`,
-          to: "mr216873@gmail.com",
-          subject: sanitizeEmailSubject(`[PREVIEW] ${digest.subject}`),
-          text: digest.text,
-          html: digest.html,
-        });
-      }
-      return res.json({
-        success: true,
-        testMode: true,
-        sentTo: "mr216873@gmail.com",
-        smtpConfigured: Boolean(transporter),
-        message: transporter
-          ? "Promotional digest preview email successfully sent to mr216873@gmail.com."
-          : "SMTP not configured (set GMAIL_APP_PASSWORD to enable live delivery). Generated preview successfully.",
-        digestPreview: {
-          subject: digest.subject,
-        },
-      });
-    }
-
-    // Live broadcast to all subscribers
+    // Live broadcast to all active subscribers
     const subscribers = getAllSubscribers().filter((s) => s.receivePlatformUpdates);
     let sentCount = 0;
     if (transporter && subscribers.length > 0) {
@@ -4547,12 +4523,12 @@ app.post("/api/promo/broadcast-digest", requireAdminAuthorization, async (req, r
     res.json({
       success: Boolean(transporter),
       delivered: Boolean(transporter && sentCount > 0),
-      testMode: false,
+      mode: "run",
       totalSubscribers: subscribers.length,
       sentCount,
       smtpConfigured: Boolean(transporter),
       message: transporter
-        ? `Promotional digest dispatched to ${sentCount} subscribers.`
+        ? `Promotional digest dispatched in live run mode to ${sentCount} subscribers.`
         : `SMTP is not configured (GMAIL_APP_PASSWORD missing). Live promotional broadcast was not sent; 0 of ${subscribers.length} subscribers dispatched.`,
     });
   } catch (err: any) {
@@ -4796,7 +4772,13 @@ const SPONSOR_LINKS_DIRECTORY = [
 ];
 
 const SPONSORS_STATS_FILE = path.join(process.cwd(), "data", "sponsors_stats.json");
-const sponsorClickStats = new Map<string, { clicks: number; lastClickedAt: string | null }>();
+interface SponsorStatEntry {
+  clicks: number;
+  impressions: number;
+  lastClickedAt: string | null;
+  lastImpressionAt: string | null;
+}
+const sponsorClickStats = new Map<string, SponsorStatEntry>();
 
 function loadSponsorStats() {
   try {
@@ -4804,10 +4786,12 @@ function loadSponsorStats() {
       const parsed = JSON.parse(fs.readFileSync(SPONSORS_STATS_FILE, "utf-8"));
       if (parsed && typeof parsed === "object") {
         for (const [id, entry] of Object.entries<any>(parsed)) {
-          if (entry && typeof entry.clicks === "number") {
+          if (entry && (typeof entry.clicks === "number" || typeof entry.impressions === "number")) {
             sponsorClickStats.set(id, {
-              clicks: entry.clicks,
+              clicks: typeof entry.clicks === "number" ? entry.clicks : 0,
+              impressions: typeof entry.impressions === "number" ? entry.impressions : 0,
               lastClickedAt: entry.lastClickedAt || null,
+              lastImpressionAt: entry.lastImpressionAt || null,
             });
           }
         }
@@ -4822,7 +4806,7 @@ function saveSponsorStats() {
   try {
     const dir = path.dirname(SPONSORS_STATS_FILE);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    const obj: Record<string, { clicks: number; lastClickedAt: string | null }> = {};
+    const obj: Record<string, SponsorStatEntry> = {};
     for (const [k, v] of sponsorClickStats.entries()) {
       obj[k] = v;
     }
@@ -4840,14 +4824,58 @@ app.get("/api/sponsors", (req, res) => {
     return {
       ...sp,
       clicks: stat?.clicks || 0,
+      impressions: stat?.impressions || 0,
       lastClickedAt: stat?.lastClickedAt || null,
+      lastImpressionAt: stat?.lastImpressionAt || null,
+      runMode: "live" as const,
     };
   });
   res.json({
     success: true,
+    mode: "run",
     count: sponsorsWithStats.length,
     sponsors: sponsorsWithStats,
   });
+});
+
+app.post("/api/sponsors/impression", (req, res) => {
+  try {
+    const parsedImpression = sponsorImpressionSchema.safeParse(req.body ?? {});
+    if (!parsedImpression.success) {
+      return res.status(400).json({ error: "Invalid sponsor impression payload" });
+    }
+    const matchedSponsor = SPONSOR_LINKS_DIRECTORY.find(
+      (s) => s.id === parsedImpression.data.sponsorId
+    );
+    if (!matchedSponsor) {
+      return res.status(400).json({ error: "Unrecognized sponsor target" });
+    }
+    const canonicalId = matchedSponsor.id;
+    const prev = sponsorClickStats.get(canonicalId) || {
+      clicks: 0,
+      impressions: 0,
+      lastClickedAt: null,
+      lastImpressionAt: null,
+    };
+    const updated: SponsorStatEntry = {
+      ...prev,
+      impressions: prev.impressions + 1,
+      lastImpressionAt: new Date().toISOString(),
+    };
+    sponsorClickStats.set(canonicalId, updated);
+    saveSponsorStats();
+    res.json({
+      success: true,
+      mode: "run",
+      sponsorId: canonicalId,
+      recorded: true,
+      impressions: updated.impressions,
+      lastImpressionAt: updated.lastImpressionAt,
+    });
+  } catch (err: any) {
+    console.error("Record sponsor impression error:", err);
+    res.status(500).json({ error: "Failed to record sponsor impression" });
+  }
 });
 
 app.post("/api/sponsors/click", (req, res) => {
@@ -4865,14 +4893,28 @@ app.post("/api/sponsors/click", (req, res) => {
       return res.status(400).json({ error: "Unrecognized sponsor target" });
     }
     const canonicalId = matchedSponsor.id;
-    const prev = sponsorClickStats.get(canonicalId) || { clicks: 0, lastClickedAt: null };
-    const updated = {
+    const prev = sponsorClickStats.get(canonicalId) || {
+      clicks: 0,
+      impressions: 0,
+      lastClickedAt: null,
+      lastImpressionAt: null,
+    };
+    const updated: SponsorStatEntry = {
+      ...prev,
       clicks: prev.clicks + 1,
       lastClickedAt: new Date().toISOString(),
     };
     sponsorClickStats.set(canonicalId, updated);
     saveSponsorStats();
-    res.json({ success: true, sponsorId: canonicalId, recorded: true, clicks: updated.clicks });
+    res.json({
+      success: true,
+      mode: "run",
+      sponsorId: canonicalId,
+      targetUrl: matchedSponsor.url,
+      recorded: true,
+      clicks: updated.clicks,
+      lastClickedAt: updated.lastClickedAt,
+    });
   } catch (err: any) {
     console.error("Record sponsor click error:", err);
     res.status(500).json({ error: "Failed to record sponsor click" });

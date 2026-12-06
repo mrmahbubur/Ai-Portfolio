@@ -362,19 +362,21 @@ export async function checkAndApplyAnnualUpdate(force = false): Promise<AnnualUp
   }
 
   const needsUpdate = force || !existingManifest || existingManifest.effectiveYear < currentYear;
+  const nowIso = new Date().toISOString();
 
   const updateId = `annual-upd-${currentYear}-${Date.now()}`;
   let log: AnnualUpdateLog;
 
   if (needsUpdate) {
     const newManifest = generatePoliciesForYear(currentYear);
+    newManifest.lastRunTimestamp = nowIso;
     savePoliciesManifest(newManifest);
 
     // Policy updates apply automatically from backend without sending email
     log = {
       updateId,
       year: currentYear,
-      timestamp: new Date().toISOString(),
+      timestamp: nowIso,
       status: 'applied',
       summary: `Successfully applied automatic annual update for year ${currentYear}. Updated ${Object.keys(newManifest.policies).length} policies and copyright.`,
       emailNotified: false,
@@ -382,10 +384,13 @@ export async function checkAndApplyAnnualUpdate(force = false): Promise<AnnualUp
 
     console.info(`[AnnualUpdate] Automatic update applied silently from backend for year ${currentYear}: ${log.summary}`);
   } else {
+    existingManifest.lastRunTimestamp = nowIso;
+    savePoliciesManifest(existingManifest);
+
     log = {
       updateId,
       year: currentYear,
-      timestamp: new Date().toISOString(),
+      timestamp: nowIso,
       status: 'already_up_to_date',
       summary: `Policies and copyright are already up to date for year ${currentYear}.`,
       emailNotified: false,

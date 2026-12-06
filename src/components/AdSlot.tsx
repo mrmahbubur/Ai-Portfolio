@@ -20,12 +20,14 @@ import {
 import {
   SPONSOR_AD_LINKS,
   SPONSOR_CLICK_EVENT,
+  SPONSOR_IMPRESSION_EVENT,
   BannerZoneContext,
   SponsorAdLink,
   SponsorCategory,
   fetchLiveSponsors,
   getSponsorsForContext,
   recordSponsorClick,
+  recordSponsorImpression,
 } from '../data/sponsors';
 
 export type AdFormat = '728x90' | '468x60' | '300x250';
@@ -75,10 +77,28 @@ function useLiveSponsors() {
       );
     };
 
+    const handleImpressionSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ sponsorId?: string }>).detail;
+      if (!detail?.sponsorId) return;
+      setSponsors((prev) =>
+        prev.map((item) =>
+          item.id === detail.sponsorId
+            ? {
+                ...item,
+                impressions: (item.impressions || 0) + 1,
+                lastImpressionAt: new Date().toISOString(),
+              }
+            : item
+        )
+      );
+    };
+
     window.addEventListener(SPONSOR_CLICK_EVENT, handleSync);
+    window.addEventListener(SPONSOR_IMPRESSION_EVENT, handleImpressionSync);
     return () => {
       cancelled = true;
       window.removeEventListener(SPONSOR_CLICK_EVENT, handleSync);
+      window.removeEventListener(SPONSOR_IMPRESSION_EVENT, handleImpressionSync);
     };
   }, []);
 
@@ -175,6 +195,12 @@ export const AdSlot = ({
 
   const sponsor = pool[activeIndex % Math.max(1, pool.length)] || SPONSOR_AD_LINKS[0];
 
+  useEffect(() => {
+    if (sponsor?.id) {
+      recordSponsorImpression(sponsor.id, { format, zone: contextZone });
+    }
+  }, [sponsor?.id, format, contextZone]);
+
   const stepBanner = useCallback(
     (delta: number, e: React.MouseEvent) => {
       e.preventDefault();
@@ -186,7 +212,7 @@ export const AdSlot = ({
   );
 
   const handleOpenSponsor = () => {
-    recordSponsorClick(sponsor.id, sponsor.url);
+    recordSponsorClick(sponsor.id, sponsor.url, { format, zone: contextZone });
   };
 
   const displayLabel = label ?? `Sponsored Partner · Matched with ${sponsor.matchedSection}`;
@@ -467,6 +493,10 @@ export const SponsoredLink: React.FC<{
   href = SPONSOR_AD_LINKS[0].url,
   sponsorId = SPONSOR_AD_LINKS[0].id,
 }) => {
+  useEffect(() => {
+    recordSponsorImpression(sponsorId, { format: 'sponsored-link', zone: 'pre-footer-cta' });
+  }, [sponsorId]);
+
   return (
     <div className={`no-speak no-print w-full flex justify-center py-2 ${className}`}>
       <a
@@ -474,7 +504,12 @@ export const SponsoredLink: React.FC<{
         target="_blank"
         rel="noopener noreferrer sponsored"
         data-allow-navigation="true"
-        onClick={() => recordSponsorClick(sponsorId, href)}
+        onClick={() =>
+          recordSponsorClick(sponsorId, href, {
+            format: 'sponsored-link',
+            zone: 'pre-footer-cta',
+          })
+        }
         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] text-xs font-mono text-[var(--gold)] hover:text-[var(--gold-hover)] transition-colors duration-150 min-h-[44px] touch-manipulation text-center shadow-[var(--shadow-card)]"
       >
         <span>{label}</span>
@@ -515,7 +550,12 @@ export const InlineSponsorStrip: React.FC<{ className?: string }> = ({ className
                 target="_blank"
                 rel="noopener noreferrer sponsored"
                 data-allow-navigation="true"
-                onClick={() => recordSponsorClick(item.id, item.url)}
+                onClick={() =>
+                  recordSponsorClick(item.id, item.url, {
+                    format: 'ticker',
+                    zone: 'header-marquee',
+                  })
+                }
                 className="no-speak inline-flex items-center gap-2 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--gold)] whitespace-nowrap shrink-0 py-0.5 transition-colors group"
               >
                 <span className="font-mono text-[10px] text-[var(--gold)] tabular-nums">
@@ -595,7 +635,10 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
   }, [isSpotlightPaused, activeFilter, sortMode, sponsors.length]);
 
   const handleTrackAndOpen = useCallback((sponsor: SponsorAdLink) => {
-    recordSponsorClick(sponsor.id, sponsor.url);
+    recordSponsorClick(sponsor.id, sponsor.url, {
+      format: 'showcase',
+      zone: sponsor.category,
+    });
   }, []);
 
   const applyFilterWithTransition = useCallback((nextTab: FilterOption) => {
@@ -647,6 +690,14 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
 
   const featuredFooterPartner =
     sponsors.find((s) => s.id === 'sponsor-9912130') || SPONSOR_AD_LINKS[8] || SPONSOR_AD_LINKS[0];
+
+  useEffect(() => {
+    featuredSponsors.forEach((sp) => {
+      if (sp?.id) {
+        recordSponsorImpression(sp.id, { format: 'showcase-spotlight', zone: sp.category });
+      }
+    });
+  }, [featuredSponsors]);
 
   return (
     <section
