@@ -245,13 +245,13 @@ export const AdSlot = ({
       >
         <div
           onPointerMove={handleCardPointerMove}
-          className="futuristic-card-glow relative flex flex-col justify-between rounded-2xl bg-[var(--panel)] transition-all duration-200 overflow-hidden shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-panel)] min-h-[260px]"
+          className="futuristic-card-glow relative flex flex-col justify-between rounded-2xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] transition-all duration-200 overflow-hidden shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-panel)] min-h-[260px]"
         >
           {/* Graphic Header Strip */}
-          <div className="relative px-4 pt-4 pb-3 bg-[var(--panel-raised)]/60 flex items-center justify-between gap-2 text-[var(--text)] overflow-hidden">
+          <div className="relative px-4 pt-4 pb-3 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 text-[var(--text)] overflow-hidden">
             <BannerSvgGrid category={sponsor.category} />
             <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[var(--panel)] text-[var(--gold)] flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-9 h-9 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-[var(--gold)] flex items-center justify-center shrink-0 shadow-xs">
                 {getCategoryIcon(sponsor.category, 'w-4 h-4')}
               </div>
               <div className="min-w-0">
@@ -335,7 +335,7 @@ export const AdSlot = ({
       >
         <div
           onPointerMove={handleCardPointerMove}
-          className="futuristic-card-glow relative rounded-xl bg-[var(--panel)] transition-all duration-200 overflow-hidden shadow-[var(--shadow-card)]"
+          className="futuristic-card-glow relative rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] transition-all duration-200 overflow-hidden shadow-[var(--shadow-card)]"
         >
           <BannerSvgGrid category={sponsor.category} />
 
@@ -348,7 +348,7 @@ export const AdSlot = ({
               onClick={handleOpenSponsor}
               className="flex-1 min-w-0 flex items-center gap-3 group focus-visible:outline-2 focus-visible:outline-[var(--gold)]"
             >
-              <div className="w-10 h-10 rounded-xl bg-[var(--panel-raised)] text-[var(--gold)] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--gold)] flex items-center justify-center shrink-0">
                 {getCategoryIcon(sponsor.category, 'w-4 h-4')}
               </div>
 
@@ -416,7 +416,7 @@ export const AdSlot = ({
     >
       <div
         onPointerMove={handleCardPointerMove}
-        className="futuristic-card-glow relative rounded-2xl bg-[var(--panel)] transition-all duration-200 overflow-hidden shadow-[var(--shadow-card)]"
+        className="futuristic-card-glow relative rounded-2xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] transition-all duration-200 overflow-hidden shadow-[var(--shadow-card)]"
       >
         <BannerSvgGrid category={sponsor.category} />
 
@@ -430,7 +430,7 @@ export const AdSlot = ({
             className="flex-1 min-w-0 flex items-start sm:items-center gap-4 group focus-visible:outline-2 focus-visible:outline-[var(--gold)]"
           >
             {/* Geometric Category Crest */}
-            <div className="w-12 h-12 rounded-xl bg-[var(--panel-raised)] text-[var(--gold)] flex items-center justify-center shrink-0 shadow-xs group-hover:scale-[1.03] transition-transform">
+            <div className="w-12 h-12 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--gold)] flex items-center justify-center shrink-0 shadow-xs group-hover:scale-[1.03] transition-transform">
               {getCategoryIcon(sponsor.category, 'w-5 h-5')}
             </div>
 
@@ -501,7 +501,7 @@ export const AdSlot = ({
             </a>
           </div>
         </div>
-        <div className="px-5 pb-2.5 -mt-1 flex items-center justify-between text-[10.5px] font-mono text-[var(--text-muted)]">
+        <div className="px-5 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/45 flex items-center justify-between text-[10.5px] font-mono text-[var(--text-muted)]">
           <span>
             {typeof sponsor.impressions === 'number' && sponsor.impressions > 0
               ? `${sponsor.impressions} views`
@@ -544,7 +544,7 @@ export const SponsoredLink: React.FC<{
             zone: 'pre-footer-cta',
           })
         }
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] text-xs font-mono text-[var(--gold)] hover:text-[var(--gold-hover)] transition-colors duration-150 min-h-[44px] touch-manipulation text-center shadow-[var(--shadow-card)]"
+        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-mono text-[var(--gold)] hover:text-[var(--gold-hover)] transition-colors duration-150 min-h-[44px] touch-manipulation text-center shadow-[var(--shadow-card)]"
       >
         <span>{label}</span>
         <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -565,7 +565,7 @@ export const InlineSponsorStrip: React.FC<{ className?: string }> = ({ className
       className={`no-speak no-print w-full ${className}`}
       aria-label="Live Moving Sponsored Partner Bar"
     >
-      <div className="sponsor-marquee-container w-full bg-[var(--panel)] shadow-[var(--shadow-card)] px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 py-2 flex items-center gap-3 text-xs overflow-hidden">
+      <div className="sponsor-marquee-container w-full bg-[var(--bg-elevated)] border-b border-[var(--border)] px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 py-1.5 flex items-center gap-3 text-xs overflow-hidden">
         <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--gold)] shrink-0 pr-2">
           <Sparkles className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden sm:inline font-semibold">Live Sponsors</span>
@@ -746,12 +746,12 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
       aria-labelledby="sponsors-section-heading"
     >
       <div
-        className={`w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-10 sm:py-14 bg-[var(--bg)] transition-all duration-200 cursor-pointer ${
+        className={`w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-12 sm:py-16 bg-[var(--bg)] border-t border-[var(--border)] transition-all duration-200 cursor-pointer ${
           isHighlighted ? 'ring-1 ring-[var(--gold)]/60' : ''
         }`}
       >
         {/* Header Row */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-7">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-7 pb-4 border-b border-[var(--border-subtle)]">
           <div>
             <h2
               id="sponsors-section-heading"
@@ -768,7 +768,7 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {activeFilter === 'All' && sortMode === 'curated' && (
-              <div className="no-speak inline-flex items-center rounded-lg bg-[var(--panel)] shadow-[var(--shadow-card)] p-0.5">
+              <div className="no-speak inline-flex items-center rounded-lg bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] p-0.5">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -815,7 +815,7 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
                 e.stopPropagation();
                 setSortMode((prev) => (prev === 'curated' ? 'popular' : 'curated'));
               }}
-              className="no-speak px-3 py-2 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px]"
+              className="no-speak px-3 py-2 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px]"
               title="Toggle between Rotating Curated View and Most Visited Partners"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
@@ -828,7 +828,7 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
                 e.stopPropagation();
                 onSectionClick?.('sponsors');
               }}
-              className="px-3 py-2 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] text-xs font-medium text-[var(--gold)] transition-colors duration-150 flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px]"
+              className="px-3 py-2 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] text-xs font-medium text-[var(--gold)] transition-colors duration-150 flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px]"
             >
               <Volume2 className="w-3.5 h-3.5 shrink-0" />
               <span>About Sponsors</span>
@@ -838,7 +838,7 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
 
         {/* Interactive Category Filter Controls */}
         <div
-          className="no-speak flex items-center gap-1 p-1 mb-6 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)] overflow-x-auto no-scrollbar"
+          className="no-speak flex items-center gap-1 p-1 mb-6 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] overflow-x-auto no-scrollbar"
           role="tablist"
           aria-label="Filter sponsor links by category"
         >
@@ -886,14 +886,14 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
                 data-allow-navigation="true"
                 onPointerMove={handleCardPointerMove}
                 onClick={() => handleTrackAndOpen(sponsor)}
-                className="no-speak futuristic-card-glow group relative flex flex-col justify-between p-5 sm:p-6 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-panel)] transition-all duration-200 min-h-[44px] overflow-hidden animate-fadeIn"
+                className="no-speak futuristic-card-glow group relative flex flex-col justify-between p-5 sm:p-6 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-panel)] transition-all duration-200 min-h-[44px] overflow-hidden animate-fadeIn"
               >
                 <BannerSvgGrid category={sponsor.category} />
 
                 <div className="relative z-10 space-y-2.5">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)]">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-[var(--panel-raised)] text-[var(--gold)] flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--gold)] flex items-center justify-center shrink-0">
                         {getCategoryIcon(sponsor.category, 'w-4 h-4')}
                       </div>
                       <div className="min-w-0 truncate">
@@ -919,14 +919,14 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
                   </p>
                 </div>
 
-                <div className="relative z-10 pt-3 mt-4 flex items-center justify-between gap-2 text-xs font-mono">
+                <div className="relative z-10 pt-3 mt-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs font-mono">
                   <span className="text-[var(--text-muted)] truncate">
                     {sponsor.benefit}
                     {typeof sponsor.clicks === 'number' && sponsor.clicks > 0
                       ? ` · ${sponsor.clicks} visits`
                       : ''}
                   </span>
-                  <span className="px-3 py-1.5 rounded-lg bg-[var(--gold)]/15 group-hover:bg-[var(--gold)] text-[var(--gold)] group-hover:text-[var(--gold-ink)] font-semibold transition-colors shrink-0">
+                  <span className="px-3 py-1.5 rounded-lg bg-[var(--gold)]/15 group-hover:bg-[var(--gold)] border border-[var(--gold)]/30 text-[var(--gold)] group-hover:text-[var(--gold-ink)] font-semibold transition-colors shrink-0">
                     {sponsor.ctaLabel || 'Launch Offer'}
                   </span>
                 </div>
@@ -952,7 +952,7 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
               data-allow-navigation="true"
               onPointerMove={handleCardPointerMove}
               onClick={() => handleTrackAndOpen(sponsor)}
-              className="no-speak futuristic-card-glow group flex flex-col justify-between p-4 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-panel)] transition-all duration-150 min-h-[44px]"
+              className="no-speak futuristic-card-glow group flex flex-col justify-between p-4 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-panel)] transition-all duration-150 min-h-[44px]"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-[var(--text-muted)]">
@@ -974,7 +974,7 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
                 </p>
               </div>
 
-              <div className="pt-2.5 mt-3 flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)]">
+              <div className="pt-2.5 mt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)]">
                 <span className="truncate" title={sponsor.matchedSection}>
                   {sponsor.matchedSection}
                   {typeof sponsor.clicks === 'number' && sponsor.clicks > 0
@@ -990,7 +990,7 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
         </div>
 
         {/* Disclosure Bar + Verified Featured Partner Link */}
-        <div className="mt-6 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-[var(--text-muted)] font-mono text-[11px]">
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
             <span>

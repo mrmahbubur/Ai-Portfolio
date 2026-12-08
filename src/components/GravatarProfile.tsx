@@ -415,18 +415,18 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             onSectionClick?.('header');
           }
         }}
-        className={`futuristic-card-glow relative w-full overflow-hidden bg-gradient-to-b from-[var(--panel)]/65 to-[var(--bg)] transition-all duration-200 group cursor-pointer lg:min-h-[calc(100svh-96px)] flex flex-col justify-between ${
+        className={`futuristic-card-glow relative w-full overflow-hidden bg-[var(--bg)] border-b border-[var(--border)] transition-all duration-200 group cursor-pointer lg:min-h-[calc(100svh-96px)] flex flex-col justify-between ${
           isHighlighted('header') ? 'ring-1 ring-inset ring-[var(--gold)]/60' : ''
         }`}
       >
         {/* Top Split-Screen Hero Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch flex-1">
-          {/* Left Column: Typographic Hierarchy & Primary Executive Actions */}
+          {/* Left Column: Typographic Hierarchy & Clear Primary / Secondary Action Tiers */}
           <div className="lg:col-span-8 px-5 py-8 sm:px-8 sm:py-10 lg:px-14 xl:px-20 2xl:px-28 lg:py-14 xl:py-16 flex flex-col justify-between">
-            <div className="space-y-4">
+            <div className="space-y-5">
               {/* Unboxed Metadata Kicker (Zero-Pill Discipline) */}
               <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-secondary)]">
-                <span className="inline-flex items-center gap-1.5 text-[var(--gold)] font-medium">
+                <span className="inline-flex items-center gap-1.5 text-[var(--gold)] font-semibold">
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                   <span>Verified Executive Profile</span>
                 </span>
@@ -437,7 +437,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               </div>
 
               {/* Balanced Display Headline */}
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <h1
                   className="text-3xl sm:text-4xl lg:text-5xl font-heading font-bold tracking-tight text-[var(--text)]"
                   style={{ textWrap: 'balance' }}
@@ -445,7 +445,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                   {profile.ownerName || 'M R S'}
                 </h1>
                 <p
-                  className="text-base sm:text-lg lg:text-xl font-medium text-[var(--gold)] leading-snug max-w-2xl"
+                  className="text-base sm:text-lg lg:text-xl font-semibold text-[var(--gold)] leading-snug max-w-2xl"
                   style={{ textWrap: 'balance' }}
                 >
                   {profile.roleTitle}
@@ -453,86 +453,92 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               </div>
 
               {/* Concise Executive Lead Paragraph */}
-              <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-[68ch]">
-                IT Support Specialist, Remote Administrator, and Digital Entrepreneur dedicated to keeping business systems, Microsoft 365 environments, technical documentation, and multi-platform web operations running with precision.
+              <p className="text-[15px] sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-[66ch]">
+                IT Support Specialist, Remote Administrator, and Digital Entrepreneur keeping business systems, Microsoft 365 environments, technical documentation, and multi-platform web operations running cleanly across time zones.
               </p>
             </div>
 
-            {/* Single-Line Action Bar */}
-            <div className="pt-5 mt-5 flex flex-wrap items-center gap-2 sm:gap-3">
-              <a
-                href="/contact"
-                className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 min-h-[40px]"
-              >
-                <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>Direct Contact</span>
-              </a>
-
-              <a
-                href={sanitizeSafeHref(profile.socials?.calendlyUrl) || 'https://calendly.com/mrxshahin'}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-allow-navigation="true"
-                className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-[var(--text)] hover:text-[var(--gold)] text-xs sm:text-sm font-medium transition-all duration-150 flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 min-h-[40px]"
-              >
-                <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--gold)] shrink-0" />
-                <span>Book Consultation</span>
-              </a>
-
-              <a
-                href="#cv-download-bar"
-                className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-[var(--text)] hover:text-[var(--gold)] text-xs sm:text-sm font-medium transition-all duration-150 flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 min-h-[40px]"
-              >
-                <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--gold)] shrink-0" />
-                <span>Download CV (PDF)</span>
-              </a>
-
-              {onOpenLiveVoice && (
-                <button
-                  type="button"
-                  onClick={onOpenLiveVoice}
-                  className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[var(--gold)]/15 hover:bg-[var(--gold)]/25 text-[var(--gold)] text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
+            {/* Structured Two-Tier Action Area (Single Focal Primary CTA + Quiet Utility Controls) */}
+            <div className="pt-6 mt-6 border-t border-[var(--border-subtle)] space-y-3.5">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                <a
+                  href="/contact"
+                  className="px-5 py-2.5 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center gap-2 whitespace-nowrap shrink-0 min-h-[42px] shadow-sm"
                 >
-                  <Radio className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                  <span>Live Voice AI</span>
-                </button>
-              )}
+                  <Mail className="w-4 h-4 shrink-0" />
+                  <span>Direct Contact</span>
+                </a>
 
-              {onOpenSearch && (
-                <button
-                  type="button"
-                  onClick={onOpenSearch}
-                  title="Semantic Search across Projects, Services & Sponsors (Ctrl+K)"
-                  className="px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-[var(--text)] hover:text-[var(--gold)] text-xs sm:text-sm font-medium transition-all duration-150 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
+                <a
+                  href={sanitizeSafeHref(profile.socials?.calendlyUrl) || 'https://calendly.com/mrxshahin'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-allow-navigation="true"
+                  className="px-4 py-2.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)] hover:text-[var(--gold)] text-xs sm:text-sm font-medium transition-all duration-150 flex items-center gap-2 whitespace-nowrap shrink-0 min-h-[42px]"
                 >
-                  <Search className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
-                  <span>Search</span>
-                  <kbd className="hidden sm:inline font-mono text-[10px] text-[var(--text-muted)]">⌘K</kbd>
-                </button>
-              )}
+                  <Calendar className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                  <span>Book Consultation</span>
+                </a>
 
-              <button
-                type="button"
-                onClick={handleCopyProfileUrl}
-                className="px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-[var(--text-secondary)] hover:text-[var(--gold)] text-xs sm:text-sm font-medium transition-all duration-150 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
-              >
-                {copiedLink ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-[var(--success-text)] shrink-0" />
-                    <span className="text-[var(--success-text)]">Link Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
-                    <span>Share Hub</span>
-                  </>
+                <a
+                  href="#cv-download-bar"
+                  className="px-4 py-2.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)] hover:text-[var(--gold)] text-xs sm:text-sm font-medium transition-all duration-150 flex items-center gap-2 whitespace-nowrap shrink-0 min-h-[42px]"
+                >
+                  <Download className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                  <span>Download CV (PDF)</span>
+                </a>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)]">
+                {onOpenLiveVoice && (
+                  <button
+                    type="button"
+                    onClick={onOpenLiveVoice}
+                    className="inline-flex items-center gap-1.5 font-semibold text-[var(--gold)] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap py-1"
+                  >
+                    <Radio className="w-3.5 h-3.5 shrink-0" />
+                    <span>Live Voice AI</span>
+                  </button>
                 )}
-              </button>
+
+                {onOpenSearch && (
+                  <button
+                    type="button"
+                    onClick={onOpenSearch}
+                    title="Semantic Search across Projects, Services & Guides (Ctrl+K)"
+                    className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--gold)] cursor-pointer whitespace-nowrap py-1"
+                  >
+                    <Search className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
+                    <span>Search Site</span>
+                    <kbd className="hidden sm:inline font-mono text-[10px] text-[var(--text-muted)] px-1.5 py-0.5 rounded bg-[var(--panel-raised)] border border-[var(--border)]">
+                      ⌘K
+                    </kbd>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleCopyProfileUrl}
+                  className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--gold)] cursor-pointer whitespace-nowrap py-1"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[var(--success-text)] shrink-0" />
+                      <span className="text-[var(--success-text)]">Link Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
+                      <span>Copy Share Link</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 
           {/* Right Column: Portrait Visual Anchor & Audio Briefing / Persona Face Verify */}
-          <div className="lg:col-span-4 bg-[var(--panel-raised)]/35 px-5 py-8 sm:px-8 sm:py-10 lg:pr-14 xl:pr-20 2xl:pr-28 lg:pl-10 lg:py-14 flex flex-col items-center justify-between text-center relative">
+          <div className="lg:col-span-4 bg-[var(--bg-elevated)] border-t lg:border-t-0 lg:border-l border-[var(--border)] px-5 py-8 sm:px-8 sm:py-10 lg:pr-14 xl:pr-20 2xl:pr-28 lg:pl-10 lg:py-14 flex flex-col items-center justify-between text-center relative">
             <div className="w-full flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] mb-4">
               {verifiedPersonaPass ? (
                 <span className="inline-flex items-center gap-1 text-[var(--success-text)] font-semibold">
@@ -547,8 +553,8 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
 
             <div className="relative my-4">
               <div
-                className={`w-32 h-32 sm:w-40 sm:h-40 xl:w-44 xl:h-44 rounded-full bg-[var(--panel)] p-1 ring-2 overflow-hidden shadow-[var(--shadow-panel)] group-hover:scale-[1.02] transition-transform duration-200 ${
-                  verifiedPersonaPass ? 'ring-emerald-500/80' : 'ring-[var(--gold)]/70'
+                className={`w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[var(--panel)] p-1.5 ring-2 overflow-hidden shadow-[var(--shadow-panel)] group-hover:scale-[1.02] transition-transform duration-200 ${
+                  verifiedPersonaPass ? 'ring-emerald-500/80' : 'ring-[var(--gold)]/80'
                 }`}
               >
                 <img
@@ -574,7 +580,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                 />
               </div>
               <div
-                className={`absolute bottom-1 right-1 p-1.5 rounded-full shadow-md flex items-center justify-center ${
+                className={`absolute bottom-1.5 right-1.5 p-1.5 rounded-full shadow-md flex items-center justify-center ${
                   verifiedPersonaPass
                     ? 'bg-emerald-600 text-white'
                     : 'bg-[var(--gold)] text-[var(--gold-ink)]'
@@ -590,8 +596,8 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             </div>
 
             <div className="w-full pt-4 mt-2 space-y-2.5">
-              <p className="text-xs text-[var(--text-secondary)]">
-                Click any section or card to hear <strong className="text-[var(--text)]">{profile.personaName || 'Camellia'}</strong> narrate full details in your language.
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Click any section or card to hear <strong className="text-[var(--text)]">{profile.personaName || 'Camellia'}</strong> explain details in your language.
               </p>
               <button
                 type="button"
@@ -599,10 +605,10 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                   e.stopPropagation();
                   onSectionClick?.('header');
                 }}
-                className="w-full py-2.5 px-4 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] text-[var(--gold)] text-xs font-medium transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-[var(--shadow-card)]"
+                className="w-full py-2.5 px-4 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--gold)] text-xs font-semibold transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-[var(--shadow-card)]"
               >
                 <Volume2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Play Executive Audio Introduction</span>
+                <span>Play Executive Audio Intro</span>
               </button>
 
               {onOpenPersonaVerify && (
@@ -613,10 +619,10 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                     e.stopPropagation();
                     onOpenPersonaVerify();
                   }}
-                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-medium transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+                  className={`w-full py-2 px-3 rounded-xl text-xs font-medium transition-colors duration-150 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                     verifiedPersonaPass
                       ? 'bg-emerald-500/12 hover:bg-emerald-500/20 text-[var(--success-text)]'
-                      : 'bg-[var(--gold-tint)] hover:bg-[var(--gold)]/22 text-[var(--gold)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--gold)] hover:bg-[var(--panel)]'
                   }`}
                 >
                   {verifiedPersonaPass ? (
@@ -629,7 +635,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                     </>
                   ) : (
                     <>
-                      <ScanFace className="w-3.5 h-3.5 shrink-0" />
+                      <ScanFace className="w-3.5 h-3.5 shrink-0 text-[var(--gold)]" />
                       <span>Verify Visitor Face with {profile.personaName || 'Camellia'}</span>
                     </>
                   )}
@@ -640,51 +646,51 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
         </div>
 
         {/* Full-Width 4-Column Capability & Proof Strip Below Hero Split */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-5 sm:py-6 bg-[var(--panel-raised)]/40">
-          <div className="p-4 sm:px-5 sm:py-4 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)]">
-            <span className="text-[11px] font-mono text-[var(--text-muted)] block">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-5 sm:py-6 bg-[var(--bg-elevated)] border-t border-[var(--border)] items-stretch">
+          <div className="p-4 sm:px-5 sm:py-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex flex-col justify-between">
+            <span className="text-[11px] font-mono text-[var(--gold)] font-semibold tabular-nums block">
               01. Systems &amp; Support
             </span>
-            <p className="text-sm font-semibold text-[var(--text)] mt-1 tabular-nums">
+            <p className="text-sm font-semibold text-[var(--text)] mt-1.5 tabular-nums">
               Windows · Android · Networking
             </p>
-            <span className="text-xs text-[var(--text-secondary)]">
+            <span className="text-xs text-[var(--text-secondary)] mt-0.5">
               Remote Troubleshooting &amp; Diagnostics
             </span>
           </div>
 
-          <div className="p-4 sm:px-5 sm:py-4 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)]">
-            <span className="text-[11px] font-mono text-[var(--text-muted)] block">
+          <div className="p-4 sm:px-5 sm:py-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex flex-col justify-between">
+            <span className="text-[11px] font-mono text-[var(--gold)] font-semibold tabular-nums block">
               02. Live Ventures
             </span>
-            <p className="text-sm font-semibold text-[var(--text)] mt-1 tabular-nums">
+            <p className="text-sm font-semibold text-[var(--text)] mt-1.5 tabular-nums">
               {(profile.projects || []).length} Active Digital Platforms
             </p>
-            <span className="text-xs text-[var(--text-secondary)]">
+            <span className="text-xs text-[var(--text-secondary)] mt-0.5">
               Web Portals · IPTV · E-Commerce · Charity
             </span>
           </div>
 
-          <div className="p-4 sm:px-5 sm:py-4 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)]">
-            <span className="text-[11px] font-mono text-[var(--text-muted)] block">
+          <div className="p-4 sm:px-5 sm:py-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex flex-col justify-between">
+            <span className="text-[11px] font-mono text-[var(--gold)] font-semibold tabular-nums block">
               03. Core Specialization
             </span>
-            <p className="text-sm font-semibold text-[var(--text)] mt-1 tabular-nums">
+            <p className="text-sm font-semibold text-[var(--text)] mt-1.5 tabular-nums">
               Remote Admin &amp; IT Operations
             </p>
-            <span className="text-xs text-[var(--text-secondary)]">
+            <span className="text-xs text-[var(--text-secondary)] mt-0.5">
               Microsoft 365 · Documentation · Web Ops
             </span>
           </div>
 
-          <div className="p-4 sm:px-5 sm:py-4 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)]">
-            <span className="text-[11px] font-mono text-[var(--text-muted)] block">
+          <div className="p-4 sm:px-5 sm:py-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex flex-col justify-between">
+            <span className="text-[11px] font-mono text-[var(--gold)] font-semibold tabular-nums block">
               04. Multilingual Reach
             </span>
-            <p className="text-sm font-semibold text-[var(--text)] mt-1 tabular-nums">
+            <p className="text-sm font-semibold text-[var(--text)] mt-1.5 tabular-nums">
               4 Spoken Languages + AI Translation
             </p>
-            <span className="text-xs text-[var(--text-secondary)]">
+            <span className="text-xs text-[var(--text-secondary)] mt-0.5">
               English · Bengali · Hindi · Urdu
             </span>
           </div>
@@ -715,12 +721,12 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             onSectionClick?.('bio');
           }
         }}
-        className={`futuristic-card-glow w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-10 sm:py-14 bg-[var(--panel-raised)]/35 transition-all duration-200 cursor-pointer ${
+        className={`futuristic-card-glow w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-12 sm:py-16 bg-[var(--bg-elevated)] border-y border-[var(--border)] transition-all duration-200 cursor-pointer ${
           isHighlighted('bio') ? 'ring-1 ring-inset ring-[var(--gold)]/60' : ''
         }`}
       >
         {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-7">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8 pb-4 border-b border-[var(--border-subtle)]">
           <div>
             <h2
               className="text-xl sm:text-2xl font-heading font-bold tracking-tight text-[var(--text)]"
@@ -740,7 +746,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               e.stopPropagation();
               onSectionClick?.('bio');
             }}
-            className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] shadow-[var(--shadow-card)] text-xs font-medium text-[var(--gold)] transition-colors duration-150 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] text-xs font-medium text-[var(--gold)] transition-colors duration-150 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Volume2 className="w-3.5 h-3.5 shrink-0" />
             <span>Narrate Biography</span>
@@ -910,7 +916,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                             e.stopPropagation();
                             setIsAboutExpanded(!isAboutExpanded);
                           }}
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--panel-raised)]/80 hover:bg-[var(--panel-hover)] text-[var(--gold)] text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--gold)] text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
                         >
                           <span>{isAboutExpanded ? 'Show Concise Summary' : 'Read Full Executive Narrative'}</span>
                           {isAboutExpanded ? (
@@ -935,8 +941,8 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
           <div className="lg:col-span-5 space-y-5 lg:pl-8">
             {/* What I Can Help With (Core Remote Services) */}
             {profile.whatICanHelpWith && profile.whatICanHelpWith.length > 0 && (
-              <div className="p-5 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-3">
-                <div className="flex items-center gap-2 text-sm font-heading font-semibold text-[var(--text)]">
+              <div className="p-5 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3">
+                <div className="flex items-center gap-2 text-sm font-heading font-semibold text-[var(--text)] pb-2 border-b border-[var(--border-subtle)]">
                   <Briefcase className="w-4 h-4 text-[var(--gold)] shrink-0" />
                   <span>Remote Services &amp; Solutions</span>
                 </div>
@@ -958,14 +964,14 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
 
             {/* Working Languages */}
             {profile.languages && profile.languages.length > 0 && (
-              <div className="p-5 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-3">
-                <div className="flex items-center gap-2 text-sm font-heading font-semibold text-[var(--text)]">
+              <div className="p-5 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3">
+                <div className="flex items-center gap-2 text-sm font-heading font-semibold text-[var(--text)] pb-2 border-b border-[var(--border-subtle)]">
                   <Globe className="w-4 h-4 text-[var(--gold)] shrink-0" />
                   <span>Working Languages</span>
                 </div>
-                <div className="space-y-2">
+                <div className="divide-y divide-[var(--border-subtle)]">
                   {profile.languages.map((lang, idx) => (
-                    <div key={idx} className="py-1.5 flex items-center justify-between gap-3">
+                    <div key={idx} className="py-2 first:pt-0.5 last:pb-0 flex items-center justify-between gap-3">
                       <span className="text-xs sm:text-sm font-semibold text-[var(--text)]">
                         {lang.name}
                       </span>
@@ -979,7 +985,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             )}
 
             {/* Direct Link to Downloadable CV for Certificates & Education */}
-            <div className="p-4 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)] flex items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-[var(--text)]">
                   Full Executive Resume (PDF)
@@ -990,7 +996,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               </div>
               <a
                 href="#cv-download-bar"
-                className="px-3.5 py-2 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-[var(--gold)] text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+                className="px-3.5 py-2 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--gold)] text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
               >
                 Open CV
               </a>
@@ -1033,11 +1039,11 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             onSectionClick?.('links');
           }
         }}
-        className={`futuristic-card-glow w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-10 sm:py-14 bg-[var(--bg)] transition-all duration-200 cursor-pointer ${
+        className={`futuristic-card-glow w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-12 sm:py-16 bg-[var(--bg)] border-b border-[var(--border)] transition-all duration-200 cursor-pointer ${
           isHighlighted('links') ? 'ring-1 ring-inset ring-[var(--gold)]/60' : ''
         }`}
       >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-7">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8 pb-4 border-b border-[var(--border-subtle)]">
           <div>
             <h2
               className="text-xl sm:text-2xl font-heading font-bold text-[var(--text)] tracking-tight"
@@ -1053,7 +1059,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
 
           {/* Interactive Segmented Category Filter Controls */}
           <div
-            className="flex items-center gap-1 p-1 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)] overflow-x-auto no-speak"
+            className="flex items-center gap-1 p-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] overflow-x-auto no-speak"
             role="tablist"
             aria-label="Filter projects by category"
           >
@@ -1217,7 +1223,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                 </div>
 
                 {/* Card Footer Actions */}
-                <div className="flex items-center justify-between gap-2 pt-3 mt-4">
+                <div className="flex items-center justify-between gap-2 pt-3 mt-4 border-t border-[var(--border-subtle)]">
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
@@ -1226,7 +1232,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                         onSectionClick?.(proj.id);
                       }}
                       title="Listen to Camellia explain this platform"
-                      className="px-2.5 py-1.5 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 flex items-center gap-1 cursor-pointer whitespace-nowrap"
                     >
                       <Volume2 className="w-3 h-3 text-[var(--gold)] shrink-0" />
                       <span>Narrate</span>
@@ -1240,7 +1246,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                         onSectionClick?.(proj.id);
                       }}
                       title="Inspect full platform overview"
-                      className="px-2.5 py-1.5 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--text)] transition-colors duration-150 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--text)] transition-colors duration-150 flex items-center gap-1 cursor-pointer whitespace-nowrap"
                     >
                       <Eye className="w-3 h-3 text-[var(--gold)] shrink-0" />
                       <span>Preview</span>
@@ -1250,7 +1256,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                       href={`/platforms/${getPlatformSlug(proj)}`}
                       onClick={(e) => e.stopPropagation()}
                       title={`Read full guide & FAQ for ${cleanTitle}`}
-                      className="px-2.5 py-1.5 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-[11px] font-mono text-[var(--gold)] hover:underline transition-colors duration-150 whitespace-nowrap"
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[11px] font-mono text-[var(--gold)] hover:underline transition-colors duration-150 whitespace-nowrap"
                     >
                       Guide
                     </a>
@@ -1265,7 +1271,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                       e.stopPropagation();
                       onSectionClick?.(proj.id);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-[var(--gold)]/15 hover:bg-[var(--gold)] text-[var(--gold)] hover:text-[var(--gold-ink)] text-xs font-medium transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    className="px-3 py-1.5 rounded-lg bg-[var(--gold)]/15 hover:bg-[var(--gold)] border border-[var(--gold)]/30 text-[var(--gold)] hover:text-[var(--gold-ink)] text-xs font-medium transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap shrink-0"
                   >
                     <span>Open</span>
                     <ExternalLink className="w-3 h-3 shrink-0" />
@@ -1311,11 +1317,11 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             onSectionClick?.('interests');
           }
         }}
-        className={`futuristic-card-glow w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-10 sm:py-14 bg-[var(--panel-raised)]/35 transition-all duration-200 group cursor-pointer ${
+        className={`futuristic-card-glow w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-12 sm:py-16 bg-[var(--bg-elevated)] border-y border-[var(--border)] transition-all duration-200 group cursor-pointer ${
           isHighlighted('interests') ? 'ring-1 ring-inset ring-[var(--gold)]/60' : ''
         }`}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-7">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8 pb-4 border-b border-[var(--border-subtle)]">
           <div>
             <h2
               className="text-xl sm:text-2xl font-heading font-bold text-[var(--text)] tracking-tight"
@@ -1352,18 +1358,18 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             <motion.div
               variants={activeItemVariants}
               key={idx}
-              className="futuristic-card-glow p-5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] transition-colors duration-150 flex flex-col justify-between"
+              className="futuristic-card-glow p-5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[var(--border-subtle)]">
                   <h3 className="font-heading text-sm sm:text-base font-semibold text-[var(--text)]">
                     <span className="font-mono text-[var(--gold)] mr-2 tabular-nums">
                       0{idx + 1}.
                     </span>
                     {group.category}
                   </h3>
-                  <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-                    {(group.skills || []).length} Capabilities
+                  <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums shrink-0">
+                    {(group.skills || []).length} Items
                   </span>
                 </div>
 
@@ -1419,11 +1425,11 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             onSectionClick?.('verified');
           }
         }}
-        className={`futuristic-card-glow w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-10 sm:py-14 bg-[var(--bg)] transition-all duration-200 group cursor-pointer ${
+        className={`futuristic-card-glow w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-12 sm:py-16 bg-[var(--bg)] border-b border-[var(--border)] transition-all duration-200 group cursor-pointer ${
           isHighlighted('verified') ? 'ring-1 ring-inset ring-[var(--gold)]/60' : ''
         }`}
       >
-        <div className="flex items-center justify-between gap-3 mb-7">
+        <div className="flex items-center justify-between gap-3 mb-8 pb-4 border-b border-[var(--border-subtle)]">
           <div>
             <h2
               className="text-xl sm:text-2xl font-heading font-bold text-[var(--text)] tracking-tight"
@@ -1452,7 +1458,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
+            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <ShieldCheck className="w-4 h-4 text-[var(--gold)] shrink-0" />
@@ -1475,7 +1481,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
+            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <BookOpen className="w-4 h-4 text-[var(--gold)] shrink-0" />
@@ -1498,7 +1504,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
+            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <Linkedin className="w-4 h-4 text-[var(--gold)] shrink-0" />
@@ -1521,7 +1527,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
+            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <Github className="w-4 h-4 text-[var(--gold)] shrink-0" />
@@ -1544,7 +1550,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
+            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <Twitter className="w-4 h-4 text-[var(--gold)] shrink-0" />
@@ -1567,7 +1573,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
+            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <Globe className="w-4 h-4 text-[var(--gold)] shrink-0" />
@@ -1590,7 +1596,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
+            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <Calendar className="w-4 h-4 text-[var(--gold)] shrink-0" />
@@ -1624,7 +1630,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 data-allow-navigation="true"
-                className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
+                className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Globe className="w-4 h-4 text-[var(--gold)] shrink-0" />
@@ -1658,7 +1664,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               data-allow-navigation="true"
-              className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
+              className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <BookOpen className="w-4 h-4 text-[var(--gold)] shrink-0" />
@@ -1678,7 +1684,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
 
         {/* Verified Crypto Wallets */}
         {Array.isArray(profile.cryptoWallets) && profile.cryptoWallets.length > 0 && (
-          <div className="mt-6 pt-4">
+          <div className="mt-7 pt-6 border-t border-[var(--border-subtle)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <span className="font-mono text-xs text-[var(--text-secondary)] font-medium">
                 Verified Decentralized Wallet Addresses
@@ -1689,7 +1695,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               {profile.cryptoWallets.map((wallet, idx) => (
                 <div
                   key={idx}
-                  className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)] text-xs font-mono"
+                  className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] text-xs font-mono"
                 >
                   <div className="flex items-center gap-2.5 min-w-0 pr-2">
                     <span className="text-[var(--gold)] font-bold uppercase shrink-0">
@@ -1707,7 +1713,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                       handleCopyWallet(wallet.address, idx);
                     }}
                     title={`Copy ${wallet.type} address`}
-                    className="p-1.5 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors shrink-0 cursor-pointer"
+                    className="p-1.5 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors shrink-0 cursor-pointer"
                   >
                     {copiedWalletIndex === idx ? (
                       <Check className="w-3.5 h-3.5 text-[var(--success-text)]" />
@@ -1756,11 +1762,11 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             onSectionClick?.('contact');
           }
         }}
-        className={`futuristic-card-glow w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-10 sm:py-14 bg-[var(--panel-raised)]/35 transition-all duration-200 cursor-pointer ${
+        className={`futuristic-card-glow w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-12 sm:py-16 bg-[var(--bg-elevated)] border-y border-[var(--border)] transition-all duration-200 cursor-pointer ${
           isHighlighted('contact') ? 'ring-1 ring-inset ring-[var(--gold)]/60' : ''
         }`}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-7">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8 pb-4 border-b border-[var(--border-subtle)]">
           <div>
             <h2
               className="text-xl sm:text-2xl font-heading font-bold text-[var(--text)] tracking-tight"
@@ -1778,7 +1784,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
           {/* Left Column: Verified Contact Details & 1-Click Direct Compose Actions */}
           <div className="lg:col-span-5 space-y-4 flex flex-col justify-between">
-            <div className="futuristic-card-glow p-5 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-4">
+            <div className="futuristic-card-glow p-5 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
               <div>
                 <span className="font-mono text-[11px] text-[var(--text-muted)] block mb-1">
                   Verified Target Recipient
@@ -1796,7 +1802,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                     type="button"
                     onClick={handleCopyEmail}
                     title="Copy Email Address"
-                    className="px-2.5 py-1.5 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
                   >
                     {copiedEmail ? (
                       <>
@@ -1813,7 +1819,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                 </div>
               </div>
 
-              <div className="pt-3 space-y-2.5 text-xs font-mono">
+              <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5 text-xs font-mono">
                 <div className="flex items-center justify-between text-[var(--text-secondary)]">
                   <span className="text-[var(--text-muted)]">Direct Phone:</span>
                   <a
@@ -1830,7 +1836,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               </div>
 
               {/* Direct 1-Click Compose Buttons on Contact Card (Rule 5) */}
-              <div className="pt-3 space-y-2">
+              <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
                 <span className="font-mono text-[11px] text-[var(--text-muted)] block">
                   1-Click Direct Compose
                 </span>
@@ -1840,7 +1846,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     data-allow-navigation="true"
-                    className="px-3 py-2 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="px-3 py-2 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <Mail className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
                     <span>Open Gmail Web</span>
@@ -1849,7 +1855,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                   <a
                     href={getDirectComposeUrls().mailtoUrl}
                     data-allow-navigation="true"
-                    className="px-3 py-2 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="px-3 py-2 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <ExternalLink className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
                     <span>Default Mail App</span>
@@ -1858,7 +1864,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               </div>
             </div>
 
-            <div className="futuristic-card-glow p-5 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)] flex items-center justify-between gap-4">
+            <div className="futuristic-card-glow p-5 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex items-center justify-between gap-4">
               <div>
                 <span className="font-mono text-[11px] text-[var(--text-muted)] block">
                   Live Calendar Scheduling
@@ -1883,7 +1889,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
           {/* Right Column: Direct Message Form with Automatic 1-Click Fallback */}
           <form
             onSubmit={handleFormSubmit}
-            className="futuristic-card-glow lg:col-span-7 space-y-4 p-5 sm:p-6 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)]"
+            className="futuristic-card-glow lg:col-span-7 space-y-4 p-5 sm:p-6 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)]"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -1900,7 +1906,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                     if (inquiryError) setInquiryError(null);
                   }}
                   placeholder="Alex Smith"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] ring-1 ring-[var(--border)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)] transition-all duration-150"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 transition-all duration-150"
                 />
               </div>
 
@@ -1918,7 +1924,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                     if (inquiryError) setInquiryError(null);
                   }}
                   placeholder="alex@company.com"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] ring-1 ring-[var(--border)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)] transition-all duration-150"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 transition-all duration-150"
                 />
               </div>
             </div>
@@ -1942,18 +1948,18 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                   if (inquiryError) setInquiryError(null);
                 }}
                 placeholder="Describe your IT support requirement, remote administration task, or web project..."
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] ring-1 ring-[var(--border)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)] transition-all duration-150 resize-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 transition-all duration-150 resize-none"
               />
             </div>
 
             {inquiryError && (
-              <div role="alert" className="p-3 rounded-lg bg-rose-500/12 text-[var(--danger-text)] text-xs font-medium">
+              <div role="alert" className="p-3 rounded-lg bg-rose-500/12 border border-rose-500/30 text-[var(--danger-text)] text-xs font-medium">
                 {inquiryError}
               </div>
             )}
 
             {inquiryStatus === 'direct_ready' && (
-              <div className="p-4 rounded-xl bg-[var(--panel)] space-y-3">
+              <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border)] space-y-3">
                 <div className="flex items-center gap-2 text-xs text-[var(--success-text)] font-medium">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>
@@ -1974,7 +1980,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                   <a
                     href={getDirectComposeUrls().mailtoUrl}
                     data-allow-navigation="true"
-                    className="px-3.5 py-2 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] flex items-center gap-1.5 cursor-pointer whitespace-nowrap touch-manipulation"
+                    className="px-3.5 py-2 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] flex items-center gap-1.5 cursor-pointer whitespace-nowrap touch-manipulation"
                   >
                     <ExternalLink className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
                     <span>Open Default Mail Client</span>
@@ -1984,7 +1990,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             )}
 
             {inquiryStatus === 'smtp_success' && (
-              <div className="p-3.5 rounded-lg bg-emerald-500/12 text-[var(--success-text)] text-xs font-medium flex items-center gap-2">
+              <div className="p-3.5 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-[var(--success-text)] text-xs font-medium flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Message transmitted directly to {recipientEmail} via Gmail SMTP!</span>
               </div>
@@ -2030,9 +2036,9 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
       {/* Technical Guides & Resources Strip */}
       <section
         aria-labelledby="home-guides-strip-heading"
-        className="w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-10 bg-[var(--panel-raised)]/30"
+        className="w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-12 bg-[var(--bg-elevated)] border-y border-[var(--border)]"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-7 pb-4 border-b border-[var(--border-subtle)]">
           <div>
             <h2 id="home-guides-strip-heading" className="text-xl sm:text-2xl font-heading font-bold text-[var(--text)] tracking-tight">
               Technical Guides &amp; Resources ({SITE_COUNTS.guides} Guides)
@@ -2043,14 +2049,14 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
           </div>
           <a
             href="/guides"
-            className="self-start sm:self-auto px-4 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] text-xs font-semibold text-[var(--gold)] transition-colors"
+            className="self-start sm:self-auto px-4 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--gold)] transition-colors"
           >
             Explore All {SITE_COUNTS.guides} Guides &rarr;
           </a>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {GUIDES_CATALOG.map((guide) => (
-            <article key={guide.slug} className="p-5 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)] flex flex-col justify-between space-y-3">
+            <article key={guide.slug} className="p-5 rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] flex flex-col justify-between space-y-3 transition-colors">
               <div className="space-y-1.5">
                 <span className="text-[11px] font-mono text-[var(--gold)] block">
                   {guide.isTemplate ? 'Reusable Template' : 'Practical Guide'} &middot;{' '}
@@ -2067,7 +2073,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               </div>
               <a
                 href={`/guides/${guide.slug}`}
-                className="text-xs font-semibold text-[var(--gold)] hover:underline pt-1 inline-flex items-center gap-1"
+                className="text-xs font-semibold text-[var(--gold)] hover:underline pt-2 border-t border-[var(--border-subtle)] inline-flex items-center gap-1"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>Open Guide</span>
@@ -2087,7 +2093,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
         whileInView="visible"
         viewport={{ once: true, amount: 0.1 }}
         custom={0}
-        className="w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 pt-10 pb-24 sm:pb-16 text-center text-xs text-[var(--text-muted)] space-y-4 bg-[var(--panel)]/65"
+        className="w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 pt-10 pb-24 sm:pb-16 text-center text-xs text-[var(--text-muted)] space-y-4 bg-[var(--bg)] border-t border-[var(--border)]"
       >
         <div className="max-w-2xl mx-auto text-center text-xs text-[var(--text-secondary)] leading-relaxed px-4">
           <p>
@@ -2212,8 +2218,8 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             if (e.target === e.currentTarget) setInspectedProject(null);
           }}
         >
-          <div className="relative w-full max-w-2xl rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-panel)] overflow-hidden animate-scaleUp">
-            <div className="flex items-center justify-between px-6 py-4 bg-[var(--panel-raised)]">
+          <div className="relative w-full max-w-2xl rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-panel)] overflow-hidden animate-scaleUp">
+            <div className="flex items-center justify-between px-6 py-4 bg-[var(--bg-elevated)] border-b border-[var(--border)]">
               <div className="min-w-0 pr-4">
                 <span className="text-[11px] font-mono text-[var(--gold)] block">
                   {inspectedProject.badge || inspectedProject.category || 'Verified Platform'}
@@ -2264,12 +2270,12 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-4 border-t border-[var(--border-subtle)]">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onSectionClick?.(inspectedProject.id)}
-                    className="px-3.5 py-2 rounded-lg bg-[var(--bg)] hover:bg-[var(--panel-raised)] text-xs font-medium text-[var(--gold)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-medium text-[var(--gold)] transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Volume2 className="w-3.5 h-3.5 shrink-0" />
                     <span>Narrate</span>
@@ -2283,7 +2289,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                         setInspectedProject(null);
                         onAskAboutProject(proj);
                       }}
-                      className="px-3.5 py-2 rounded-lg bg-[var(--bg)] hover:bg-[var(--panel-raised)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-lg bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
                       <span>Ask Camellia AI</span>
@@ -2297,7 +2303,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                       setCopiedProjectUrl(true);
                       setTimeout(() => setCopiedProjectUrl(false), 2000);
                     }}
-                    className="px-3 py-2 rounded-lg bg-[var(--bg)] hover:bg-[var(--panel-raised)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-2 rounded-lg bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     {copiedProjectUrl ? <Check className="w-3.5 h-3.5 text-[var(--success-text)] shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
                     <span>{copiedProjectUrl ? 'Copied' : 'Copy URL'}</span>

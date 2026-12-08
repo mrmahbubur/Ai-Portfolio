@@ -6,11 +6,12 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0B0F19;
+  --bg-elevated: #0F1524;
   --panel: #131B2E;
   --panel-raised: #1A243B;
-  --panel-hover: #222E4A;
+  --panel-hover: #222F4D;
   --gold: #E2B867;
-  --gold-hover: #F0CE85;
+  --gold-hover: #F2D08A;
   --gold-dim: #C5A059;
   --gold-ink: #0B0F19;
   --gold-tint: rgba(226, 184, 103, 0.14);
@@ -23,13 +24,14 @@
   --code-header-bg: #0D1322;
   --code-text: #A7F3D0;
   --text: #F8FAFC;
-  --text-secondary: #CBD5E1;
+  --text-secondary: #D1DCE8;
   --text-muted: #94A3B8;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(226, 184, 103, 0.30);
-  --hud-bg: rgba(11, 15, 25, 0.90);
-  --shadow-card: 0 4px 20px -6px rgba(0, 0, 0, 0.42);
-  --shadow-panel: 0 14px 36px -12px rgba(0, 0, 0, 0.56);
+  --border: rgba(148, 163, 184, 0.16);
+  --border-subtle: rgba(148, 163, 184, 0.09);
+  --border-strong: rgba(226, 184, 103, 0.42);
+  --hud-bg: rgba(11, 15, 25, 0.92);
+  --shadow-card: 0 2px 12px -2px rgba(0, 0, 0, 0.38);
+  --shadow-panel: 0 12px 30px -8px rgba(0, 0, 0, 0.52);
   --avatar-filter: contrast(1.01) brightness(0.99);
 
   /* Mathematical Responsive Spacing System */
@@ -42,11 +44,11 @@
   --space-2xl: 48px;
   --space-3xl: 64px;
 
-  /* Structural Panel Dimensions (Fluid across mobile, tablet, desktop) */
+  /* Structural Panel Dimensions */
   --panel-padding: clamp(16px, 2.5vw, 28px);
   --panel-radius: 16px;
-  --card-radius: 12px;
-  --inner-radius: 8px;
+  --card-radius: 14px;
+  --inner-radius: 10px;
 
   /* Motion & Easing System */
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -63,14 +65,15 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #F8FAFC;
+  --bg-elevated: #F1F5F9;
   --panel: #FFFFFF;
-  --panel-raised: #F1F5F9;
+  --panel-raised: #EFF4FA;
   --panel-hover: #E2E8F0;
-  --gold: #9A6A1E;
-  --gold-hover: #7D5515;
-  --gold-dim: #B8852C;
+  --gold: #8F5E14;
+  --gold-hover: #744B0D;
+  --gold-dim: #9A6A1E;
   --gold-ink: #FFFFFF;
-  --gold-tint: rgba(154, 106, 30, 0.10);
+  --gold-tint: rgba(154, 106, 30, 0.11);
   --emerald: rgba(154, 106, 30, 0.10);
   --emerald-text: #7D5515;
   --success-text: #047857;
@@ -81,12 +84,13 @@
   --code-text: #6EE7B7;
   --text: #0F172A;
   --text-secondary: #334155;
-  --text-muted: #475569;
-  --border: rgba(15, 23, 42, 0.09);
-  --border-strong: rgba(154, 106, 30, 0.30);
-  --hud-bg: rgba(248, 250, 252, 0.92);
-  --shadow-card: 0 2px 10px -3px rgba(15, 23, 42, 0.06), 0 8px 24px -10px rgba(15, 23, 42, 0.06);
-  --shadow-panel: 0 12px 32px -10px rgba(15, 23, 42, 0.12);
+  --text-muted: #526075;
+  --border: rgba(15, 23, 42, 0.11);
+  --border-subtle: rgba(15, 23, 42, 0.06);
+  --border-strong: rgba(143, 94, 20, 0.40);
+  --hud-bg: rgba(248, 250, 252, 0.94);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 6px 18px -8px rgba(15, 23, 42, 0.08);
+  --shadow-panel: 0 10px 28px -8px rgba(15, 23, 42, 0.13);
   --avatar-filter: contrast(1.01) brightness(1.01);
 
   /* Mathematical Responsive Spacing System */
@@ -99,11 +103,11 @@
   --space-2xl: 48px;
   --space-3xl: 64px;
 
-  /* Structural Panel Dimensions (Fluid across mobile, tablet, desktop) */
+  /* Structural Panel Dimensions */
   --panel-padding: clamp(16px, 2.5vw, 28px);
   --panel-radius: 16px;
-  --card-radius: 12px;
-  --inner-radius: 8px;
+  --card-radius: 14px;
+  --inner-radius: 10px;
 
   /* Motion & Easing System */
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -263,33 +267,33 @@
   background: var(--gold);
 }
 
-/* Boundless, Clean Layout: No rigid borders and no heavy boxes */
+/* Clean Editorial Surface Boundaries & Elevation */
 .system-panel {
-  background-color: transparent;
-  border: none !important;
+  background-color: var(--panel);
+  border: 1px solid var(--border);
   border-radius: var(--panel-radius);
   padding: var(--panel-padding);
-  box-shadow: none !important;
-  transition: background-color var(--duration-normal) var(--ease-smooth), transform var(--duration-normal) var(--ease-spring);
+  box-shadow: var(--shadow-card);
+  transition: background-color var(--duration-normal) var(--ease-smooth), border-color var(--duration-normal) var(--ease-smooth), transform var(--duration-normal) var(--ease-spring);
 }
 
 .system-panel-hover {
-  transition: background-color var(--duration-normal) var(--ease-smooth), transform var(--duration-normal) var(--ease-spring), box-shadow var(--duration-normal) var(--ease-spring);
+  transition: background-color var(--duration-normal) var(--ease-smooth), border-color var(--duration-normal) var(--ease-smooth), transform var(--duration-normal) var(--ease-spring), box-shadow var(--duration-normal) var(--ease-spring);
 }
 
 .system-panel-hover:hover {
   background-color: var(--panel-raised);
-  border: none !important;
-  box-shadow: none !important;
+  border-color: var(--border-strong);
 }
 
 .link-card {
   background-color: var(--panel);
-  border: none !important;
+  border: 1px solid var(--border);
   border-radius: var(--card-radius);
   padding: var(--space-md);
   box-shadow: var(--shadow-card);
   transition: background-color var(--duration-fast) var(--ease-smooth),
+              border-color var(--duration-fast) var(--ease-smooth),
               color var(--duration-fast) var(--ease-smooth),
               transform var(--duration-fast) var(--ease-spring),
               box-shadow var(--duration-fast) var(--ease-spring);
@@ -298,13 +302,13 @@
 
 .link-card:hover {
   background-color: var(--panel-raised);
-  border: none !important;
+  border-color: var(--border-strong);
   transform: translateY(-2px);
   box-shadow: var(--shadow-panel);
 }
 
 .link-card:active {
-  transform: translateY(0px) scale(0.985);
+  transform: translateY(0px) scale(0.988);
   transition-duration: var(--duration-instant);
 }
 
@@ -324,7 +328,7 @@ textarea,
 button:active:not(:disabled),
 [role="button"]:active:not([aria-disabled="true"]),
 .btn-tactile:active {
-  transform: scale(0.982);
+  transform: scale(0.985);
   transition-duration: var(--duration-instant);
 }
 
@@ -339,8 +343,7 @@ button:active:not(:disabled),
   background-color: var(--hud-bg);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: none !important;
-  box-shadow: none !important;
+  border-bottom: 1px solid var(--border);
   transition: background-color var(--duration-normal) var(--ease-smooth), border-color var(--duration-normal) var(--ease-smooth);
 }
 

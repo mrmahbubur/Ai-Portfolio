@@ -117,7 +117,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
 
           <a
             href="/"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-raised)] text-xs font-medium text-[var(--gold)] transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--gold)] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Interactive Portfolio Home</span>
@@ -140,7 +140,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               </p>
             </header>
 
-            <section className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-3">
+            <section className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3">
               <h2 className="text-lg font-heading font-semibold text-[var(--gold)]">Direct Summary</h2>
               <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
                 M R S is an independent Certified IT Support Professional, Remote Administrator, Documentation Specialist, and Web Manager delivering practical troubleshooting, Microsoft 365 workflow organization, and web operations across global time zones since 2018.
@@ -148,7 +148,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
             </section>
 
             <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-3">
+              <div className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3">
                 <h2 className="text-lg font-heading font-semibold text-[var(--text)]">
                   Who Runs This Website &amp; Why It Exists
                 </h2>
@@ -160,7 +160,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                 </p>
               </div>
 
-              <div className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-3">
+              <div className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3">
                 <h2 className="text-lg font-heading font-semibold text-[var(--text)]">Working Languages &amp; Reach</h2>
                 <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
                   {(profile.languages || []).map((lang) => (
@@ -173,7 +173,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               </div>
             </section>
 
-            <section className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-4">
+            <section className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
               <h2 className="text-lg font-heading font-semibold text-[var(--text)]">Verified Public Profiles</h2>
               <div className="flex flex-wrap gap-2.5 text-xs font-mono">
                 {[
@@ -190,7 +190,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                     href={sanitizeSafeHref(acc.url) || '#'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-[var(--gold)] transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--gold)] transition-colors"
                   >
                     <span>{acc.label}</span>
                     <ExternalLink className="w-3 h-3" />
@@ -217,7 +217,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               </p>
             </header>
 
-            <section className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-3">
+            <section className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3">
               <h2 className="text-lg font-heading font-semibold text-[var(--gold)]">Direct Summary</h2>
               <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
                 M R S delivers {servicesList.length} focused remote capabilities covering Windows and Android troubleshooting, Wi-Fi and browser fixes, Microsoft 365 document workflows, WordPress and Blogger administration, and clear technical writing.
@@ -233,7 +233,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               </p>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {servicesList.map((svc, idx) => (
-                  <li key={idx} className="p-4 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)] flex items-start gap-3">
+                  <li key={idx} className="p-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex items-start gap-3">
                     <span className="font-mono text-xs font-bold text-[var(--gold)] pt-0.5 tabular-nums">
                       0{idx + 1}.
                     </span>
@@ -243,7 +243,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               </ul>
             </section>
 
-            <section className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-4 overflow-x-auto">
+            <section className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4 overflow-x-auto">
               <h2 className="text-xl font-heading font-bold text-[var(--text)]">Service Scope Comparison</h2>
               <table className="w-full text-left text-xs sm:text-sm border-collapse">
                 <thead>
@@ -275,7 +275,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
 
             <section className="space-y-3">
               <h2 className="text-xl font-heading font-bold text-[var(--text)]">Frequently Asked Questions</h2>
-              <details open className="p-4 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)]">
+              <details open className="p-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)]">
                 <summary className="font-semibold text-sm cursor-pointer text-[var(--text)]">
                   How are remote IT support and administrative services delivered?
                 </summary>
@@ -283,7 +283,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                   Services are delivered remotely across global time zones via email ({recipientEmail}), structured troubleshooting checklists, and scheduled Calendly consultations.
                 </p>
               </details>
-              <details open className="p-4 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)]">
+              <details open className="p-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)]">
                 <summary className="font-semibold text-sm cursor-pointer text-[var(--text)]">
                   Which operating systems and tools does M R S support?
                 </summary>
@@ -322,7 +322,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                 const slug = getPlatformSlug(proj);
                 const liveUrl = sanitizeSafeHref(proj.link) || 'https://gravatar.com/mrxshahin';
                 return (
-                  <div key={proj.id} className="p-5 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] flex flex-col justify-between space-y-4">
+                  <div key={proj.id} className="p-5 rounded-2xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] flex flex-col justify-between space-y-4 transition-colors">
                     <div className="space-y-3">
                       <WebsiteThumbnail
                         url={liveUrl}
@@ -388,10 +388,10 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               title={routeMeta.platform.title}
               badge={routeMeta.platform.badge || routeMeta.platform.category}
               customImage={routeMeta.platform.customThumbnail}
-              className="rounded-2xl overflow-hidden max-w-2xl"
+              className="rounded-2xl overflow-hidden max-w-2xl border border-[var(--border)]"
             />
 
-            <section className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-3">
+            <section className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3">
               <h2 className="text-lg font-heading font-semibold text-[var(--gold)]">Direct Summary</h2>
               <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
                 {routeMeta.platform.title} is an active {routeMeta.platform.category} platform operated by M R S. {routeMeta.platform.description}
@@ -410,7 +410,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onSectionClick(routeMeta.platform!.id)}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] text-xs sm:text-sm font-medium text-[var(--gold)] cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs sm:text-sm font-medium text-[var(--gold)] cursor-pointer"
                   >
                     <Sparkles className="w-4 h-4" />
                     <span>Hear Camellia Explain This Platform</span>
@@ -419,7 +419,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               </div>
             </section>
 
-            <section className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-3">
+            <section className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3">
               <h2 className="text-lg font-heading font-semibold text-[var(--text)]">Who It Is For &amp; Specifications</h2>
               <p className="text-sm text-[var(--text-secondary)]">
                 Recommended for visitors exploring {routeMeta.platform.tags.join(', ')}.{' '}
@@ -454,7 +454,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
 
             <section className="space-y-3">
               <h2 className="text-xl font-heading font-bold text-[var(--text)]">Frequently Asked Questions</h2>
-              <details open className="p-4 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)]">
+              <details open className="p-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)]">
                 <summary className="font-semibold text-sm cursor-pointer text-[var(--text)]">
                   Who is {routeMeta.platform.title} built for?
                 </summary>
@@ -462,7 +462,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                   {routeMeta.platform.title} falls under {routeMeta.platform.category} and serves users seeking {routeMeta.platform.description}
                 </p>
               </details>
-              <details open className="p-4 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)]">
+              <details open className="p-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)]">
                 <summary className="font-semibold text-sm cursor-pointer text-[var(--text)]">
                   How do I access {routeMeta.platform.title}?
                 </summary>
@@ -492,7 +492,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
 
             <div className="space-y-4">
               {GUIDES_CATALOG.map((guide) => (
-                <article key={guide.slug} className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-2.5">
+                <article key={guide.slug} className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] space-y-2.5 transition-colors">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)]">
                     <span className="text-[var(--gold)]">{guide.isTemplate ? 'Reusable Template' : 'Practical Guide'}</span>
                     <span>
@@ -537,7 +537,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               </p>
             </header>
 
-            <section className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-2.5">
+            <section className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-2.5">
               <h2 className="text-lg font-heading font-semibold text-[var(--gold)]">Direct Answer Summary</h2>
               <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
                 {routeMeta.guide.directAnswer}
@@ -551,7 +551,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               <h2 className="text-xl font-heading font-bold text-[var(--text)]">Step-by-Step Instructions</h2>
               <div className="space-y-3.5">
                 {routeMeta.guide.steps.map((step) => (
-                  <div key={step.heading} className="p-5 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-1.5">
+                  <div key={step.heading} className="p-5 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-1.5">
                     <h3 className="text-base font-heading font-semibold text-[var(--text)]">{step.heading}</h3>
                     <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{step.detail}</p>
                   </div>
@@ -559,7 +559,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               </div>
             </section>
 
-            <section className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-3 overflow-x-auto">
+            <section className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3 overflow-x-auto">
               <h2 className="text-xl font-heading font-bold text-[var(--text)]">Comparison Table</h2>
               <table className="w-full text-left text-xs sm:text-sm border-collapse">
                 <thead>
@@ -589,7 +589,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
             <section className="space-y-3">
               <h2 className="text-xl font-heading font-bold text-[var(--text)]">Frequently Asked Questions</h2>
               {routeMeta.guide.faqs.map((faq) => (
-                <details key={faq.question} open className="p-4 rounded-xl bg-[var(--panel)] shadow-[var(--shadow-card)]">
+                <details key={faq.question} open className="p-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)]">
                   <summary className="font-semibold text-sm cursor-pointer text-[var(--text)]">{faq.question}</summary>
                   <p className="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed">{faq.answer}</p>
                 </details>
@@ -615,7 +615,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
             </header>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-4">
+              <div className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
                 <h2 className="text-lg font-heading font-semibold text-[var(--text)]">Direct Channels</h2>
                 <ul className="space-y-3 text-sm text-[var(--text-secondary)]">
                   <li className="flex items-center gap-2.5">
@@ -648,7 +648,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                 </ul>
               </div>
 
-              <form onSubmit={handleContactSubmit} className="p-6 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-4">
+              <form onSubmit={handleContactSubmit} className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
                 <h2 className="text-lg font-heading font-semibold text-[var(--text)]">Send Direct Message</h2>
                 <input
                   type="text"
@@ -656,7 +656,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
                   placeholder="Your Name"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] ring-1 ring-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 text-sm text-[var(--text)]"
                 />
                 <input
                   type="email"
@@ -664,7 +664,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
                   placeholder="Your Email"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] ring-1 ring-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 text-sm text-[var(--text)]"
                 />
                 <textarea
                   rows={4}
@@ -672,7 +672,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                   value={contactMessage}
                   onChange={(e) => setContactMessage(e.target.value)}
                   placeholder="How can M R S help with your IT, remote admin, or web system?"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] ring-1 ring-[var(--border)] text-sm text-[var(--text)]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 text-sm text-[var(--text)]"
                 />
                 {contactError && <p className="text-xs text-[var(--danger-text)]">{contactError}</p>}
                 {contactStatus === 'sent' && (
@@ -696,7 +696,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
 
         {/* PRIVACY POLICY PAGE */}
         {routeMeta.pageType === 'privacy' && (
-          <article className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-4">
+          <article className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
             <h1 className="text-2xl sm:text-3xl font-heading font-bold text-[var(--text)]">{routeMeta.h1}</h1>
             <p className="text-xs font-mono text-[var(--text-muted)]">
               Last updated: <time dateTime={routeMeta.lastUpdated}>{routeMeta.lastUpdated}</time>
@@ -716,7 +716,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
 
         {/* TERMS OF SERVICE PAGE */}
         {routeMeta.pageType === 'terms' && (
-          <article className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-4">
+          <article className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
             <h1 className="text-2xl sm:text-3xl font-heading font-bold text-[var(--text)]">{routeMeta.h1}</h1>
             <p className="text-xs font-mono text-[var(--text-muted)]">
               Last updated: <time dateTime={routeMeta.lastUpdated}>{routeMeta.lastUpdated}</time>
@@ -734,7 +734,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
         {/* ADVERTISING & AFFILIATE DISCLOSURE PAGE */}
         {routeMeta.pageType === 'disclosure' && (
           <article className="space-y-6">
-            <div className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-4">
+            <div className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
               <div className="flex items-center gap-2 text-xs font-mono text-[var(--gold)]">
                 <ShieldCheck className="w-4 h-4" />
                 <span>Sponsored &amp; Affiliate Transparency</span>
@@ -756,7 +756,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                   href={sp.url}
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  className="p-4 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] shadow-[var(--shadow-card)] flex flex-col justify-between gap-2 transition-colors"
+                  className="p-4 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] flex flex-col justify-between gap-2 transition-colors"
                 >
                   <div className="space-y-1">
                     <span className="text-[11px] font-mono text-[var(--gold)]">
@@ -777,7 +777,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
 
         {/* NOT FOUND PAGE */}
         {routeMeta.pageType === 'not-found' && (
-          <article className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] shadow-[var(--shadow-card)] space-y-4">
+          <article className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
             <div className="flex items-center gap-2 text-xs font-mono text-[var(--gold)]">
               <HelpCircle className="w-4 h-4" />
               <span>404 · Route Directory</span>
@@ -788,15 +788,15 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
             </p>
             <div className="flex flex-wrap gap-2.5 pt-2 text-xs font-semibold">
               <a href="/" className="px-4 py-2 rounded-xl bg-[var(--gold)] text-[var(--gold-ink)]">Home</a>
-              <a href="/services" className="px-4 py-2 rounded-xl bg-[var(--panel-raised)] text-[var(--text)]">Services ({servicesList.length})</a>
-              <a href="/platforms" className="px-4 py-2 rounded-xl bg-[var(--panel-raised)] text-[var(--text)]">Platforms ({projectsList.length})</a>
-              <a href="/guides" className="px-4 py-2 rounded-xl bg-[var(--panel-raised)] text-[var(--text)]">Guides ({SITE_COUNTS.guides})</a>
-              <a href="/contact" className="px-4 py-2 rounded-xl bg-[var(--panel-raised)] text-[var(--text)]">Contact</a>
+              <a href="/services" className="px-4 py-2 rounded-xl bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--text)]">Services ({servicesList.length})</a>
+              <a href="/platforms" className="px-4 py-2 rounded-xl bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--text)]">Platforms ({projectsList.length})</a>
+              <a href="/guides" className="px-4 py-2 rounded-xl bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--text)]">Guides ({SITE_COUNTS.guides})</a>
+              <a href="/contact" className="px-4 py-2 rounded-xl bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--text)]">Contact</a>
               {onOpenChat && (
                 <button
                   type="button"
                   onClick={onOpenChat}
-                  className="px-4 py-2 rounded-xl bg-[var(--panel-raised)] text-[var(--gold)] cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--gold)] cursor-pointer"
                 >
                   Ask Camellia AI
                 </button>

@@ -134,7 +134,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
   return (
     <header
       id="site-header"
-      className="w-full bg-[var(--hud-bg)] backdrop-blur-md sticky top-0 z-40 px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 py-2.5 sm:py-3 transition-colors duration-200"
+      className="w-full bg-[var(--hud-bg)] backdrop-blur-md border-b border-[var(--border)] sticky top-0 z-40 px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 py-2.5 sm:py-3 transition-colors duration-200"
     >
       <div className="w-full flex items-center justify-between gap-4 lg:gap-8">
         {/* Zone 1: Clean Wordmark Identity */}
@@ -143,7 +143,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
           id="site-logo-link"
           className="flex items-center gap-2.5 text-[var(--text)] hover:text-[var(--gold)] transition-colors duration-150 group whitespace-nowrap shrink-0"
         >
-          <span className="flex items-center justify-center w-8 h-8 rounded-full overflow-hidden shrink-0 bg-[var(--panel)]">
+          <span className="flex items-center justify-center w-8 h-8 rounded-full overflow-hidden shrink-0 bg-[var(--panel)] ring-1 ring-[var(--border)]">
             <img
               src="/site.svg"
               alt="M R S"
