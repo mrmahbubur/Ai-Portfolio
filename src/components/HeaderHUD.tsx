@@ -14,6 +14,8 @@ import {
   Search,
   Maximize2,
   Minimize2,
+  Menu,
+  X,
 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, getLanguageByCode } from '../utils/languages';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -61,6 +63,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
 }) => {
   const isDark = theme === 'dark';
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const langMenuRef = useRef<HTMLDivElement>(null);
@@ -345,6 +348,18 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
             </button>
           )}
 
+          {/* Mobile Route Drawer Toggle (< lg screens) */}
+          <button
+            id="hud-mobile-nav-btn"
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-label={mobileMenuOpen ? 'Close Navigation Menu' : 'Open Navigation Menu'}
+            className="lg:hidden px-2 py-1.5 rounded-xl bg-transparent hover:bg-[var(--panel-raised)] active:scale-[0.96] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-all duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 min-h-[36px] touch-manipulation"
+          >
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+
           {/* Primary Action: Guided Audio Tour */}
           <button
             id="hud-tour-btn"
@@ -357,6 +372,55 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Responsive Mobile Route Navigation Strip (< lg screens) */}
+      {mobileMenuOpen && (
+        <nav
+          aria-label="Mobile Route Navigation"
+          className="lg:hidden pt-3 mt-2.5 border-t border-[var(--border)] flex flex-wrap items-center gap-2 text-xs font-medium"
+        >
+          <a
+            href="/"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`px-3 py-1.5 rounded-lg transition-colors ${
+              currentRoutePath === '/'
+                ? 'bg-[var(--gold)] text-[var(--gold-ink)] font-semibold'
+                : 'bg-[var(--panel-raised)] text-[var(--text-secondary)] hover:text-[var(--gold)]'
+            }`}
+          >
+            Home
+          </a>
+          {NAV_ROUTES.map((item) => {
+            const isActive =
+              currentRoutePath === item.href || currentRoutePath.startsWith(`${item.href}/`);
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`px-3 py-1.5 rounded-lg transition-colors ${
+                  isActive
+                    ? 'bg-[var(--gold)] text-[var(--gold-ink)] font-semibold'
+                    : 'bg-[var(--panel-raised)] text-[var(--text-secondary)] hover:text-[var(--gold)]'
+                }`}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onOpenChat();
+            }}
+            className="px-3 py-1.5 rounded-lg bg-[var(--gold-tint)] text-[var(--gold)] font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Camellia Chat</span>
+          </button>
+        </nav>
+      )}
 
       {/* GPU-Accelerated Scroll Progress Hairline */}
       <div

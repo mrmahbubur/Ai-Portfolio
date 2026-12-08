@@ -23,6 +23,15 @@ interface SitePoliciesManifest {
   legalComplianceStandards: string[];
 }
 
+interface MaintenanceHistoryItem {
+  updateId: string;
+  year: number;
+  timestamp: string;
+  maintenanceExecutedAt?: string;
+  status: 'applied' | 'already_up_to_date';
+  summary: string;
+}
+
 interface SitePoliciesModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -35,6 +44,7 @@ export const SitePoliciesModal: React.FC<SitePoliciesModalProps> = ({
   defaultTab = 'terms-of-service',
 }) => {
   const [manifest, setManifest] = useState<SitePoliciesManifest | null>(null);
+  const [maintenanceHistory, setMaintenanceHistory] = useState<MaintenanceHistoryItem[]>([]);
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -44,15 +54,22 @@ export const SitePoliciesModal: React.FC<SitePoliciesModalProps> = ({
     let mounted = true;
     setLoading(true);
 
-    fetch('/api/policies/current')
-      .then((res) => res.json())
-      .then((data) => {
+    Promise.all([
+      fetch('/api/policies/current').then((res) => res.json()),
+      fetch('/api/policies/history?limit=10')
+        .then((res) => res.json())
+        .catch(() => ({ history: [] })),
+    ])
+      .then(([data, historyData]) => {
         if (mounted && data?.policies) {
           setManifest(data);
-          if (!data.policies[activeTab]) {
+          if (!data.policies[activeTab] && activeTab !== 'maintenance-history') {
             const firstKey = Object.keys(data.policies)[0];
             if (firstKey) setActiveTab(firstKey);
           }
+        }
+        if (mounted && Array.isArray(historyData?.history)) {
+          setMaintenanceHistory([...historyData.history].reverse());
         }
       })
       .catch((err) => {
@@ -133,6 +150,17 @@ export const SitePoliciesModal: React.FC<SitePoliciesModalProps> = ({
                 </button>
               );
             })}
+          <button
+            type="button"
+            onClick={() => setActiveTab('maintenance-history')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer touch-manipulation ${
+              activeTab === 'maintenance-history'
+                ? 'bg-[var(--gold)] text-[var(--gold-ink)] font-semibold'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel-raised)]'
+            }`}
+          >
+            Maintenance History
+          </button>
         </div>
 
         {/* Content Area */}
@@ -141,6 +169,46 @@ export const SitePoliciesModal: React.FC<SitePoliciesModalProps> = ({
             <div className="py-12 flex flex-col items-center justify-center gap-3 text-[var(--text-muted)]">
               <RefreshCw className="w-6 h-6 animate-spin text-[var(--gold)]" />
               <span className="text-xs font-mono">Synchronizing live policies from backend...</span>
+            </div>
+          ) : activeTab === 'maintenance-history' ? (
+            <div className="space-y-3">
+              <div className="p-4 rounded-xl bg-[var(--panel-raised)] flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm sm:text-base font-heading font-bold text-[var(--text)]">
+                    Annual Governance &amp; Maintenance Log
+                  </h4>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Automated policy verification runs recorded by the backend engine.
+                  </p>
+                </div>
+                {manifest?.lastMaintenanceStatus && (
+                  <span className="text-[11px] font-mono text-[var(--gold)]">
+                    Status: {manifest.lastMaintenanceStatus}
+                  </span>
+                )}
+              </div>
+              {maintenanceHistory.length === 0 ? (
+                <p className="p-4 text-xs text-[var(--text-muted)]">No maintenance runs logged yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {maintenanceHistory.map((entry) => (
+                    <div
+                      key={entry.updateId}
+                      className="p-3 rounded-xl bg-[var(--panel-raised)]/60 space-y-1 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                        <span className="text-[var(--gold)] font-semibold">
+                          Year {entry.year} · {entry.status}
+                        </span>
+                        <span className="text-[var(--text-muted)]">
+                          {new Date(entry.maintenanceExecutedAt || entry.timestamp).toISOString().replace('T', ' ').slice(0, 19)} UTC
+                        </span>
+                      </div>
+                      <p className="text-[var(--text-secondary)]">{entry.summary}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ) : currentPolicy ? (
             <div className="space-y-4">

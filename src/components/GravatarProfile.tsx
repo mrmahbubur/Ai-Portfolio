@@ -461,7 +461,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             {/* Single-Line Action Bar */}
             <div className="pt-5 mt-5 flex flex-wrap items-center gap-2 sm:gap-3">
               <a
-                href="#contact"
+                href="/contact"
                 className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 min-h-[40px]"
               >
                 <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -2124,7 +2124,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             Contact
           </a>
           <span aria-hidden="true">·</span>
-          <a href="#sponsors" className="hover:text-[var(--gold)] transition-colors">
+          <a href="/disclosure" className="hover:text-[var(--gold)] transition-colors">
             Sponsored Partners
           </a>
         </nav>

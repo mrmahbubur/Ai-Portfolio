@@ -54,26 +54,71 @@ export default defineConfig(() => {
           shortcuts: [
             {
               name: 'Platforms & Projects',
-              short_name: 'Projects',
-              url: '/#links',
+              short_name: 'Platforms',
+              url: '/platforms',
+            },
+            {
+              name: 'Technical Guides',
+              short_name: 'Guides',
+              url: '/guides',
             },
             {
               name: 'Direct Contact',
               short_name: 'Contact',
-              url: '/#contact',
+              url: '/contact',
             },
             {
-              name: 'Executive Credentials',
-              short_name: 'CV & Bio',
-              url: '/#bio',
+              name: 'About M R S',
+              short_name: 'About',
+              url: '/about',
             },
           ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,webp,woff,woff2}'],
-          navigateFallbackDenylist: [/^\/api\//, /^\/health/, /^\/ready/, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/rss\.xml$/],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/health/,
+            /^\/ready/,
+            /^\/sitemap\.xml$/,
+            /^\/robots\.txt$/,
+            /^\/rss\.xml$/,
+            /^\/\.well-known\//,
+          ],
           runtimeCaching: [
+            {
+              urlPattern: /^\/api\/(?:sponsors|policies\/(?:current|history|maintenance)|site-policies)/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'mrs-live-metadata-api',
+                networkTimeoutSeconds: 4,
+                expiration: {
+                  maxEntries: 16,
+                  maxAgeSeconds: 60 * 60 * 24,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^\/og-social-card\.png$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'mrs-social-media-cache',
+                expiration: {
+                  maxEntries: 4,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',

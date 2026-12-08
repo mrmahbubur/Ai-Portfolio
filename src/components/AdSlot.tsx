@@ -616,7 +616,7 @@ export const InlineSponsorStrip: React.FC<{ className?: string }> = ({ className
             {isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
           </button>
           <a
-            href="#sponsors"
+            href="/disclosure"
             className="no-speak hidden sm:inline-block px-2 py-1 rounded-lg text-[10.5px] font-mono text-[var(--gold)] hover:bg-[var(--panel-raised)] transition-colors whitespace-nowrap"
           >
             All {sponsors.length}

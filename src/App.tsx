@@ -133,6 +133,25 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    // Automatically migrate legacy hash bookmarks (#links, #contact, #bio, etc.) to clean route paths
+    const legacyHashMap: Record<string, string> = {
+      '#links': '/platforms',
+      '#projects': '/platforms',
+      '#bio': '/about',
+      '#about': '/about',
+      '#services': '/services',
+      '#interests': '/services',
+      '#guides': '/guides',
+      '#contact': '/contact',
+      '#sponsors': '/disclosure',
+    };
+    const rawHash = window.location.hash.toLowerCase();
+    if (window.location.pathname === '/' && rawHash && legacyHashMap[rawHash]) {
+      const targetRoute = legacyHashMap[rawHash];
+      window.history.replaceState({}, '', targetRoute);
+      setCurrentRoutePath(targetRoute);
+    }
+
     const handlePopState = () => {
       setCurrentRoutePath(normalizePathname(window.location.pathname));
     };
@@ -1172,11 +1191,21 @@ export default function App() {
   }, [isMicActive, activeLanguage, handleOpenLiveVoice, handleQuery]);
 
   const handleJumpToSearchMatch = useCallback(
-    (selector?: string, explainKey?: string) => {
+    (selector?: string, explainKey?: string, routePath?: string) => {
       const executeJump = () => {
-        if (selector) {
-          const el = document.querySelector(selector);
-          el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (routePath && routePath !== '/' && normalizePathname(routePath) !== currentRoutePath) {
+          navigateToRoute(routePath);
+        } else if (selector) {
+          if (currentRoutePath !== '/') {
+            navigateToRoute('/');
+            setTimeout(() => {
+              const el = document.querySelector(selector);
+              el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 80);
+          } else {
+            const el = document.querySelector(selector);
+            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
         }
         if (explainKey) {
           speakAbout(explainKey);
@@ -1191,7 +1220,7 @@ export default function App() {
         executeJump();
       }
     },
-    [speakAbout]
+    [currentRoutePath, navigateToRoute, speakAbout]
   );
 
   // Single hardware-efficient delegated handler powering pointer specular glow site-wide

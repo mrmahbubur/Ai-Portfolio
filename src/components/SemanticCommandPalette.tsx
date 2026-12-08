@@ -4,10 +4,11 @@ import { sanitizeSafeHref } from '../utils/inputSanitization';
 
 export interface SemanticSearchResult {
   id: string;
-  type: 'section' | 'project' | 'service' | 'sponsor' | 'credential';
+  type: 'section' | 'project' | 'service' | 'sponsor' | 'credential' | 'guide';
   title: string;
   subtitle: string;
   scrollTarget?: string;
+  routePath?: string;
   explainKey?: string;
   url?: string;
   score: number;
@@ -16,7 +17,7 @@ export interface SemanticSearchResult {
 interface SemanticCommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
-  onJumpToSection: (targetSelector?: string, explainKey?: string) => void;
+  onJumpToSection: (targetSelector?: string, explainKey?: string, routePath?: string) => void;
   onOpenLiveVoice: () => void;
   onAskCamellia: (prompt: string) => void;
 }
@@ -182,7 +183,7 @@ export const SemanticCommandPalette: React.FC<SemanticCommandPaletteProps> = ({
                   key={item.id}
                   onClick={() => {
                     navigateWithViewTransition(() => {
-                      onJumpToSection(item.scrollTarget, item.explainKey);
+                      onJumpToSection(item.scrollTarget, item.explainKey, item.routePath);
                       onClose();
                     });
                   }}
@@ -191,6 +192,12 @@ export const SemanticCommandPalette: React.FC<SemanticCommandPaletteProps> = ({
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)]">
                       <span className="text-[var(--gold)] uppercase font-semibold">{item.type}</span>
+                      {item.routePath && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{item.routePath}</span>
+                        </>
+                      )}
                       {query.trim() && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -213,7 +220,7 @@ export const SemanticCommandPalette: React.FC<SemanticCommandPaletteProps> = ({
                         onClick={(e) => {
                           e.stopPropagation();
                           navigateWithViewTransition(() => {
-                            onJumpToSection(item.scrollTarget, item.explainKey);
+                            onJumpToSection(item.scrollTarget, item.explainKey, item.routePath);
                             onClose();
                           });
                         }}

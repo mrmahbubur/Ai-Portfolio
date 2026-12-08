@@ -98,7 +98,7 @@ import {
   checkAndApplyAnnualUpdate,
   startAnnualUpdateScheduler,
 } from "./src/server/annualUpdateEngine.ts";
-import { resolveSiteRoute } from "./src/seo/siteCatalog.ts";
+import { GUIDES_CATALOG, getPlatformSlug, resolveSiteRoute } from "./src/seo/siteCatalog.ts";
 import { applyRouteSeoToHtml } from "./src/seo/staticRenderer.ts";
 import {
   storeAndEmailVerifiedPerson,
@@ -4443,21 +4443,24 @@ app.get("/api/promo/share-links", (req, res) => {
 // 2. RSS 2.0 Syndication Feed (for auto-distributors, IFTTT, Zapier, Blog readers, search crawlers)
 app.get(["/rss.xml", "/api/feed.xml"], (req, res) => {
   const siteUrl = resolveSiteUrl(req);
-  res.header("Content-Type", "application/rss+xml; charset=utf-8");
+  res.setHeader("Content-Type", "application/rss+xml; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
   res.send(generateRssFeed(siteUrl));
 });
 
 // 3. Search Engine Sitemap XML
 app.get("/sitemap.xml", (req, res) => {
   const siteUrl = resolveSiteUrl(req);
-  res.header("Content-Type", "application/xml; charset=utf-8");
+  res.setHeader("Content-Type", "application/xml; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
   res.send(generateSitemapXml(siteUrl));
 });
 
 // 4. Search Engine Robots.txt with sitemap and RSS pointers
 app.get("/robots.txt", (req, res) => {
   const siteUrl = resolveSiteUrl(req);
-  res.header("Content-Type", "text/plain; charset=utf-8");
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
   res.send(generateRobotsTxt(siteUrl));
 });
 
@@ -4606,9 +4609,10 @@ app.get(["/api/backend/verified-faces", "/api/verified-faces"], requireAdminAuth
 // (Automatically runs every year and auto-updates site legal manifest)
 // =========================================================================
 
-app.get(["/api/policies/current", "/api/site-policies"], (req, res) => {
+app.get(["/api/policies/current", "/api/site-policies"], (_req, res) => {
   try {
     const policies = getCurrentPolicies();
+    res.setHeader("Cache-Control", "no-store");
     res.json(policies);
   } catch (err: any) {
     console.error("Load current policies error:", err);
@@ -4616,37 +4620,94 @@ app.get(["/api/policies/current", "/api/site-policies"], (req, res) => {
   }
 });
 
-app.get("/api/policies/history", (req, res) => {
-  try {
-    const policies = getCurrentPolicies();
-    const history = getAnnualUpdateHistory();
-    res.json({
-      success: true,
-      lastMaintenanceRunAt: policies.lastMaintenanceRunAt || policies.lastRunTimestamp,
-      lastMaintenanceStatus: policies.lastMaintenanceStatus || "already_up_to_date",
-      history,
-    });
-  } catch (err: any) {
-    console.error("Load policies maintenance history error:", err);
-    res.status(500).json({ error: "Failed to load maintenance history" });
-  }
-});
+app.get(
+  [
+    "/api/policies/history",
+    "/api/backend/policies/history",
+    "/api/maintenance/history",
+    "/api/backend/maintenance/history",
+  ],
+  (req, res) => {
+    try {
+      const policies = getCurrentPolicies();
+      let history = getAnnualUpdateHistory();
 
-app.post(["/api/backend/run-annual-update", "/api/run-annual-update"], requireAdminAuthorization, async (req, res) => {
-  try {
-    const force = req.body?.force === true;
-    const log = await checkAndApplyAnnualUpdate(force);
-    const policies = getCurrentPolicies();
-    res.json({
-      success: true,
-      log,
-      lastMaintenanceRunAt: policies.lastMaintenanceRunAt || log.maintenanceExecutedAt || log.timestamp,
-    });
-  } catch (err: any) {
-    console.error("Annual update error:", err);
-    res.status(500).json({ error: "Failed to execute annual update" });
+      const yearParam = typeof req.query.year === "string" ? Number(req.query.year.trim()) : NaN;
+      if (Number.isInteger(yearParam) && yearParam >= 2000 && yearParam <= 2100) {
+        history = history.filter((item) => item.year === yearParam);
+      }
+
+      const statusParam = typeof req.query.status === "string" ? req.query.status.trim() : "";
+      if (statusParam === "applied" || statusParam === "already_up_to_date") {
+        history = history.filter((item) => item.status === statusParam);
+      }
+
+      const totalEntries = history.length;
+      const limitParam = typeof req.query.limit === "string" ? Number(req.query.limit.trim()) : NaN;
+      if (Number.isInteger(limitParam) && limitParam > 0) {
+        history = history.slice(-Math.min(100, limitParam));
+      }
+
+      res.setHeader("Cache-Control", "no-store");
+      res.json({
+        success: true,
+        effectiveYear: policies.effectiveYear,
+        lastMaintenanceRunAt: policies.lastMaintenanceRunAt || policies.lastRunTimestamp,
+        lastMaintenanceStatus: policies.lastMaintenanceStatus || "already_up_to_date",
+        lastUpdatedIso: policies.lastUpdatedIso || new Date(policies.lastMaintenanceRunAt || policies.lastRunTimestamp).toISOString().slice(0, 10),
+        totalEntries,
+        history,
+      });
+    } catch (err: any) {
+      console.error("Load policies maintenance history error:", err);
+      res.status(500).json({ error: "Failed to load maintenance history" });
+    }
   }
-});
+);
+
+app.get(
+  ["/api/policies/maintenance", "/api/maintenance/status", "/api/backend/maintenance/status"],
+  (_req, res) => {
+    try {
+      const policies = getCurrentPolicies();
+      const history = getAnnualUpdateHistory();
+      res.setHeader("Cache-Control", "no-store");
+      res.json({
+        success: true,
+        effectiveYear: policies.effectiveYear,
+        lastMaintenanceRunAt: policies.lastMaintenanceRunAt || policies.lastRunTimestamp,
+        lastMaintenanceStatus: policies.lastMaintenanceStatus || "already_up_to_date",
+        lastUpdatedIso: policies.lastUpdatedIso || new Date(policies.lastMaintenanceRunAt || policies.lastRunTimestamp).toISOString().slice(0, 10),
+        totalRuns: history.length,
+        recentHistory: history.slice(-5).reverse(),
+      });
+    } catch (err: any) {
+      console.error("Load maintenance status error:", err);
+      res.status(500).json({ error: "Failed to load maintenance status" });
+    }
+  }
+);
+
+app.post(
+  ["/api/policies/maintenance/run", "/api/backend/run-annual-update", "/api/run-annual-update"],
+  requireAdminAuthorization,
+  async (req, res) => {
+    try {
+      const force = req.body?.force === true;
+      const log = await checkAndApplyAnnualUpdate(force);
+      const policies = getCurrentPolicies();
+      res.json({
+        success: true,
+        log,
+        lastMaintenanceRunAt: policies.lastMaintenanceRunAt || log.maintenanceExecutedAt || log.timestamp,
+        lastMaintenanceStatus: policies.lastMaintenanceStatus || log.status,
+      });
+    } catch (err: any) {
+      console.error("Annual update error:", err);
+      res.status(500).json({ error: "Failed to execute annual update" });
+    }
+  }
+);
 
 // =========================================================================
 // REAL SPONSORED PARTNERS & ADVERTISING NETWORK ENDPOINTS
@@ -5042,11 +5103,12 @@ app.post("/api/transcribe", async (req, res) => {
 
 interface SemanticDoc {
   id: string;
-  type: "section" | "project" | "service" | "sponsor" | "credential";
+  type: "section" | "project" | "service" | "sponsor" | "credential" | "guide";
   title: string;
   subtitle: string;
   searchBody: string;
   scrollTarget?: string;
+  routePath?: string;
   explainKey?: string;
   url?: string;
 }
@@ -5059,6 +5121,7 @@ const SEMANTIC_BASE_CATALOG: SemanticDoc[] = [
     subtitle: "IT Support Professional · Remote Admin · Web Manager",
     searchBody: "M R S IT support professional remote administrator documentation specialist web manager Microsoft 365 troubleshooting",
     scrollTarget: "#profile-header",
+    routePath: "/",
     explainKey: "header",
   },
   {
@@ -5068,6 +5131,7 @@ const SEMANTIC_BASE_CATALOG: SemanticDoc[] = [
     subtitle: "Executive Narrative · System Troubleshooting · Microsoft 365 · Web Ops",
     searchBody: "about biography Microsoft Office Word Excel documentation remote administration troubleshooting services",
     scrollTarget: "#bio",
+    routePath: "/about",
     explainKey: "bio",
   },
   {
@@ -5077,15 +5141,17 @@ const SEMANTIC_BASE_CATALOG: SemanticDoc[] = [
     subtitle: "Complete A4 Resume — Includes Certifications, Academic Education & Experience",
     searchBody: "download CV resume PDF printable verification career credentials certifications certificates academic education degree IELTS 360-hour hiring recruiter qualifications",
     scrollTarget: "#cv-download-bar",
+    routePath: "/",
     explainKey: "cv",
   },
   {
     id: "sec-interests",
     type: "service",
-    title: "Core Competencies & Technical Focus",
-    subtitle: "Web Development · Web3 · Ethical Hacking · Social Sciences · Remote Working",
-    searchBody: "skills competencies technical stack ethical hacking cybersecurity defense web development Web3 social sciences remote collaboration troubleshooting",
+    title: "Core Competencies & Technical Services",
+    subtitle: "IT Support · Microsoft 365 · Web Management · Technical Writing · AI Tools",
+    searchBody: "skills competencies technical stack ethical hacking cybersecurity defense web development Web3 social sciences remote collaboration troubleshooting services",
     scrollTarget: "#interests",
+    routePath: "/services",
     explainKey: "interests",
   },
   {
@@ -5095,8 +5161,18 @@ const SEMANTIC_BASE_CATALOG: SemanticDoc[] = [
     subtitle: "Email mr216873@gmail.com or schedule a remote consultation",
     searchBody: "contact email inquiry hire book meeting appointment Calendly phone support WhatsApp consultation",
     scrollTarget: "#contact",
+    routePath: "/contact",
     explainKey: "contact",
   },
+  ...GUIDES_CATALOG.filter((g) => !g.isTemplate).map((g) => ({
+    id: `guide-${g.slug}`,
+    type: "guide" as const,
+    title: g.title,
+    subtitle: g.directAnswer,
+    searchBody: `guide tutorial checklist ${g.title} ${g.audience} ${g.directAnswer} ${g.steps.map((s) => `${s.heading} ${s.detail}`).join(" ")}`,
+    routePath: `/guides/${g.slug}`,
+    explainKey: "bio",
+  })),
   ...SPONSOR_LINKS_DIRECTORY.map((sp) => ({
     id: sp.id,
     type: "sponsor" as const,
@@ -5104,6 +5180,7 @@ const SEMANTIC_BASE_CATALOG: SemanticDoc[] = [
     subtitle: `${sp.recommendedFor} · ${sp.benefit}`,
     searchBody: `sponsor partner advertiser ${sp.title} ${sp.summary} ${sp.category} ${sp.benefit} ${sp.recommendedFor} ${sp.placement} ${sp.zoneId}`,
     scrollTarget: "#sponsors",
+    routePath: "/disclosure",
     explainKey: "sponsors",
     url: sp.url,
   })),
@@ -5131,6 +5208,7 @@ function getDynamicSemanticCatalog(): SemanticDoc[] {
     subtitle: p.description || "",
     searchBody: `${p.title} ${p.category || ""} ${p.description || ""} ${(Array.isArray(p.tags) ? p.tags.join(" ") : "")} ${p.link || ""}`,
     scrollTarget: "#links",
+    routePath: `/platforms/${getPlatformSlug(p)}`,
     explainKey: p.id,
     url: p.link,
   }));
@@ -5251,6 +5329,7 @@ app.post("/api/semantic-search", async (req, res) => {
           title: doc.title,
           subtitle: doc.subtitle,
           scrollTarget: doc.scrollTarget,
+          routePath: doc.routePath,
           explainKey: doc.explainKey,
           url: doc.url,
           score: 1,
@@ -5284,6 +5363,7 @@ app.post("/api/semantic-search", async (req, res) => {
                 title: doc.title,
                 subtitle: doc.subtitle,
                 scrollTarget: doc.scrollTarget,
+                routePath: doc.routePath,
                 explainKey: doc.explainKey,
                 url: doc.url,
                 score: Number(score.toFixed(3)),
@@ -5316,6 +5396,7 @@ app.post("/api/semantic-search", async (req, res) => {
         title: doc.title,
         subtitle: doc.subtitle,
         scrollTarget: doc.scrollTarget,
+        routePath: doc.routePath,
         explainKey: doc.explainKey,
         url: doc.url,
         score: Number(score.toFixed(3)),
@@ -5387,7 +5468,13 @@ async function startServer() {
         const template = fs.readFileSync(indexPath, "utf-8");
         const transformed = await vite.transformIndexHtml(req.originalUrl, template);
         const { html: seoHtml, status } = renderRouteHtml(transformed, req);
-        res.status(status).set({ "Content-Type": "text/html; charset=utf-8" }).send(seoHtml);
+        res
+          .status(status)
+          .set({
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-cache, must-revalidate",
+          })
+          .send(seoHtml);
       } catch (e: any) {
         vite.ssrFixStacktrace(e);
         next(e);
@@ -5426,7 +5513,11 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
+    const distAssetsPath = path.join(distPath, "assets");
     const publicPath = path.join(process.cwd(), "public");
+    if (fs.existsSync(distAssetsPath)) {
+      app.use("/assets", express.static(distAssetsPath, { maxAge: "30d", immutable: true, index: false }));
+    }
     app.use(express.static(distPath, { maxAge: "1h", index: false }));
     if (fs.existsSync(publicPath)) {
       app.use(express.static(publicPath, { maxAge: "1h", index: false }));
@@ -5439,7 +5530,13 @@ async function startServer() {
       try {
         const html = fs.readFileSync(distIndexPath, "utf-8");
         const { html: seoHtml, status } = renderRouteHtml(html, req);
-        return res.status(status).set({ "Content-Type": "text/html; charset=utf-8" }).send(seoHtml);
+        return res
+          .status(status)
+          .set({
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-cache, must-revalidate",
+          })
+          .send(seoHtml);
       } catch {
         return res.sendFile(distIndexPath);
       }
