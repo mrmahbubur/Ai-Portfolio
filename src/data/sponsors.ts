@@ -239,18 +239,41 @@ function dispatchGtagPromotionEvent(
   linkUrl?: string
 ): void {
   if (typeof window === 'undefined') return;
-  const gtagFn = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
-  if (typeof gtagFn !== 'function') return;
+  const win = window as Window & {
+    gtag?: (...args: unknown[]) => void;
+    dataLayer?: unknown[];
+  };
+
+  const payload = {
+    promotion_id: sponsorId,
+    promotion_name: sponsor?.title || sponsorId,
+    creative_name: sponsor?.ctaLabel || sponsor?.category || 'Sponsored Partner',
+    creative_slot: meta?.format || 'banner',
+    location_id: meta?.zone || sponsor?.matchedSection || 'portfolio',
+    items: [
+      {
+        item_id: sponsor?.zoneId || sponsorId,
+        item_name: sponsor?.title || sponsorId,
+        item_category: sponsor?.category || 'Sponsored Partner',
+        promotion_id: sponsorId,
+        promotion_name: sponsor?.title || sponsorId,
+        creative_name: sponsor?.ctaLabel || 'Explore Partner Offer',
+        creative_slot: meta?.format || 'banner',
+      },
+    ],
+    ...(linkUrl ? { link_url: linkUrl, outbound: true } : {}),
+  };
 
   try {
-    gtagFn('event', eventName, {
-      promotion_id: sponsorId,
-      promotion_name: sponsor?.title || sponsorId,
-      creative_name: sponsor?.ctaLabel || sponsor?.category || 'Sponsored Partner',
-      creative_slot: meta?.format || 'banner',
-      location_id: meta?.zone || sponsor?.matchedSection || 'portfolio',
-      ...(linkUrl ? { link_url: linkUrl, outbound: true } : {}),
-    });
+    if (typeof win.gtag === 'function') {
+      win.gtag('event', eventName, payload);
+    } else {
+      win.dataLayer = win.dataLayer || [];
+      win.dataLayer.push({
+        event: eventName,
+        ecommerce: payload,
+      });
+    }
   } catch {
     // Analytics must never interrupt ad rendering or click navigation
   }

@@ -1,4 +1,4 @@
-import camelliaPortraitImg from '../assets/images/young_sweet_girl_1787078669904.jpg';
+import camelliaPortraitImg from '../assets/images/young_sweet_girl_1787078669904.webp';
 
 export const CAMELLIA_AVATAR_SRC = camelliaPortraitImg;
 

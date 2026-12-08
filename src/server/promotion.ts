@@ -1,5 +1,6 @@
 import { getAllSubscribers, cleanSiteUrl, FEATURED_PLATFORM_URL } from './subscribers';
 import { escapeCdata, escapeHtml, safeEmailHref, safeMailtoHref } from './emailSanitizer.ts';
+import { SITE_LAST_UPDATED_ISO, STATIC_SITE_ROUTES } from '../seo/siteCatalog.ts';
 
 export interface SocialSharePack {
   platform: 'linkedin' | 'x' | 'whatsapp' | 'telegram' | 'facebook' | 'reddit' | 'email';
@@ -191,24 +192,35 @@ export function generateRssFeed(siteUrl?: string): string {
 </rss>`;
 }
 
-// Generate valid Sitemap XML for Google, Bing, and Search Engine Bots
+// Generate valid Sitemap XML for Google, Bing, and AI Search Bots (real paths, no hash fragments)
 export function generateSitemapXml(siteUrl?: string): string {
-  const baseTargetUrl = safeEmailHref(cleanSiteUrl(siteUrl));
-  const today = new Date().toISOString().split('T')[0];
+  const baseTargetUrl = safeEmailHref(cleanSiteUrl(siteUrl)).replace(/\/+$/, '');
+  const lastmod = SITE_LAST_UPDATED_ISO;
 
-  const pages = [
-    { loc: `${baseTargetUrl}/`, priority: '1.0', changefreq: 'daily' },
-    { loc: `${baseTargetUrl}/#about`, priority: '0.9', changefreq: 'weekly' },
-    { loc: `${baseTargetUrl}/#projects`, priority: '0.9', changefreq: 'weekly' },
-    { loc: `${baseTargetUrl}/#skills`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${baseTargetUrl}/#contact`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${baseTargetUrl}/#cv-download`, priority: '0.8', changefreq: 'weekly' },
-  ];
+  const pages = STATIC_SITE_ROUTES.map((routePath) => {
+    const loc = routePath === '/' ? `${baseTargetUrl}/` : `${baseTargetUrl}${routePath}`;
+    let priority = '0.7';
+    let changefreq = 'monthly';
+    if (routePath === '/') {
+      priority = '1.0';
+      changefreq = 'daily';
+    } else if (routePath === '/services' || routePath === '/platforms' || routePath === '/guides') {
+      priority = '0.9';
+      changefreq = 'weekly';
+    } else if (routePath.startsWith('/platforms/') || routePath.startsWith('/guides/') || routePath === '/about' || routePath === '/contact') {
+      priority = '0.8';
+      changefreq = 'weekly';
+    } else if (routePath === '/privacy' || routePath === '/terms' || routePath === '/disclosure') {
+      priority = '0.5';
+      changefreq = 'monthly';
+    }
+    return { loc, priority, changefreq };
+  });
 
   const urlsXml = pages.map((p) => `
   <url>
     <loc>${escapeHtml(p.loc)}</loc>
-    <lastmod>${escapeHtml(today)}</lastmod>
+    <lastmod>${escapeHtml(lastmod)}</lastmod>
     <changefreq>${p.changefreq}</changefreq>
     <priority>${p.priority}</priority>
   </url>`).join('');
@@ -219,10 +231,30 @@ export function generateSitemapXml(siteUrl?: string): string {
 </urlset>`;
 }
 
-// Generate standard robots.txt directing search bots to sitemap and rss
+// Generate standard robots.txt explicitly allowing major search and AI crawlers and pointing to sitemap & RSS
 export function generateRobotsTxt(siteUrl?: string): string {
-  const targetUrl = cleanSiteUrl(siteUrl);
-  return `User-agent: *
+  const targetUrl = cleanSiteUrl(siteUrl).replace(/\/+$/, '');
+  return `User-agent: Googlebot
+Allow: /
+Disallow: /api/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+
+User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /health

@@ -13,7 +13,9 @@ import {
   VERIFIED_PASS_STORAGE_KEY,
 } from './components/FaceVerificationModal';
 import { AdSlot, SponsoredLink, SponsorShowcase, InlineSponsorStrip } from './components/AdSlot';
+import { RouteContentView } from './components/RouteContentView';
 import { SectionErrorBoundary } from './components/SectionErrorBoundary';
+import { normalizePathname, resolveSiteRoute } from './seo/siteCatalog';
 import { Message, BioProfile, VoiceSettings, AvatarState, TourStage, Project } from './types';
 import { INITIAL_BIO_PROFILE, buildSystemInstructionFromProfile } from './data/defaultProfile';
 import { getExplanationForSection } from './data/explanations';
@@ -63,6 +65,9 @@ export default function App() {
   });
 
   // State
+  const [currentRoutePath, setCurrentRoutePath] = useState<string>(() =>
+    typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/'
+  );
   const [hasEnteredSite, setHasEnteredSite] = useState<boolean>(false);
   const [tourStage, setTourStage] = useState<TourStage>('not_started');
   const [activeExplainKey, setActiveExplainKey] = useState<string | null>(null);
@@ -111,6 +116,55 @@ export default function App() {
       localStorage.setItem('theme', theme);
     }
   }, [theme, hasManualThemeOverride]);
+
+  const activeRouteMeta = resolveSiteRoute(currentRoutePath);
+
+  const navigateToRoute = useCallback((rawTarget: string) => {
+    const normalized = normalizePathname(rawTarget);
+    if (typeof window !== 'undefined') {
+      const currentNorm = normalizePathname(window.location.pathname);
+      if (currentNorm !== normalized) {
+        window.history.pushState({}, '', normalized);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    setCurrentRoutePath(normalized);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      setCurrentRoutePath(normalizePathname(window.location.pathname));
+    };
+    const handleInternalAnchorClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      const anchor = (e.target as HTMLElement | null)?.closest('a[href]') as HTMLAnchorElement | null;
+      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
+      const rawHref = anchor.getAttribute('href') || '';
+      if (!rawHref.startsWith('/') || rawHref.startsWith('//') || rawHref.startsWith('/api/')) return;
+      e.preventDefault();
+      navigateToRoute(rawHref);
+    };
+    window.addEventListener('popstate', handlePopState);
+    document.addEventListener('click', handleInternalAnchorClick);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      document.removeEventListener('click', handleInternalAnchorClick);
+    };
+  }, [navigateToRoute]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    document.title = activeRouteMeta.title;
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) descEl.setAttribute('content', activeRouteMeta.description);
+    const canonicalEl = document.getElementById('canonical-link');
+    if (canonicalEl) {
+      canonicalEl.setAttribute('href', new URL(activeRouteMeta.path, window.location.origin).toString());
+    }
+  }, [activeRouteMeta]);
 
   // Listen to device OS Day/Night switches dynamically when user has not forced a manual theme
   useEffect(() => {
@@ -1225,6 +1279,7 @@ export default function App() {
         activeLanguage={activeLanguage}
         onSelectLanguage={handleLanguageChange}
         currentUser={currentUser}
+        currentRoutePath={currentRoutePath}
         onOpenAuthModal={(tab) => {
           setAuthModalTab(tab || 'signup');
           setIsAuthModalOpen(true);
@@ -1236,69 +1291,81 @@ export default function App() {
         <InlineSponsorStrip />
       </div>
 
-      {/* Main Full-Screen Portfolio Canvas */}
+      {/* Main Full-Screen Portfolio Canvas or Dedicated Search-Ready Subpage */}
       <main className="flex-1 w-full relative z-10">
-        <SectionErrorBoundary sectionName="Executive Portfolio">
-          <GravatarProfile
-            profile={profile}
-            activeExplainKey={activeExplainKey}
-            pendingNavigationUrl={pendingNavigationUrl}
-            onSendInquiry={handleSendInquiry}
-            onNavigateDirectly={(url) => {
-              window.location.href = url;
-            }}
-            isSyncingGravatar={isSyncingGravatar}
-            onSyncGravatar={() => syncGravatarProfile(true)}
-            lastGravatarSync={lastGravatarSync}
-            onAnnounceDownload={(text) => speakText(text, undefined, activeLanguage)}
-            onSectionClick={speakAbout}
-            currentUser={currentUser}
-            verifiedPersonaPass={verifiedPersonaPass}
-            onOpenPersonaVerify={() => setIsPersonaVerifyOpen(true)}
-            onPassVerified={(audit) => setVerifiedPersonaPass(audit)}
-            onOpenAuthModal={(tab) => {
-              setAuthModalTab(tab || 'signup');
-              setIsAuthModalOpen(true);
-            }}
-            onOpenSearch={() => setIsSearchOpen(true)}
-            onOpenLiveVoice={handleOpenLiveVoice}
-            onAskAboutProject={(proj) => {
-              setQueuedChatPrompt({
-                id: `proj-${proj.id}-${Date.now()}`,
-                text: `Please explain the technical architecture, key features, and use cases of ${proj.title} (${proj.link || 'verified platform'}). Summary: ${proj.description}`,
-              });
-              setIsChatPanelOpen(true);
-            }}
-            renderBeforeFooter={
-              <div className="w-full">
-                {/* Full 10-Partner Interactive Directory & Rotating Spotlight Banners */}
-                <SectionErrorBoundary sectionName="Sponsored Partners Directory">
-                  <SponsorShowcase
-                    isHighlighted={activeExplainKey === 'sponsors'}
-                    onSectionClick={speakAbout}
-                  />
-                </SectionErrorBoundary>
+        {activeRouteMeta.pageType === 'home' ? (
+          <SectionErrorBoundary sectionName="Executive Portfolio">
+            <GravatarProfile
+              profile={profile}
+              activeExplainKey={activeExplainKey}
+              pendingNavigationUrl={pendingNavigationUrl}
+              onSendInquiry={handleSendInquiry}
+              onNavigateDirectly={(url) => {
+                window.location.href = url;
+              }}
+              isSyncingGravatar={isSyncingGravatar}
+              onSyncGravatar={() => syncGravatarProfile(true)}
+              lastGravatarSync={lastGravatarSync}
+              onAnnounceDownload={(text) => speakText(text, undefined, activeLanguage)}
+              onSectionClick={speakAbout}
+              currentUser={currentUser}
+              verifiedPersonaPass={verifiedPersonaPass}
+              onOpenPersonaVerify={() => setIsPersonaVerifyOpen(true)}
+              onPassVerified={(audit) => setVerifiedPersonaPass(audit)}
+              onOpenAuthModal={(tab) => {
+                setAuthModalTab(tab || 'signup');
+                setIsAuthModalOpen(true);
+              }}
+              onOpenSearch={() => setIsSearchOpen(true)}
+              onOpenLiveVoice={handleOpenLiveVoice}
+              onAskAboutProject={(proj) => {
+                setQueuedChatPrompt({
+                  id: `proj-${proj.id}-${Date.now()}`,
+                  text: `Please explain the technical architecture, key features, and use cases of ${proj.title} (${proj.link || 'verified platform'}). Summary: ${proj.description}`,
+                });
+                setIsChatPanelOpen(true);
+              }}
+              renderBeforeFooter={
+                <div className="w-full">
+                  {/* Full 10-Partner Interactive Directory & Rotating Spotlight Banners */}
+                  <SectionErrorBoundary sectionName="Sponsored Partners Directory">
+                    <SponsorShowcase
+                      isHighlighted={activeExplainKey === 'sponsors'}
+                      onSectionClick={speakAbout}
+                    />
+                  </SectionErrorBoundary>
 
-                {/* Pre-Footer Dual High-CTR Graphic Sponsor Banner Deck */}
-                <div className="no-print w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-8 flex flex-col items-center space-y-5">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 w-full">
-                    <AdSlot
-                      format="300x250"
-                      contextZone="projects-media"
-                      initialIndex={0}
-                    />
-                    <AdSlot
-                      format="300x250"
-                      contextZone="hosting-community"
-                      initialIndex={1}
-                    />
+                  {/* Pre-Footer Dual High-CTR Graphic Sponsor Banner Deck */}
+                  <div className="no-print w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-8 flex flex-col items-center space-y-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 w-full">
+                      <AdSlot
+                        format="300x250"
+                        contextZone="projects-media"
+                        initialIndex={0}
+                      />
+                      <AdSlot
+                        format="300x250"
+                        contextZone="hosting-community"
+                        initialIndex={1}
+                      />
+                    </div>
+                    <SponsoredLink label="Explore Featured Cloud & Remote Ops Sponsor Offer" />
                   </div>
-                  <SponsoredLink label="Explore Featured Cloud & Remote Ops Sponsor Offer" />
                 </div>
-              </div>
-            }
-          />
-        </SectionErrorBoundary>
+              }
+            />
+          </SectionErrorBoundary>
+        ) : (
+          <SectionErrorBoundary sectionName="Subpage View">
+            <RouteContentView
+              routeMeta={activeRouteMeta}
+              profile={profile}
+              onSectionClick={speakAbout}
+              onOpenChat={handleOpenChat}
+              onSendInquiry={handleSendInquiry}
+            />
+          </SectionErrorBoundary>
+        )}
       </main>
 
       {/* Persistent Floating Character in Bottom-Left Corner in Front of Gravatar Portfolio */}

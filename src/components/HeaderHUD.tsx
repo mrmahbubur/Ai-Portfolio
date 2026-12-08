@@ -32,15 +32,16 @@ interface HeaderHUDProps {
   activeLanguage?: string;
   onSelectLanguage?: (langCode: string) => void;
   currentUser?: AuthSessionUser | null;
+  currentRoutePath?: string;
   onOpenAuthModal?: (tab?: 'signin' | 'signup') => void;
 }
 
-const NAV_SECTIONS = [
-  { id: 'bio', label: 'About & Services' },
-  { id: 'links', label: 'Platforms & Projects' },
-  { id: 'interests', label: 'Competencies' },
-  { id: 'verified', label: 'Verified Networks' },
-  { id: 'contact', label: 'Contact' },
+const NAV_ROUTES = [
+  { href: '/about', label: 'About' },
+  { href: '/services', label: 'Services' },
+  { href: '/platforms', label: 'Platforms' },
+  { href: '/guides', label: 'Guides' },
+  { href: '/contact', label: 'Contact' },
 ] as const;
 
 export const HeaderHUD: React.FC<HeaderHUDProps> = ({
@@ -55,11 +56,11 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
   activeLanguage = 'en-US',
   onSelectLanguage,
   currentUser,
+  currentRoutePath = '/',
   onOpenAuthModal,
 }) => {
   const isDark = theme === 'dark';
   const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const [activeNavId, setActiveNavId] = useState<string>('bio');
   const [scrollProgress, setScrollProgress] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const langMenuRef = useRef<HTMLDivElement>(null);
@@ -127,30 +128,6 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
     };
   }, []);
 
-  // Real IntersectionObserver Section ScrollSpy
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const sectionEls = NAV_SECTIONS.map((s) => document.getElementById(s.id)).filter(
-      (el): el is HTMLElement => Boolean(el)
-    );
-    if (sectionEls.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target?.id) {
-          setActiveNavId(visible[0].target.id);
-        }
-      },
-      { rootMargin: '-22% 0px -55% 0px', threshold: [0.1, 0.35, 0.65] }
-    );
-
-    sectionEls.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <header
       id="site-header"
@@ -159,7 +136,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
       <div className="w-full flex items-center justify-between gap-4 lg:gap-8">
         {/* Zone 1: Clean Wordmark Identity */}
         <a
-          href="#profile-header"
+          href="/"
           id="site-logo-link"
           className="flex items-center gap-2.5 text-[var(--text)] hover:text-[var(--gold)] transition-colors duration-150 group whitespace-nowrap shrink-0"
         >
@@ -168,6 +145,8 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
               src="/site.svg"
               alt="M R S"
               id="site-logo"
+              width={32}
+              height={32}
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
             />
@@ -177,25 +156,26 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
           </span>
         </a>
 
-        {/* Zone 2: Clean Typographic Navigation Links with Active ScrollSpy */}
+        {/* Zone 2: Clean Typographic Navigation Links with Real Crawlable Paths */}
         <nav
           aria-label="Primary Portfolio Navigation"
           className="hidden lg:flex items-center gap-6 text-[13px] font-medium text-[var(--text-secondary)]"
         >
-          {NAV_SECTIONS.map((sec) => {
-            const isActive = activeNavId === sec.id;
+          {NAV_ROUTES.map((item) => {
+            const isActive =
+              currentRoutePath === item.href ||
+              currentRoutePath.startsWith(`${item.href}/`);
             return (
               <a
-                key={sec.id}
-                href={`#${sec.id}`}
-                onClick={() => setActiveNavId(sec.id)}
+                key={item.href}
+                href={item.href}
                 className={`transition-colors duration-150 whitespace-nowrap shrink-0 underline-offset-6 ${
                   isActive
                     ? 'text-[var(--gold)] font-semibold underline decoration-[var(--gold)] decoration-2'
                     : 'hover:text-[var(--text)] hover:underline decoration-[var(--gold)]/60'
                 }`}
               >
-                {sec.label}
+                {item.label}
               </a>
             );
           })}

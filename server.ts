@@ -94,9 +94,12 @@ import {
 } from "./src/server/visitorHelpTracker.ts";
 import {
   getCurrentPolicies,
+  getAnnualUpdateHistory,
   checkAndApplyAnnualUpdate,
   startAnnualUpdateScheduler,
 } from "./src/server/annualUpdateEngine.ts";
+import { resolveSiteRoute } from "./src/seo/siteCatalog.ts";
+import { applyRouteSeoToHtml } from "./src/seo/staticRenderer.ts";
 import {
   storeAndEmailVerifiedPerson,
   getVerifiedFacesLog,
@@ -4613,11 +4616,32 @@ app.get(["/api/policies/current", "/api/site-policies"], (req, res) => {
   }
 });
 
+app.get("/api/policies/history", (req, res) => {
+  try {
+    const policies = getCurrentPolicies();
+    const history = getAnnualUpdateHistory();
+    res.json({
+      success: true,
+      lastMaintenanceRunAt: policies.lastMaintenanceRunAt || policies.lastRunTimestamp,
+      lastMaintenanceStatus: policies.lastMaintenanceStatus || "already_up_to_date",
+      history,
+    });
+  } catch (err: any) {
+    console.error("Load policies maintenance history error:", err);
+    res.status(500).json({ error: "Failed to load maintenance history" });
+  }
+});
+
 app.post(["/api/backend/run-annual-update", "/api/run-annual-update"], requireAdminAuthorization, async (req, res) => {
   try {
     const force = req.body?.force === true;
     const log = await checkAndApplyAnnualUpdate(force);
-    res.json({ success: true, log });
+    const policies = getCurrentPolicies();
+    res.json({
+      success: true,
+      log,
+      lastMaintenanceRunAt: policies.lastMaintenanceRunAt || log.maintenanceExecutedAt || log.timestamp,
+    });
   } catch (err: any) {
     console.error("Annual update error:", err);
     res.status(500).json({ error: "Failed to execute annual update" });
@@ -4834,6 +4858,8 @@ app.get("/api/sponsors", (req, res) => {
     success: true,
     mode: "run",
     count: sponsorsWithStats.length,
+    totalImpressions: sponsorsWithStats.reduce((sum, s) => sum + (s.impressions || 0), 0),
+    totalClicks: sponsorsWithStats.reduce((sum, s) => sum + (s.clicks || 0), 0),
     sponsors: sponsorsWithStats,
   });
 });
@@ -5319,70 +5345,14 @@ async function startServer() {
 
   const server = http.createServer(app);
 
-  const injectCanonicalSeoHtml = (rawHtml: string, req: express.Request): string => {
+  const renderRouteHtml = (rawHtml: string, req: express.Request): { html: string; status: number } => {
     const baseOrigin = resolveRequestOrigin(req);
-    const collapsedPath = (req.path || "/").replace(/\/{2,}/g, "/");
-    const reqPath = collapsedPath !== "/" ? collapsedPath.replace(/\/+$/, "") : "/";
-    const canonicalRaw = new URL(reqPath, baseOrigin).toString();
-    const websiteRootRaw = new URL("/", baseOrigin).toString();
-    const imageRaw = new URL("/mrs_profile_avatar.jpg", baseOrigin).toString();
-    const isHttpsOrigin = imageRaw.startsWith("https://");
-
-    const canonicalUrl = escapeHtml(canonicalRaw);
-    const imageAbsUrl = escapeHtml(imageRaw);
-    const websiteJsonUrl = escapeJsonLdString(websiteRootRaw);
-    const canonicalJsonUrl = escapeJsonLdString(canonicalRaw);
-    const jsonImageAbsUrl = escapeJsonLdString(imageRaw);
-
-    const updatedHtml = rawHtml
-      .replace(
-        /<link id="canonical-link" rel="canonical" href="[^"]*"\s*\/?>/i,
-        `<link id="canonical-link" rel="canonical" href="${canonicalUrl}" />`
-      )
-      .replace(
-        /<meta id="og-url-meta" property="og:url" content="[^"]*"\s*\/?>/i,
-        `<meta id="og-url-meta" property="og:url" content="${canonicalUrl}" />`
-      )
-      .replace(
-        /<meta id="og-image-meta" property="og:image" content="[^"]*"\s*\/?>/i,
-        `<meta id="og-image-meta" property="og:image" content="${imageAbsUrl}" />`
-      )
-      .replace(
-        /<meta id="og-image-secure-meta" property="og:image:secure_url" content="[^"]*"\s*\/?>/i,
-        isHttpsOrigin
-          ? `<meta id="og-image-secure-meta" property="og:image:secure_url" content="${imageAbsUrl}" />`
-          : ""
-      )
-      .replace(
-        /<meta id="twitter-url-meta" name="twitter:url" content="[^"]*"\s*\/?>/i,
-        `<meta id="twitter-url-meta" name="twitter:url" content="${canonicalUrl}" />`
-      )
-      .replace(
-        /<meta id="twitter-image-meta" name="twitter:image" content="[^"]*"\s*\/?>/i,
-        `<meta id="twitter-image-meta" name="twitter:image" content="${imageAbsUrl}" />`
-      )
-      .replace(
-        /("@id":\s*"#website"[\s\S]*?"url":\s*)"https:\/\/ais-pre-kvr65sziiqaqoqlwvajinm-369506879239\.asia-southeast1\.run\.app\/"/g,
-        `$1"${websiteJsonUrl}"`
-      )
-      .replace(
-        /("@id":\s*"#profilepage"[\s\S]*?"url":\s*)"https:\/\/ais-pre-kvr65sziiqaqoqlwvajinm-369506879239\.asia-southeast1\.run\.app\/"/g,
-        `$1"${canonicalJsonUrl}"`
-      )
-      .replace(
-        /"url":\s*"\/mrs_profile_avatar\.jpg"/g,
-        `"url": "${jsonImageAbsUrl}"`
-      )
-      .replace(
-        /"contentUrl":\s*"\/mrs_profile_avatar\.jpg"/g,
-        `"contentUrl": "${jsonImageAbsUrl}"`
-      )
-      .replace(
-        /"image":\s*"\/mrs_profile_avatar\.jpg"/g,
-        `"image": "${jsonImageAbsUrl}"`
-      );
-
-    return updatedHtml;
+    const currentPolicies = getCurrentPolicies();
+    const policyUpdatedIso = currentPolicies?.lastUpdatedIso;
+    const routeMeta = resolveSiteRoute(req.path, policyUpdatedIso);
+    const renderedHtml = applyRouteSeoToHtml(rawHtml, req.path, baseOrigin, policyUpdatedIso);
+    const status = routeMeta.pageType === "not-found" ? 404 : 200;
+    return { html: renderedHtml, status };
   };
 
   if (!serverConfig.isProduction) {
@@ -5398,14 +5368,17 @@ async function startServer() {
     });
     app.get("*", async (req, res, next) => {
       const accept = String(req.headers.accept || "");
+      const wantsHtml = accept === "" || accept.includes("*/*") || accept.includes("text/html");
       const isHtmlNav =
         req.path === "/" ||
         (!req.path.startsWith("/api") &&
+          !req.path.startsWith("/assets") &&
+          !req.path.startsWith("/__") &&
           !path.extname(req.path) &&
           !req.path.startsWith("/@") &&
           !req.path.startsWith("/src") &&
           !req.path.startsWith("/node_modules") &&
-          accept.includes("text/html"));
+          wantsHtml);
       if (!isHtmlNav) {
         return next();
       }
@@ -5413,8 +5386,8 @@ async function startServer() {
         const indexPath = path.resolve(process.cwd(), "index.html");
         const template = fs.readFileSync(indexPath, "utf-8");
         const transformed = await vite.transformIndexHtml(req.originalUrl, template);
-        const seoHtml = injectCanonicalSeoHtml(transformed, req);
-        res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(seoHtml);
+        const { html: seoHtml, status } = renderRouteHtml(transformed, req);
+        res.status(status).set({ "Content-Type": "text/html; charset=utf-8" }).send(seoHtml);
       } catch (e: any) {
         vite.ssrFixStacktrace(e);
         next(e);
@@ -5465,7 +5438,8 @@ async function startServer() {
       const distIndexPath = path.join(distPath, "index.html");
       try {
         const html = fs.readFileSync(distIndexPath, "utf-8");
-        return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(injectCanonicalSeoHtml(html, req));
+        const { html: seoHtml, status } = renderRouteHtml(html, req);
+        return res.status(status).set({ "Content-Type": "text/html; charset=utf-8" }).send(seoHtml);
       } catch {
         return res.sendFile(distIndexPath);
       }

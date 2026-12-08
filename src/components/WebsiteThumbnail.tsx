@@ -58,6 +58,8 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
       <img
         src={imageError ? fallbackScreenshotUrl : primaryScreenshotUrl}
         alt={`${title} website preview`}
+        width={800}
+        height={450}
         referrerPolicy="no-referrer"
         loading="lazy"
         onLoad={() => setImageLoaded(true)}
@@ -89,6 +91,9 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
             src={faviconUrl}
             alt=""
             aria-hidden="true"
+            width={14}
+            height={14}
+            loading="lazy"
             referrerPolicy="no-referrer"
             onError={(e) => {
               (e.target as HTMLElement).style.display = 'none';

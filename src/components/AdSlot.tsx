@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import {
   ExternalLink,
   Globe,
@@ -194,11 +194,29 @@ export const AdSlot = ({
   }, [isPaused, pool.length, autoRotateMs]);
 
   const sponsor = pool[activeIndex % Math.max(1, pool.length)] || SPONSOR_AD_LINKS[0];
+  const slotContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (sponsor?.id) {
+    const el = slotContainerRef.current;
+    if (!sponsor?.id) return;
+    if (!el || typeof IntersectionObserver === 'undefined') {
       recordSponsorImpression(sponsor.id, { format, zone: contextZone });
+      return;
     }
+
+    let triggered = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting) && !triggered) {
+          triggered = true;
+          recordSponsorImpression(sponsor.id, { format, zone: contextZone });
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [sponsor?.id, format, contextZone]);
 
   const stepBanner = useCallback(
@@ -220,6 +238,7 @@ export const AdSlot = ({
   if (format === '300x250') {
     return (
       <div
+        ref={slotContainerRef}
         className={`no-speak no-print w-full flex flex-col ${className}`}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
@@ -240,7 +259,10 @@ export const AdSlot = ({
                   {sponsor.indexLabel} · {sponsor.category}
                 </span>
                 <span className="text-[10.5px] font-mono text-[var(--text-muted)] block truncate">
-                  Sponsored Banner
+                  Sponsored Banner ·{' '}
+                  <a href="/disclosure" className="underline hover:text-[var(--gold)]">
+                    Disclosure
+                  </a>
                 </span>
               </div>
             </div>
@@ -306,6 +328,7 @@ export const AdSlot = ({
   if (format === '468x60') {
     return (
       <div
+        ref={slotContainerRef}
         className={`no-speak no-print w-full ${className}`}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
@@ -386,6 +409,7 @@ export const AdSlot = ({
   // '728x90' Full Leaderboard Interactive Banner
   return (
     <div
+      ref={slotContainerRef}
       className={`no-speak no-print w-full ${className}`}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
@@ -476,6 +500,16 @@ export const AdSlot = ({
               <ArrowUpRight className="w-4 h-4 shrink-0" />
             </a>
           </div>
+        </div>
+        <div className="px-5 pb-2.5 -mt-1 flex items-center justify-between text-[10.5px] font-mono text-[var(--text-muted)]">
+          <span>
+            {typeof sponsor.impressions === 'number' && sponsor.impressions > 0
+              ? `${sponsor.impressions} views`
+              : 'Sponsored Placement'}
+          </span>
+          <a href="/disclosure" className="hover:text-[var(--gold)] underline underline-offset-2">
+            Advertising Disclosure
+          </a>
         </div>
       </div>
     </div>
@@ -960,7 +994,11 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
           <div className="flex items-center gap-2 text-[var(--text-muted)] font-mono text-[11px]">
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
             <span>
-              Transparent Partner Disclosure · {sponsors.length} verified sponsor banner links open in a new tab (`rel=&quot;sponsored&quot;`).
+              Transparent Partner Disclosure · {sponsors.length} verified sponsor banner links open in a new tab (
+              <code>rel=&quot;sponsored noopener&quot;</code>) &bull;{' '}
+              <a href="/disclosure" className="text-[var(--gold)] underline hover:text-[var(--gold-hover)]">
+                Read full disclosure
+              </a>
             </span>
           </div>
 

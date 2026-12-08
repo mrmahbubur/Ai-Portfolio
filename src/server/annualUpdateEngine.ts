@@ -17,6 +17,9 @@ export interface SitePolicyItem {
 export interface SitePoliciesManifest {
   effectiveYear: number;
   lastRunTimestamp: string;
+  lastMaintenanceRunAt?: string;
+  lastMaintenanceStatus?: 'applied' | 'already_up_to_date';
+  lastUpdatedIso?: string;
   copyrightText: string;
   ownerEmail: string;
   policies: Record<string, SitePolicyItem>;
@@ -27,6 +30,7 @@ export interface AnnualUpdateLog {
   updateId: string;
   year: number;
   timestamp: string;
+  maintenanceExecutedAt?: string;
   status: 'applied' | 'already_up_to_date';
   summary: string;
   emailNotified: boolean;
@@ -126,9 +130,13 @@ export function generatePoliciesForYear(year: number): SitePoliciesManifest {
     ],
   };
 
+  const nowIso = new Date().toISOString();
   return {
     effectiveYear: year,
-    lastRunTimestamp: new Date().toISOString(),
+    lastRunTimestamp: nowIso,
+    lastMaintenanceRunAt: nowIso,
+    lastMaintenanceStatus: 'applied',
+    lastUpdatedIso: nowIso.slice(0, 10),
     copyrightText,
     ownerEmail: OWNER_EMAIL,
     policies: {
@@ -227,7 +235,13 @@ export function getCurrentPolicies(): SitePoliciesManifest {
       const raw = fs.readFileSync(POLICIES_FILE, 'utf-8');
       const parsed: unknown = JSON.parse(raw);
       if (isValidSitePoliciesManifest(parsed) && parsed.effectiveYear === currentYear) {
-        return parsed;
+        const lastRun = parsed.lastMaintenanceRunAt || parsed.lastRunTimestamp;
+        return {
+          ...parsed,
+          lastMaintenanceRunAt: lastRun,
+          lastMaintenanceStatus: parsed.lastMaintenanceStatus || 'already_up_to_date',
+          lastUpdatedIso: parsed.lastUpdatedIso || lastRun.slice(0, 10),
+        };
       }
       console.warn('[AnnualUpdate] Cached policies manifest invalid or outdated; regenerating fresh manifest.');
     } catch (e) {
@@ -239,6 +253,18 @@ export function getCurrentPolicies(): SitePoliciesManifest {
   const manifest = generatePoliciesForYear(currentYear);
   savePoliciesManifest(manifest);
   return manifest;
+}
+
+export function getAnnualUpdateHistory(): AnnualUpdateLog[] {
+  ensureDataDir();
+  if (!fs.existsSync(LOGS_FILE)) return [];
+  try {
+    const parsed: unknown = JSON.parse(fs.readFileSync(LOGS_FILE, 'utf-8'));
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isValidAnnualUpdateLog);
+  } catch {
+    return [];
+  }
 }
 
 function savePoliciesManifest(manifest: SitePoliciesManifest) {
@@ -370,6 +396,9 @@ export async function checkAndApplyAnnualUpdate(force = false): Promise<AnnualUp
   if (needsUpdate) {
     const newManifest = generatePoliciesForYear(currentYear);
     newManifest.lastRunTimestamp = nowIso;
+    newManifest.lastMaintenanceRunAt = nowIso;
+    newManifest.lastMaintenanceStatus = 'applied';
+    newManifest.lastUpdatedIso = nowIso.slice(0, 10);
     savePoliciesManifest(newManifest);
 
     // Policy updates apply automatically from backend without sending email
@@ -377,6 +406,7 @@ export async function checkAndApplyAnnualUpdate(force = false): Promise<AnnualUp
       updateId,
       year: currentYear,
       timestamp: nowIso,
+      maintenanceExecutedAt: nowIso,
       status: 'applied',
       summary: `Successfully applied automatic annual update for year ${currentYear}. Updated ${Object.keys(newManifest.policies).length} policies and copyright.`,
       emailNotified: false,
@@ -385,12 +415,16 @@ export async function checkAndApplyAnnualUpdate(force = false): Promise<AnnualUp
     console.info(`[AnnualUpdate] Automatic update applied silently from backend for year ${currentYear}: ${log.summary}`);
   } else {
     existingManifest.lastRunTimestamp = nowIso;
+    existingManifest.lastMaintenanceRunAt = nowIso;
+    existingManifest.lastMaintenanceStatus = 'already_up_to_date';
+    existingManifest.lastUpdatedIso = nowIso.slice(0, 10);
     savePoliciesManifest(existingManifest);
 
     log = {
       updateId,
       year: currentYear,
       timestamp: nowIso,
+      maintenanceExecutedAt: nowIso,
       status: 'already_up_to_date',
       summary: `Policies and copyright are already up to date for year ${currentYear}.`,
       emailNotified: false,

@@ -14,6 +14,9 @@ interface SitePolicyItem {
 interface SitePoliciesManifest {
   effectiveYear: number;
   lastRunTimestamp: string;
+  lastMaintenanceRunAt?: string;
+  lastMaintenanceStatus?: 'applied' | 'already_up_to_date';
+  lastUpdatedIso?: string;
   copyrightText: string;
   ownerEmail: string;
   policies: Record<string, SitePolicyItem>;
@@ -182,10 +185,14 @@ export const SitePoliciesModal: React.FC<SitePoliciesModalProps> = ({
           )}
         </div>
 
-        {/* Footer Bar with Backend Dynamic Copyright */}
+        {/* Footer Bar with Backend Dynamic Copyright & Maintenance Timestamp */}
         <div className="px-4 sm:px-6 py-3 bg-[var(--panel-raised)] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[var(--text-muted)] font-mono">
           <span>{manifest?.copyrightText || `© 2024–${new Date().getFullYear()} M R S. All Rights Reserved.`}</span>
-          <span className="text-[var(--success-text)]">Auto-updated via backend governance</span>
+          <span className="text-[var(--success-text)]">
+            {manifest?.lastMaintenanceRunAt || manifest?.lastRunTimestamp
+              ? `Verified ${new Date(manifest.lastMaintenanceRunAt || manifest.lastRunTimestamp).toISOString().slice(0, 10)}`
+              : 'Auto-updated via backend governance'}
+          </span>
         </div>
       </div>
     </div>

@@ -400,6 +400,9 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
             <img
               src={CAMELLIA_AVATAR_SRC}
               alt="Camellia — M R S Assistant"
+              width={144}
+              height={144}
+              loading="eager"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover object-top transition-all duration-150"
               style={{

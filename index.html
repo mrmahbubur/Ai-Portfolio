@@ -33,8 +33,8 @@
         } catch (e) {}
       })();
     </script>
-    <title>M R S Portfolio &ndash; IT Support &amp; Web Concierge</title>
-    <meta name="description" content="Explore M R S's remote IT support, web management projects, technical writing, and interactive voice concierge. Request support or download the CV." />
+    <title>M R S Portfolio &ndash; IT Support, Remote Admin &amp; Web Hubs</title>
+    <meta name="description" content="Explore M R S remote IT support, 8 specialized services, 9 live digital platforms, technical guides, and direct contact." />
     <meta name="keywords" content="M R S, IT Support Professional, Web Manager, Remote System Administration, Microsoft 365, Digital Concierge, Technical Writer, Portfolio" />
     <meta name="author" content="M R S" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
@@ -43,24 +43,24 @@
     <link rel="alternate icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="alternate" type="application/rss+xml" title="M R S Platform Updates" href="/rss.xml" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content="profile" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="M R S Portfolio &amp; Concierge" />
     <meta id="og-url-meta" property="og:url" content="https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/" />
-    <meta property="og:title" content="M R S Portfolio &ndash; IT Support &amp; Web Concierge" />
-    <meta property="og:description" content="Explore M R S's remote IT support, web management projects, technical writing, and interactive voice concierge. Request support or download the CV." />
-    <meta id="og-image-meta" property="og:image" content="/mrs_profile_avatar.jpg" />
-    <meta id="og-image-secure-meta" property="og:image:secure_url" content="/mrs_profile_avatar.jpg" />
-    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:title" content="M R S Portfolio &ndash; IT Support, Remote Admin &amp; Web Hubs" />
+    <meta property="og:description" content="Explore M R S remote IT support, 8 specialized services, 9 live digital platforms, technical guides, and direct contact." />
+    <meta id="og-image-meta" property="og:image" content="https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/og-social-card.png" />
+    <meta id="og-image-secure-meta" property="og:image:secure_url" content="https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/og-social-card.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="M R S Portfolio &amp; Concierge — IT Support Professional and Web Manager" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content="@Mrshahinx" />
     <meta id="twitter-url-meta" name="twitter:url" content="https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/" />
-    <meta name="twitter:title" content="M R S Portfolio &ndash; IT Support &amp; Web Concierge" />
-    <meta name="twitter:description" content="Explore M R S's remote IT support, web management projects, technical writing, and interactive voice concierge. Request support or download the CV." />
-    <meta id="twitter-image-meta" name="twitter:image" content="/mrs_profile_avatar.jpg" />
+    <meta name="twitter:title" content="M R S Portfolio &ndash; IT Support, Remote Admin &amp; Web Hubs" />
+    <meta name="twitter:description" content="Explore M R S remote IT support, 8 specialized services, 9 live digital platforms, technical guides, and direct contact." />
+    <meta id="twitter-image-meta" name="twitter:image" content="https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/og-social-card.png" />
     <meta name="twitter:image:alt" content="M R S Portfolio &amp; Concierge" />
     <script>
       (function () {
@@ -69,12 +69,7 @@
           var normalizedPath = (window.location.pathname || '/').replace(/\/{2,}/g, '/');
           var cleanPath = normalizedPath !== '/' ? normalizedPath.replace(/\/+$/, '') : '/';
           var currentUrl = new URL(cleanPath, origin).toString();
-          var resolveAssetUrl = function (rawValue) {
-            if (!rawValue) return null;
-            var resolved = new URL(rawValue, origin);
-            if (resolved.protocol !== 'https:' && resolved.protocol !== 'http:') return null;
-            return resolved.toString();
-          };
+          var socialCardUrl = new URL('/og-social-card.png', origin).toString();
 
           var canonical = document.getElementById('canonical-link');
           if (canonical) canonical.setAttribute('href', currentUrl);
@@ -84,26 +79,19 @@
           if (twitterUrl) twitterUrl.setAttribute('content', currentUrl);
 
           var ogImg = document.getElementById('og-image-meta');
-          if (ogImg) {
-            var ogImgUrl = resolveAssetUrl(ogImg.getAttribute('content'));
-            if (ogImgUrl) ogImg.setAttribute('content', ogImgUrl);
-          }
+          if (ogImg) ogImg.setAttribute('content', socialCardUrl);
 
           var ogSecureImg = document.getElementById('og-image-secure-meta');
           if (ogSecureImg) {
-            var ogSecureUrl = resolveAssetUrl(ogSecureImg.getAttribute('content'));
-            if (ogSecureUrl && ogSecureUrl.indexOf('https://') === 0) {
-              ogSecureImg.setAttribute('content', ogSecureUrl);
+            if (socialCardUrl.indexOf('https://') === 0) {
+              ogSecureImg.setAttribute('content', socialCardUrl);
             } else {
               ogSecureImg.remove();
             }
           }
 
           var twImg = document.getElementById('twitter-image-meta');
-          if (twImg) {
-            var twImgUrl = resolveAssetUrl(twImg.getAttribute('content'));
-            if (twImgUrl) twImg.setAttribute('content', twImgUrl);
-          }
+          if (twImg) twImg.setAttribute('content', socialCardUrl);
         } catch (e) {}
       })();
     </script>
@@ -112,63 +100,81 @@
       "@context": "https://schema.org",
       "@graph": [
         {
-          "@type": "WebSite",
-          "@id": "#website",
-          "name": "M R S Portfolio & Concierge",
-          "url": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/",
-          "description": "Explore M R S's remote IT support, web management projects, technical writing, and interactive voice concierge. Request support or download the CV.",
-          "inLanguage": "en-US",
-          "publisher": { "@id": "#person" }
-        },
-        {
-          "@type": "ImageObject",
-          "@id": "#avatar",
-          "url": "/mrs_profile_avatar.jpg",
-          "contentUrl": "/mrs_profile_avatar.jpg",
-          "width": 1200,
-          "height": 1200,
-          "encodingFormat": "image/jpeg",
-          "caption": "M R S — Certified IT Support Professional & Web Manager"
-        },
-        {
-          "@type": "ProfilePage",
-          "@id": "#profilepage",
-          "url": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/",
-          "name": "M R S Portfolio & Concierge",
-          "isPartOf": { "@id": "#website" },
-          "mainEntity": { "@id": "#person" },
-          "primaryImageOfPage": { "@id": "#avatar" }
-        },
-        {
-          "@type": "Person",
-          "@id": "#person",
+          "@type": "Organization",
+          "@id": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/#organization",
           "name": "M R S",
-          "alternateName": "Mrshahinx",
-          "jobTitle": "IT Support Professional & Web Manager",
-          "description": "Explore M R S's remote IT support, web management projects, technical writing, and interactive voice concierge. Request support or download the CV.",
+          "url": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/",
           "email": "mr216873@gmail.com",
           "telephone": "+8809611056361",
-          "url": "https://gravatar.com/mrxshahin",
-          "image": { "@id": "#avatar" },
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/og-social-card.png",
+            "width": 1200,
+            "height": 630
+          },
           "sameAs": [
             "https://gravatar.com/mrxshahin",
             "https://www.linkedin.com/in/mrmahbubur",
-            "https://x.com/Mrshahinx",
             "https://github.com/mrmahbubur",
+            "https://x.com/Mrshahinx",
+            "https://bsky.app/profile/mrxshahin.bsky.social",
             "https://mrxshahin.wordpress.com",
             "https://mrxshahin.blogspot.com/",
-            "https://mrmahbubur.github.io/Admin/",
-            "https://mrxshahin.ai.studio/",
-            "https://bsky.app/profile/mrxshahin.bsky.social"
+            "https://mrmahbubur.github.io/Admin/"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/#website",
+          "name": "M R S Portfolio & Concierge",
+          "url": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/",
+          "description": "Explore M R S remote IT support, 8 specialized services, 9 live digital platforms, technical guides, and direct contact.",
+          "inLanguage": "en-US",
+          "publisher": { "@id": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/#organization" }
+        },
+        {
+          "@type": "Person",
+          "@id": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/#person",
+          "name": "M R S",
+          "alternateName": "Mrshahinx",
+          "jobTitle": "IT Support Professional & Web Manager",
+          "email": "mr216873@gmail.com",
+          "telephone": "+8809611056361",
+          "url": "https://gravatar.com/mrxshahin",
+          "image": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/og-social-card.png",
+          "sameAs": [
+            "https://gravatar.com/mrxshahin",
+            "https://www.linkedin.com/in/mrmahbubur",
+            "https://github.com/mrmahbubur",
+            "https://x.com/Mrshahinx",
+            "https://bsky.app/profile/mrxshahin.bsky.social",
+            "https://mrxshahin.wordpress.com",
+            "https://mrxshahin.blogspot.com/",
+            "https://mrmahbubur.github.io/Admin/"
           ],
           "knowsAbout": [
             "Information Technology Support",
             "Remote System Administration",
             "Microsoft 365 & Office Workflows",
             "Document Management",
-            "Web Management & Full-Stack Systems",
-            "Troubleshooting"
+            "Web Management",
+            "Technical Writing"
           ]
+        },
+        {
+          "@type": "ProfilePage",
+          "@id": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/#profilepage",
+          "url": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/",
+          "name": "M R S Portfolio – IT Support, Remote Admin & Web Hubs",
+          "dateModified": "2026-12-06",
+          "isPartOf": { "@id": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/#website" },
+          "mainEntity": { "@id": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/#person" },
+          "primaryImageOfPage": {
+            "@type": "ImageObject",
+            "url": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/og-social-card.png",
+            "width": 1200,
+            "height": 630
+          }
         }
       ]
     }

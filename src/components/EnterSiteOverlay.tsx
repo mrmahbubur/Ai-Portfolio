@@ -35,6 +35,9 @@ export const EnterSiteOverlay: React.FC<EnterSiteOverlayProps> = ({
           <img
             src={CAMELLIA_AVATAR_SRC}
             alt={personaName}
+            width={96}
+            height={96}
+            loading="lazy"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover object-top rounded-full"
           />
