@@ -25,8 +25,8 @@ export default defineConfig(() => {
           short_name: 'M R S Hub',
           description:
             'Certified IT Support Professional, Remote Administrator & Web Manager Portfolio with Interactive AI Voice & Vision Concierge.',
-          theme_color: '#0B0F19',
-          background_color: '#0B0F19',
+          theme_color: '#09090B',
+          background_color: '#09090B',
           display: 'standalone',
           start_url: '/',
           scope: '/',

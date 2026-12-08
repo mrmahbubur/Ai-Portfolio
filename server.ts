@@ -43,6 +43,7 @@ import {
   generateRssFeed,
   generateSitemapXml,
   generateRobotsTxt,
+  generateLlmsTxt,
   generatePromotionalDigestEmail,
   trackReferral,
   getReferralStats,
@@ -4462,6 +4463,14 @@ app.get("/robots.txt", (req, res) => {
   res.setHeader("Content-Type", "text/plain; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
   res.send(generateRobotsTxt(siteUrl));
+});
+
+// 4b. AI Search & LLM Context Directory (/llms.txt & /.well-known/llms.txt)
+app.get(["/llms.txt", "/.well-known/llms.txt"], (req, res) => {
+  const siteUrl = resolveSiteUrl(req);
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+  res.send(generateLlmsTxt(siteUrl));
 });
 
 // 5. Promotional Traffic & Referral Tracker (No cookies, privacy-preserving)

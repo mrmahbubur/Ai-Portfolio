@@ -12,7 +12,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#0B0F19" />
+    <meta id="theme-color-meta" name="theme-color" content="#09090B" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -28,8 +28,8 @@
           root.dataset.theme = active;
           root.classList.toggle('dark', active === 'dark');
           root.style.colorScheme = active;
-          var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', active === 'dark' ? '#0B0F19' : '#F8FAFC');
+          var meta = document.getElementById('theme-color-meta') || document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', active === 'dark' ? '#09090B' : '#F6F8FC');
         } catch (e) {}
       })();
     </script>
@@ -42,7 +42,9 @@
     <link rel="icon" type="image/svg+xml" href="/site.svg" />
     <link rel="alternate icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
     <link rel="alternate" type="application/rss+xml" title="M R S Platform Updates" href="/rss.xml" />
+    <link rel="alternate" type="text/plain" title="LLMs Context" href="/llms.txt" />
     <meta property="og:type" content="profile" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="M R S Portfolio &amp; Concierge" />
@@ -130,7 +132,15 @@
           "url": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/",
           "description": "Explore M R S remote IT support, 7 specialized services, 9 live digital platforms, technical guides, and direct contact.",
           "inLanguage": "en-US",
-          "publisher": { "@id": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/#organization" }
+          "publisher": { "@id": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/#organization" },
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": {
+              "@type": "EntryPoint",
+              "urlTemplate": "https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app/?q={search_term_string}"
+            },
+            "query-input": "required name=search_term_string"
+          }
         },
         {
           "@type": "Person",

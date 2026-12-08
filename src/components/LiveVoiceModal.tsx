@@ -245,7 +245,7 @@ export const LiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
       }
 
       const barWidth = Math.max(3, Math.floor((w - (bars - 1) * 4) / bars));
-      const goldColor = getComputedStyle(document.documentElement).getPropertyValue('--gold').trim() || '#E2B867';
+      const goldColor = getComputedStyle(document.documentElement).getPropertyValue('--gold').trim() || '#60A5FA';
       ctx.fillStyle = goldColor;
 
       for (let i = 0; i < bars; i++) {

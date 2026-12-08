@@ -5,34 +5,40 @@
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0B0F19;
-  --bg-elevated: #0E1525;
-  --panel: #131B2E;
-  --panel-raised: #19233C;
-  --panel-hover: #212E4F;
-  --gold: #E2B867;
-  --gold-hover: #F2D08A;
-  --gold-dim: #C5A059;
-  --gold-ink: #0B0F19;
-  --gold-tint: rgba(226, 184, 103, 0.14);
-  --emerald: rgba(226, 184, 103, 0.12);
-  --emerald-text: #E2B867;
+  --bg: #09090B;
+  --bg-elevated: #111216;
+  --panel: #16181E;
+  --panel-raised: #1F222C;
+  --panel-hover: #272B38;
+  --accent: #60A5FA;
+  --accent-hover: #93C5FD;
+  --accent-strong: #3B82F6;
+  --accent-ink: #060912;
+  --accent-tint: rgba(96, 165, 250, 0.14);
+  --accent-glow: rgba(96, 165, 250, 0.45);
+  --gold: var(--accent);
+  --gold-hover: var(--accent-hover);
+  --gold-dim: var(--accent-strong);
+  --gold-ink: var(--accent-ink);
+  --gold-tint: var(--accent-tint);
+  --emerald: var(--accent-tint);
+  --emerald-text: var(--accent);
   --success-text: #34D399;
   --warning-text: #FBBF24;
   --danger-text: #FB7185;
-  --code-bg: #070A11;
-  --code-header-bg: #0D1322;
+  --code-bg: #050507;
+  --code-header-bg: #111216;
   --code-text: #A7F3D0;
-  --text: #F8FAFC;
-  --text-secondary: #D4DFEC;
-  --text-muted: #9AA9BE;
-  --border: rgba(148, 163, 184, 0.19);
-  --border-subtle: rgba(148, 163, 184, 0.10);
-  --border-strong: rgba(226, 184, 103, 0.50);
-  --grid-line: rgba(226, 184, 103, 0.045);
-  --hud-bg: rgba(11, 15, 25, 0.90);
-  --shadow-card: 0 2px 14px -4px rgba(0, 0, 0, 0.45);
-  --shadow-panel: 0 18px 42px -12px rgba(0, 0, 0, 0.62);
+  --text: #FAFAFA;
+  --text-secondary: #D4D4D8;
+  --text-muted: #A1A1AA;
+  --border: rgba(255, 255, 255, 0.13);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(96, 165, 250, 0.55);
+  --grid-line: rgba(96, 165, 250, 0.055);
+  --hud-bg: rgba(9, 9, 11, 0.90);
+  --shadow-card: 0 2px 14px -4px rgba(0, 0, 0, 0.50);
+  --shadow-panel: 0 18px 42px -12px rgba(0, 0, 0, 0.68);
   --avatar-filter: contrast(1.02) brightness(1.0);
 
   /* Mathematical Responsive Spacing System */
@@ -65,18 +71,24 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #F8FAFC;
-  --bg-elevated: #EFF3F8;
+  --bg: #F6F8FC;
+  --bg-elevated: #EBF0F7;
   --panel: #FFFFFF;
-  --panel-raised: #E7EEF6;
-  --panel-hover: #DCE5F0;
-  --gold: #9A6A1E;
-  --gold-hover: #7B5212;
-  --gold-dim: #9A6A1E;
-  --gold-ink: #FFFFFF;
-  --gold-tint: rgba(154, 106, 30, 0.12);
-  --emerald: rgba(154, 106, 30, 0.10);
-  --emerald-text: #7D5515;
+  --panel-raised: #E2E8F2;
+  --panel-hover: #D5DFEE;
+  --accent: #1D4ED8;
+  --accent-hover: #1E40AF;
+  --accent-strong: #2563EB;
+  --accent-ink: #FFFFFF;
+  --accent-tint: rgba(29, 78, 216, 0.11);
+  --accent-glow: rgba(29, 78, 216, 0.38);
+  --gold: var(--accent);
+  --gold-hover: var(--accent-hover);
+  --gold-dim: var(--accent-strong);
+  --gold-ink: var(--accent-ink);
+  --gold-tint: var(--accent-tint);
+  --emerald: var(--accent-tint);
+  --emerald-text: #1E40AF;
   --success-text: #047857;
   --warning-text: #B45309;
   --danger-text: #BE123C;
@@ -85,12 +97,12 @@
   --code-text: #6EE7B7;
   --text: #0F172A;
   --text-secondary: #334155;
-  --text-muted: #4E5D73;
-  --border: rgba(15, 23, 42, 0.13);
+  --text-muted: #475569;
+  --border: rgba(15, 23, 42, 0.14);
   --border-subtle: rgba(15, 23, 42, 0.07);
-  --border-strong: rgba(154, 106, 30, 0.48);
-  --grid-line: rgba(15, 23, 42, 0.04);
-  --hud-bg: rgba(248, 250, 252, 0.92);
+  --border-strong: rgba(29, 78, 216, 0.48);
+  --grid-line: rgba(29, 78, 216, 0.05);
+  --hud-bg: rgba(246, 248, 252, 0.92);
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -10px rgba(15, 23, 42, 0.09);
   --shadow-panel: 0 14px 34px -12px rgba(15, 23, 42, 0.14);
   --avatar-filter: contrast(1.01) brightness(1.01);
@@ -640,7 +652,7 @@ button:active:not(:disabled),
   transition: opacity 200ms var(--ease-smooth);
   background: radial-gradient(
     420px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(226, 184, 103, 0.085),
+    rgba(96, 165, 250, 0.09),
     transparent 65%
   );
   z-index: 0;
@@ -649,7 +661,7 @@ button:active:not(:disabled),
 :root[data-theme="light"] .futuristic-card-glow::before {
   background: radial-gradient(
     420px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(154, 106, 30, 0.045),
+    rgba(29, 78, 216, 0.055),
     transparent 65%
   );
 }

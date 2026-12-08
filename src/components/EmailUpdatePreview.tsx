@@ -284,27 +284,27 @@ export const EmailUpdatePreview: React.FC<EmailUpdatePreviewProps> = ({
           {/* VIEW 2: Visual Email Preview (Rendered as in an Email Client) */}
           {viewMode === 'visual' && (
             <div className="space-y-3">
-              <div className="rounded-xl overflow-hidden border border-[var(--border)] bg-[#0B0F19] text-[#F8FAFC]">
+              <div className="rounded-xl overflow-hidden border border-[var(--border)] bg-[#09090B] text-[#FAFAFA]">
                 {/* Email Client Window Header */}
-                <div className="px-4 py-2.5 bg-[#131B2E] border-b border-[#1E293B] text-[11px] font-mono flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-[#94A3B8]">
+                <div className="px-4 py-2.5 bg-[#16181E] border-b border-[#272B38] text-[11px] font-mono flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-[#A1A1AA]">
                     <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80 inline-block" />
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80 inline-block" />
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block" />
-                    <span className="ml-2 text-[#E2B867]">M R S Updates • Inbox Preview</span>
+                    <span className="ml-2 text-[#60A5FA]">M R S Updates • Inbox Preview</span>
                   </div>
-                  <span className="text-[#64748B]">HTML 5 Email</span>
+                  <span className="text-[#71717A]">HTML 5 Email</span>
                 </div>
 
                 {/* Email Header Bar */}
-                <div className="p-5 border-b border-[#1E293B] space-y-1">
-                  <div className="text-[10px] font-mono tracking-widest text-[#E2B867] font-bold uppercase">
+                <div className="p-5 border-b border-[#272B38] space-y-1">
+                  <div className="text-[10px] font-mono tracking-widest text-[#60A5FA] font-bold uppercase">
                     M R S • IT Support Professional & Web Manager
                   </div>
-                  <h3 className="text-base font-heading font-bold text-[#F8FAFC]">
+                  <h3 className="text-base font-heading font-bold text-[#FAFAFA]">
                     New Project Announcement: {data.project?.title}
                   </h3>
-                  <p className="text-[11px] text-[#94A3B8] font-mono">
+                  <p className="text-[11px] text-[#A1A1AA] font-mono">
                     From: Camellia (M R S Assistant) &lt;mr216873@gmail.com&gt;
                   </p>
                 </div>
@@ -312,41 +312,41 @@ export const EmailUpdatePreview: React.FC<EmailUpdatePreviewProps> = ({
                 {/* Email Body Contents */}
                 <div className="p-5 space-y-4 text-xs font-mono">
                   {/* Persona Greeting */}
-                  <div className="p-3 rounded-lg bg-[#131B2E] border border-[#1E293B] flex items-start gap-3">
-                    <Sparkles className="w-4 h-4 text-[#E2B867] shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-lg bg-[#16181E] border border-[#272B38] flex items-start gap-3">
+                    <Sparkles className="w-4 h-4 text-[#60A5FA] shrink-0 mt-0.5" />
                     <div className="space-y-1">
-                      <div className="font-bold text-[#F8FAFC]">Hello Subscriber,</div>
-                      <p className="text-[11px] text-[#94A3B8] leading-relaxed">
+                      <div className="font-bold text-[#FAFAFA]">Hello Subscriber,</div>
+                      <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
                         I am pleased to share that M R S has just deployed a new featured project to the digital portfolio. Here are the core specifications and architecture details.
                       </p>
                     </div>
                   </div>
 
                   {/* Featured Project Showcase Card */}
-                  <div className="p-4 rounded-xl bg-[#131B2E] border border-[#E2B867]/40 space-y-3">
+                  <div className="p-4 rounded-xl bg-[#16181E] border border-[#60A5FA]/40 space-y-3">
                     <div className="flex items-center justify-between text-[10px]">
-                      <span className="px-2 py-0.5 rounded bg-[#E2B867]/20 text-[#E2B867] font-bold uppercase tracking-wider">
+                      <span className="px-2 py-0.5 rounded bg-[#60A5FA]/20 text-[#60A5FA] font-bold uppercase tracking-wider">
                         {data.project?.launchStatus || 'FEATURED LAUNCH'}
                       </span>
-                      <span className="text-[#94A3B8] uppercase">
+                      <span className="text-[#A1A1AA] uppercase">
                         {data.project?.category}
                       </span>
                     </div>
 
-                    <h4 className="text-base font-bold font-heading text-[#F8FAFC]">
+                    <h4 className="text-base font-bold font-heading text-[#FAFAFA]">
                       {data.project?.title}
                     </h4>
 
-                    <p className="text-[11px] text-[#94A3B8] leading-relaxed">
+                    <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
                       {data.project?.description}
                     </p>
 
-                    {/* Claude AI Audio/Narrative Note */}
-                    <div className="p-3 rounded-lg bg-[#0B0F19] border border-[#1E293B] space-y-1">
-                      <div className="text-[10px] text-[#E2B867] font-bold uppercase tracking-wider">
+                    {/* Assistant Technical Note */}
+                    <div className="p-3 rounded-lg bg-[#09090B] border border-[#272B38] space-y-1">
+                      <div className="text-[10px] text-[#60A5FA] font-bold uppercase tracking-wider">
                         Assistant Technical Briefing:
                       </div>
-                      <p className="text-[11px] text-[#CBD5E1] italic leading-relaxed">
+                      <p className="text-[11px] text-[#D4D4D8] italic leading-relaxed">
                         "{data.project?.assistantNote}"
                       </p>
                     </div>
@@ -356,7 +356,7 @@ export const EmailUpdatePreview: React.FC<EmailUpdatePreviewProps> = ({
                       {data.project?.tags?.map((tag, idx) => (
                         <span
                           key={idx}
-                          className="px-2 py-0.5 rounded bg-[#0B0F19] text-[#E2B867] border border-[#1E293B] text-[10px]"
+                          className="px-2 py-0.5 rounded bg-[#09090B] text-[#60A5FA] border border-[#272B38] text-[10px]"
                         >
                           {tag}
                         </span>
@@ -365,30 +365,30 @@ export const EmailUpdatePreview: React.FC<EmailUpdatePreviewProps> = ({
 
                     {/* CTA Button */}
                     <div className="pt-2">
-                      <div className="inline-block py-2.5 px-4 rounded-lg bg-[#E2B867] text-[#0B0F19] font-bold text-xs uppercase tracking-wider shadow-sm">
+                      <div className="inline-block py-2.5 px-4 rounded-lg bg-[#60A5FA] text-[#060912] font-bold text-xs uppercase tracking-wider shadow-sm">
                         Explore Platform & Architecture &rarr;
                       </div>
                     </div>
                   </div>
 
                   {/* Featured Platform & Projects Link Card */}
-                  <div className="p-3.5 rounded-lg bg-[#131B2E] border border-[#2A3859] space-y-2">
+                  <div className="p-3.5 rounded-lg bg-[#16181E] border border-[#272B38] space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-[#E2B867] font-bold font-mono uppercase tracking-wider">
+                      <span className="text-[10px] text-[#60A5FA] font-bold font-mono uppercase tracking-wider">
                         ★ Featured Platform &amp; Projects Link
                       </span>
-                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#E2B867]/15 text-[#E2B867] border border-[#E2B867]/30 font-mono">
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#60A5FA]/15 text-[#60A5FA] border border-[#60A5FA]/30 font-mono">
                         FEATURED HUB
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
+                    <p className="text-[11px] text-[#D4D4D8] leading-relaxed">
                       Explore M R S’s interactive AI concierge platform, full portfolio directory, remote IT services, and live web management showcase:
                     </p>
                     <a
                       href={sanitizeSafeHref('https://mrxshahin.ai.studio/') || 'https://mrxshahin.ai.studio/'}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#0B0F19] border border-[#E2B867]/60 text-[#E2B867] text-[11px] font-mono font-bold hover:underline"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#09090B] border border-[#60A5FA]/60 text-[#60A5FA] text-[11px] font-mono font-bold hover:underline"
                     >
                       <span>https://mrxshahin.ai.studio/</span>
                       <span>↗</span>
@@ -396,15 +396,15 @@ export const EmailUpdatePreview: React.FC<EmailUpdatePreviewProps> = ({
                   </div>
 
                   {/* Open Access Note */}
-                  <div className="p-3 rounded-lg bg-[#131B2E] border border-[#1E293B] text-[11px] text-[#94A3B8] leading-relaxed">
-                    <strong className="text-[#F8FAFC]">Open Access Guarantee:</strong> M R S’s portfolio is always completely free and openly accessible. You can view all live demos, documentation, and source materials anytime without requiring an account.
+                  <div className="p-3 rounded-lg bg-[#16181E] border border-[#272B38] text-[11px] text-[#A1A1AA] leading-relaxed">
+                    <strong className="text-[#FAFAFA]">Open Access Guarantee:</strong> M R S’s portfolio is always completely free and openly accessible. You can view all live demos, documentation, and source materials anytime without requiring an account.
                   </div>
 
                   {/* Email Footer */}
-                  <div className="pt-3 border-t border-[#1E293B] text-[10px] text-[#64748B] space-y-1">
+                  <div className="pt-3 border-t border-[#272B38] text-[10px] text-[#71717A] space-y-1">
                     <div>Sent with care by <strong>Camellia (M R S Assistant)</strong> • IT Support &amp; Remote Ops Guide</div>
-                    <div>Direct Contact: <a href={sanitizeMailtoHref('mr216873@gmail.com')} className="text-[#E2B867] underline">mr216873@gmail.com</a></div>
-                    <div>You are receiving this because you subscribed on M R S Portfolio. <span className="underline text-[#94A3B8] cursor-pointer">Unsubscribe</span></div>
+                    <div>Direct Contact: <a href={sanitizeMailtoHref('mr216873@gmail.com')} className="text-[#60A5FA] underline">mr216873@gmail.com</a></div>
+                    <div>You are receiving this because you subscribed on M R S Portfolio. <span className="underline text-[#A1A1AA] cursor-pointer">Unsubscribe</span></div>
                   </div>
                 </div>
               </div>

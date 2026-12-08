@@ -120,7 +120,7 @@ export const NeuralAmbientCanvas: React.FC<NeuralAmbientCanvasProps> = ({
       const isActiveSpeech = avatarStateRef.current === 'speaking' || avatarStateRef.current === 'listening';
       const energyBoost = isActiveSpeech ? 1 + liveAudio * 1.45 : 1;
 
-      const nodeBaseColor = isDark ? '226, 184, 103' : '154, 106, 30';
+      const nodeBaseColor = isDark ? '96, 165, 250' : '29, 78, 216';
       const nodeOpacity = isDark ? 0.24 + liveAudio * 0.20 : 0.16 + liveAudio * 0.14;
       const lineBaseOpacity = isDark ? 0.055 + liveAudio * 0.06 : 0.04 + liveAudio * 0.05;
 

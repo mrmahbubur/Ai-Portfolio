@@ -16,6 +16,7 @@ export interface SemanticSearchResult {
 
 interface SemanticCommandPaletteProps {
   isOpen: boolean;
+  initialQuery?: string;
   onClose: () => void;
   onJumpToSection: (targetSelector?: string, explainKey?: string, routePath?: string) => void;
   onOpenLiveVoice: () => void;
@@ -32,12 +33,13 @@ const SUGGESTED_INTENTS = [
 
 export const SemanticCommandPalette: React.FC<SemanticCommandPaletteProps> = ({
   isOpen,
+  initialQuery = '',
   onClose,
   onJumpToSection,
   onOpenLiveVoice,
   onAskCamellia,
 }) => {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<SemanticSearchResult[]>([]);
   const [engineUsed, setEngineUsed] = useState<string>('default');
   const [isSearching, setIsSearching] = useState(false);
@@ -45,11 +47,14 @@ export const SemanticCommandPalette: React.FC<SemanticCommandPaletteProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      if (initialQuery.trim()) {
+        setQuery(initialQuery);
+      }
       setTimeout(() => inputRef.current?.focus(), 60);
     } else {
       setQuery('');
     }
-  }, [isOpen]);
+  }, [isOpen, initialQuery]);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {

@@ -1064,7 +1064,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           {/* Dedicated Firebase Email Verification Notice */}
           {signupVerificationNotice && (
-            <div className="p-4 rounded-xl bg-amber-500/10 text-xs font-mono space-y-2.5">
+            <div className="p-4 rounded-xl bg-[var(--gold-tint)] border border-[var(--border-strong)]/40 text-xs font-mono space-y-2.5">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2 font-bold text-[var(--gold)] text-sm">
                   <Mail className="w-4 h-4 text-[var(--gold)] shrink-0" />

@@ -15,7 +15,8 @@ import {
 import { AdSlot, SponsoredLink, SponsorShowcase, InlineSponsorStrip } from './components/AdSlot';
 import { RouteContentView } from './components/RouteContentView';
 import { SectionErrorBoundary } from './components/SectionErrorBoundary';
-import { normalizePathname, resolveSiteRoute } from './seo/siteCatalog';
+import { OG_IMAGE_PATH, normalizePathname, resolveSiteRoute } from './seo/siteCatalog';
+import { buildStructuredDataGraph } from './seo/structuredData';
 import { Message, BioProfile, VoiceSettings, AvatarState, TourStage, Project } from './types';
 import { INITIAL_BIO_PROFILE, buildSystemInstructionFromProfile } from './data/defaultProfile';
 import { getExplanationForSection } from './data/explanations';
@@ -75,6 +76,7 @@ export default function App() {
   const [isChatPanelOpen, setIsChatPanelOpen] = useState<boolean>(false);
   const [queuedChatPrompt, setQueuedChatPrompt] = useState<{ id: string; text: string } | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
+  const [initialSearchQuery, setInitialSearchQuery] = useState<string>('');
   const [isLiveVoiceOpen, setIsLiveVoiceOpen] = useState<boolean>(false);
   const [isPersonaVerifyOpen, setIsPersonaVerifyOpen] = useState<boolean>(false);
   const [verifiedPersonaPass, setVerifiedPersonaPass] = useState<FaceVerificationAudit | null>(null);
@@ -109,7 +111,7 @@ export default function App() {
 
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', theme === 'dark' ? '#0B0F19' : '#F8FAFC');
+      themeColorMeta.setAttribute('content', theme === 'dark' ? '#09090B' : '#F6F8FC');
     }
 
     if (hasManualThemeOverride) {
@@ -152,6 +154,13 @@ export default function App() {
       setCurrentRoutePath(targetRoute);
     }
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const searchQ = (urlParams.get('q') || '').trim();
+    if (searchQ) {
+      setInitialSearchQuery(searchQ);
+      setIsSearchOpen(true);
+    }
+
     const handlePopState = () => {
       setCurrentRoutePath(normalizePathname(window.location.pathname));
     };
@@ -176,12 +185,51 @@ export default function App() {
 
   useEffect(() => {
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const origin = window.location.origin;
+    const canonicalUrl = new URL(activeRouteMeta.path, origin).toString();
+    const socialCardUrl = new URL(OG_IMAGE_PATH, origin).toString();
+    const isHttps = socialCardUrl.startsWith('https://');
+    const robotsValue =
+      activeRouteMeta.pageType === 'not-found'
+        ? 'noindex, follow'
+        : 'index, follow, max-image-preview:large, max-snippet:-1';
+    const ogType =
+      activeRouteMeta.pageType === 'guide-detail'
+        ? 'article'
+        : activeRouteMeta.pageType === 'home'
+        ? 'profile'
+        : 'website';
+
     document.title = activeRouteMeta.title;
-    const descEl = document.querySelector('meta[name="description"]');
-    if (descEl) descEl.setAttribute('content', activeRouteMeta.description);
+
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute('content', content);
+    };
+
+    setMeta('meta[name="description"]', activeRouteMeta.description);
+    setMeta('meta[name="robots"]', robotsValue);
+    setMeta('meta[property="og:type"]', ogType);
+    setMeta('meta[property="og:url"]', canonicalUrl);
+    setMeta('meta[property="og:title"]', activeRouteMeta.title);
+    setMeta('meta[property="og:description"]', activeRouteMeta.description);
+    setMeta('meta[property="og:image"]', socialCardUrl);
+    if (isHttps) {
+      setMeta('meta[property="og:image:secure_url"]', socialCardUrl);
+    }
+    setMeta('meta[name="twitter:url"]', canonicalUrl);
+    setMeta('meta[name="twitter:title"]', activeRouteMeta.title);
+    setMeta('meta[name="twitter:description"]', activeRouteMeta.description);
+    setMeta('meta[name="twitter:image"]', socialCardUrl);
+
     const canonicalEl = document.getElementById('canonical-link');
     if (canonicalEl) {
-      canonicalEl.setAttribute('href', new URL(activeRouteMeta.path, window.location.origin).toString());
+      canonicalEl.setAttribute('href', canonicalUrl);
+    }
+
+    const ldJsonEl = document.querySelector('script[type="application/ld+json"]');
+    if (ldJsonEl) {
+      ldJsonEl.textContent = JSON.stringify(buildStructuredDataGraph(activeRouteMeta, origin), null, 2);
     }
   }, [activeRouteMeta]);
 
@@ -1264,7 +1312,7 @@ export default function App() {
       {authListenerError && !isAuthModalOpen && (
         <div
           role="alert"
-          className="w-full bg-amber-500/15 text-[var(--text)] px-4 py-2 text-center text-xs font-mono z-50 flex flex-wrap items-center justify-center gap-3"
+          className="w-full bg-[var(--gold-tint)] text-[var(--text)] px-4 py-2 text-center text-xs font-mono z-50 flex flex-wrap items-center justify-center gap-3"
         >
           <span>{authListenerError}</span>
           <button
@@ -1494,7 +1542,11 @@ export default function App() {
           {isSearchOpen && (
             <SemanticCommandPalette
               isOpen={isSearchOpen}
-              onClose={() => setIsSearchOpen(false)}
+              initialQuery={initialSearchQuery}
+              onClose={() => {
+                setIsSearchOpen(false);
+                setInitialSearchQuery('');
+              }}
               onJumpToSection={handleJumpToSearchMatch}
               onOpenLiveVoice={handleOpenLiveVoice}
               onAskCamellia={(q) => {

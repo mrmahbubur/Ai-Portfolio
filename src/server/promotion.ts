@@ -1,6 +1,17 @@
 import { getAllSubscribers, cleanSiteUrl, FEATURED_PLATFORM_URL } from './subscribers';
 import { escapeCdata, escapeHtml, safeEmailHref, safeMailtoHref } from './emailSanitizer.ts';
-import { SITE_LAST_UPDATED_ISO, STATIC_SITE_ROUTES } from '../seo/siteCatalog.ts';
+import {
+  GUIDES_CATALOG,
+  OG_IMAGE_PATH,
+  SITE_CONTACT_EMAIL,
+  SITE_CONTACT_PHONE,
+  SITE_COUNTS,
+  SITE_LAST_UPDATED_ISO,
+  STATIC_SITE_ROUTES,
+  VERIFIED_SAME_AS_URLS,
+  getPlatformSlug,
+} from '../seo/siteCatalog.ts';
+import { INITIAL_BIO_PROFILE } from '../data/defaultProfile.ts';
 
 export interface SocialSharePack {
   platform: 'linkedin' | 'x' | 'whatsapp' | 'telegram' | 'facebook' | 'reddit' | 'email';
@@ -118,54 +129,37 @@ export function generateRssFeed(siteUrl?: string): string {
   const pubDate = new Date().toUTCString();
 
   const cleanBase = targetUrl.replace(/\/+$/, '');
+  const guideItems = GUIDES_CATALOG.map((guide) => ({
+    title: guide.title,
+    link: `${cleanBase}/guides/${guide.slug}`,
+    guid: `${cleanBase}/guides/${guide.slug}`,
+    description: guide.directAnswer,
+    category: guide.isTemplate ? 'Guide Template' : 'Technical Guides',
+    pubDate: new Date(`${guide.publishedDate}T08:00:00Z`).toUTCString(),
+  }));
+
+  const platformItems = INITIAL_BIO_PROFILE.projects.map((proj) => {
+    const slug = getPlatformSlug(proj);
+    return {
+      title: `${proj.title} — ${proj.category}`,
+      link: `${cleanBase}/platforms/${slug}`,
+      guid: `${cleanBase}/platforms/${slug}`,
+      description: proj.description,
+      category: proj.category,
+      pubDate: new Date(`${SITE_LAST_UPDATED_ISO}T08:00:00Z`).toUTCString(),
+    };
+  });
+
   const items = [
-    {
-      title: 'Cloud — Remote Systems Administration & Verified Web Hub',
-      link: `${cleanBase}/platforms/cloud`,
-      guid: `${cleanBase}/platforms/cloud`,
-      description: 'Central Portfolio and Web Hub for M R S’s work, IT administration, and digital projects.',
-      category: 'Portfolio & Web Hub',
-      pubDate: 'Fri, 01 Sep 2023 12:00:00 GMT',
-    },
-    {
-      title: 'Blogger Tech Blog — Practical Guides & IT Fixes',
-      link: `${cleanBase}/platforms/blogger`,
-      guid: `${cleanBase}/platforms/blogger`,
-      description: 'Practical fixes and step-by-step guides for everyday tech problems — Windows, Android, WiFi, browsers, and more since 2018.',
-      category: 'Tech Blog',
-      pubDate: 'Mon, 15 Jan 2024 10:00:00 GMT',
-    },
-    {
-      title: 'IPTV WEB — 10,000+ Live Channels Media Platform',
-      link: `${cleanBase}/platforms/iptv-web`,
-      guid: `${cleanBase}/platforms/iptv-web`,
-      description: 'Your World, One Screen. Stream 10,000+ live channels of Sports, Movies, Dramas, and News with high-definition playback.',
-      category: 'Media Streaming',
-      pubDate: 'Wed, 20 Mar 2024 14:30:00 GMT',
-    },
-    {
-      title: 'Remote Windows & Wi-Fi Troubleshooting Checklist',
-      link: `${cleanBase}/guides/windows-wifi-troubleshooting-checklist`,
-      guid: `${cleanBase}/guides/windows-wifi-troubleshooting-checklist`,
-      description: 'Step-by-step remote IT support checklist for diagnosing Windows glitches, browser bottlenecks, and Wi-Fi connectivity drops.',
-      category: 'Technical Guides',
-      pubDate: 'Sun, 06 Dec 2026 08:00:00 GMT',
-    },
-    {
-      title: 'Microsoft 365 & Document Workflow Standards',
-      link: `${cleanBase}/guides/microsoft-365-document-workflow-guide`,
-      guid: `${cleanBase}/guides/microsoft-365-document-workflow-guide`,
-      description: 'Practical Word, Excel, PowerPoint, and folder organization standards for remote teams and executives.',
-      category: 'Technical Guides',
-      pubDate: 'Mon, 07 Dec 2026 08:00:00 GMT',
-    },
+    ...guideItems,
+    ...platformItems,
     {
       title: 'About M R S & Verified Professional Credentials',
       link: `${cleanBase}/about`,
       guid: `${cleanBase}/about`,
       description: 'Official 360-Hour Certified Computer Specialist & MS Office Professional credentials and IT Support CV.',
       category: 'Credentials',
-      pubDate: pubDate,
+      pubDate,
     },
   ];
 
@@ -201,13 +195,16 @@ export function generateRssFeed(siteUrl?: string): string {
 </rss>`;
 }
 
-// Generate valid Sitemap XML for Google, Bing, and AI Search Bots (real paths, no hash fragments)
+// Generate valid Sitemap XML for Google, Bing, and AI Search Bots (real paths, per-guide lastmod, image annotations)
 export function generateSitemapXml(siteUrl?: string): string {
   const baseTargetUrl = safeEmailHref(cleanSiteUrl(siteUrl)).replace(/\/+$/, '');
-  const lastmod = SITE_LAST_UPDATED_ISO;
+  const socialImageUrl = `${baseTargetUrl}${OG_IMAGE_PATH}`;
+  const guideUpdatedMap = new Map(GUIDES_CATALOG.map((g) => [`/guides/${g.slug}`, g.updatedDate]));
+  const imageFeaturedRoutes = new Set(['/', '/about', '/services', '/platforms', '/guides']);
 
   const pages = STATIC_SITE_ROUTES.map((routePath) => {
     const loc = routePath === '/' ? `${baseTargetUrl}/` : `${baseTargetUrl}${routePath}`;
+    const lastmod = guideUpdatedMap.get(routePath) || SITE_LAST_UPDATED_ISO;
     let priority = '0.7';
     let changefreq = 'monthly';
     if (routePath === '/') {
@@ -223,19 +220,34 @@ export function generateSitemapXml(siteUrl?: string): string {
       priority = '0.5';
       changefreq = 'monthly';
     }
-    return { loc, priority, changefreq };
+    return {
+      loc,
+      lastmod,
+      priority,
+      changefreq,
+      includeImage: imageFeaturedRoutes.has(routePath),
+    };
   });
 
   const urlsXml = pages.map((p) => `
   <url>
     <loc>${escapeHtml(p.loc)}</loc>
-    <lastmod>${escapeHtml(lastmod)}</lastmod>
+    <lastmod>${escapeHtml(p.lastmod)}</lastmod>
     <changefreq>${p.changefreq}</changefreq>
-    <priority>${p.priority}</priority>
+    <priority>${p.priority}</priority>${
+      p.includeImage
+        ? `
+    <image:image>
+      <image:loc>${escapeHtml(socialImageUrl)}</image:loc>
+      <image:title>${escapeHtml('M R S Portfolio & Concierge — Certified IT Support Professional & Web Manager')}</image:title>
+    </image:image>`
+        : ''
+    }
   </url>`).join('');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   ${urlsXml}
 </urlset>`;
 }
@@ -269,8 +281,54 @@ Disallow: /api/
 Disallow: /health
 Disallow: /ready
 
+# AI Context: ${targetUrl}/llms.txt
 Sitemap: ${targetUrl}/sitemap.xml
 Sitemap: ${targetUrl}/rss.xml
+`;
+}
+
+// Generate concise llms.txt directory for AI Search Engines & LLM Answer Crawlers
+export function generateLlmsTxt(siteUrl?: string): string {
+  const base = cleanSiteUrl(siteUrl).replace(/\/+$/, '');
+  const servicesList = (INITIAL_BIO_PROFILE.whatICanHelpWith || []).map((s) => `- ${s}`).join('\n');
+  const platformsList = INITIAL_BIO_PROFILE.projects
+    .map((p) => `- [${p.title} (${p.category})](${base}/platforms/${getPlatformSlug(p)}): ${p.description}`)
+    .join('\n');
+  const guidesList = GUIDES_CATALOG
+    .map((g) => `- [${g.title}](${base}/guides/${g.slug}): ${g.metaDescription}`)
+    .join('\n');
+  const profilesList = VERIFIED_SAME_AS_URLS.map((u) => `- ${u}`).join('\n');
+
+  return `# M R S Portfolio & Concierge
+
+> Verified digital portfolio, remote IT support hub, technical guides library, and platform showcase for M R S — Certified Computer Specialist (360-Hour Program), MS Office Professional, and Web Manager active since 2018.
+
+## Core Pages
+- [Home](${base}/): Interactive overview, IT support capabilities, and featured hubs.
+- [About M R S](${base}/about): Credentials, certification background, and verified CV access.
+- [Services (${SITE_COUNTS.services})](${base}/services): Remote IT troubleshooting, Microsoft 365, document workflows, and web management.
+- [Digital Platforms (${SITE_COUNTS.platforms})](${base}/platforms): Complete showcase of live web hubs, Android utilities, streaming platforms, e-commerce, and charity initiatives.
+- [Technical Guides (${SITE_COUNTS.guides})](${base}/guides): Step-by-step IT checklists, workflow standards, and documentation templates.
+- [Contact](${base}/contact): Direct email (${SITE_CONTACT_EMAIL}), phone (${SITE_CONTACT_PHONE}), and Calendly consultation booking.
+
+## Remote Services
+${servicesList}
+
+## Verified Digital Platforms
+${platformsList}
+
+## Technical Guides
+${guidesList}
+
+## Trust, Legal & Feeds
+- [Privacy Policy](${base}/privacy)
+- [Terms of Service](${base}/terms)
+- [Advertising & Partner Disclosure](${base}/disclosure)
+- [XML Sitemap](${base}/sitemap.xml)
+- [RSS 2.0 Feed](${base}/rss.xml)
+
+## Verified External Profiles
+${profilesList}
 `;
 }
 

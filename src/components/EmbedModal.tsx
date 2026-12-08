@@ -21,7 +21,7 @@ export const EmbedModal: React.FC<EmbedModalProps> = ({ isOpen, onClose }) => {
   src="${currentUrl}"
   width="${embedWidth}"
   height="${embedHeight}"
-  style="border: 1px solid rgba(226, 184, 103, 0.22); border-radius: 16px; background: #0B0F19;"
+  style="border: 1px solid rgba(96, 165, 250, 0.28); border-radius: 16px; background: #09090B;"
   allow="${allowMic ? 'microphone;' : ''} clipboard-write"
   loading="lazy"
   title="Camellia (M R S Assistant) — Personal Concierge for M R S"
