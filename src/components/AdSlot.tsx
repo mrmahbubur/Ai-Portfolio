@@ -565,7 +565,8 @@ export const InlineSponsorStrip: React.FC<{ className?: string }> = ({ className
       className={`no-speak no-print w-full ${className}`}
       aria-label="Live Moving Sponsored Partner Bar"
     >
-      <div className="sponsor-marquee-container w-full bg-[var(--bg-elevated)] border-b border-[var(--border)] px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 py-1.5 flex items-center gap-3 text-xs overflow-hidden">
+      <div className="sponsor-marquee-container w-full bg-[var(--bg-elevated)] border-b border-[var(--border)] py-1.5 text-xs overflow-hidden">
+        <div className="editorial-container flex items-center gap-3">
         <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--gold)] shrink-0 pr-2">
           <Sparkles className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden sm:inline font-semibold">Live Sponsors</span>
@@ -619,8 +620,9 @@ export const InlineSponsorStrip: React.FC<{ className?: string }> = ({ className
             href="/disclosure"
             className="no-speak hidden sm:inline-block px-2 py-1 rounded-lg text-[10.5px] font-mono text-[var(--gold)] hover:bg-[var(--panel-raised)] transition-colors whitespace-nowrap"
           >
-            All {sponsors.length}
+            <span>All {sponsors.length}</span>
           </a>
+        </div>
         </div>
       </div>
     </div>
@@ -746,20 +748,23 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
       aria-labelledby="sponsors-section-heading"
     >
       <div
-        className={`w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-12 sm:py-16 bg-[var(--bg)] border-t border-[var(--border)] transition-all duration-200 cursor-pointer ${
+        className={`w-full py-14 sm:py-16 bg-[var(--bg)] border-t border-[var(--border)] transition-all duration-200 cursor-pointer ${
           isHighlighted ? 'ring-1 ring-[var(--gold)]/60' : ''
         }`}
       >
+        <div className="editorial-container">
         {/* Header Row */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-7 pb-4 border-b border-[var(--border-subtle)]">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8 pb-5 border-b border-[var(--border)]">
           <div>
+            <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block mb-1.5">
+              Section 06 · Ecosystem Directory
+            </span>
             <h2
               id="sponsors-section-heading"
-              className="text-xl sm:text-2xl font-heading font-bold text-[var(--text)] tracking-tight"
+              className="text-2xl sm:text-3xl font-heading font-bold text-[var(--text)] tracking-tight"
               style={{ textWrap: 'balance' }}
             >
-              <span className="font-mono text-[var(--gold)] mr-2.5 tabular-nums">06.</span>
-              Sponsored Partners &amp; Ecosystem Directory
+              Sponsored Partners &amp; Tools
             </h2>
             <p className="text-xs text-[var(--text-secondary)] mt-1">
               Interactive sponsor banners matched cleanly across M R S IT, cloud, streaming &amp; security platforms
@@ -1013,6 +1018,7 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
             <span>{featuredFooterPartner.title}</span>
             <ExternalLink className="w-3 h-3 shrink-0" />
           </a>
+        </div>
         </div>
       </div>
     </section>

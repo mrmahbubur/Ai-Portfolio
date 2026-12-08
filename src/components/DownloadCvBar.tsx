@@ -199,94 +199,96 @@ export const DownloadCvBar: React.FC<DownloadCvBarProps> = ({
     <>
       <div
         id="cv-download-bar"
-        className="futuristic-card-glow w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-7 sm:py-9 bg-[var(--bg-elevated)] border-y border-[var(--border)] transition-all duration-200 relative overflow-hidden group"
+        className="w-full py-10 sm:py-12 bg-[var(--bg)] border-t border-[var(--border)] transition-all duration-200 relative overflow-hidden group"
       >
-        <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
-          {/* Left Info Area with Screen Size Adjustment */}
-          <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[var(--panel)] border border-[var(--border)] flex items-center justify-center text-[var(--gold)] shrink-0 shadow-xs">
-              <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
-            </div>
-
-            <div className="text-left flex-1">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-mono text-[var(--gold)] mb-0.5">
-                <span className="inline-flex items-center gap-1">
-                  <ScanFace className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                  <span>Biometric Verified</span>
-                </span>
-                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                <span className="text-[var(--text-secondary)]">A4 Vector PDF</span>
+        <div className="editorial-container">
+          <div className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+            {/* Left Info Area */}
+            <div className="flex items-start sm:items-center gap-4 w-full md:w-auto">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border)] flex items-center justify-center text-[var(--gold)] shrink-0 shadow-xs">
+                <FileText className="w-6 h-6 sm:w-7 sm:h-7" />
               </div>
-              <h3 className="text-sm sm:text-base md:text-lg font-heading font-bold text-[var(--text)] tracking-tight">
-                Download M R S Executive CV / Resume (PDF)
-              </h3>
-              <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] mt-0.5">
-                Complete A4 Vector Resume — Includes Certifications, Academic Education, Projects &amp; Experience
-              </p>
+
+              <div className="text-left flex-1">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--gold)] mb-1">
+                  <span className="inline-flex items-center gap-1 font-semibold">
+                    <ScanFace className="w-3.5 h-3.5 shrink-0" />
+                    <span>Biometric Verified</span>
+                  </span>
+                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  <span className="text-[var(--text-secondary)]">A4 Vector Resume PDF</span>
+                </div>
+                <h3 className="text-base sm:text-xl font-heading font-bold text-[var(--text)] tracking-tight">
+                  Download M R S Executive CV (PDF)
+                </h3>
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
+                  Includes certifications, academic history, enterprise support background, and live project index.
+                </p>
+              </div>
+            </div>
+
+            {/* Right Action Controls */}
+            <div className="w-full md:w-auto flex flex-col sm:flex-row items-center justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                id="download-mrs-cv-btn"
+                onClick={handleDownloadClick}
+                disabled={status === 'generating'}
+                className={`w-full md:w-auto px-5 sm:px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer min-h-[46px] whitespace-nowrap shrink-0 shadow-sm hover:shadow-md touch-manipulation ${
+                  status === 'generating'
+                    ? 'bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--gold)] cursor-wait'
+                    : status === 'success'
+                    ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                    : 'bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)]'
+                }`}
+              >
+                {status === 'generating' ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin text-[var(--gold)] shrink-0" />
+                    <span>{progressMsg || 'Generating PDF...'}</span>
+                  </>
+                ) : status === 'success' ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
+                    <span>Download Complete</span>
+                  </>
+                ) : (
+                  <>
+                    <ScanFace className="w-4 h-4 shrink-0" />
+                    <span>Verify Face &amp; Download Document</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
-          {/* Right Action Controls with Responsive Screen Size Sizing */}
-          <div className="w-full sm:w-auto flex flex-col sm:flex-row items-center justify-end gap-2 shrink-0">
-            <button
-              type="button"
-              id="download-mrs-cv-btn"
-              onClick={handleDownloadClick}
-              disabled={status === 'generating'}
-              className={`w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer min-h-[44px] whitespace-nowrap shrink-0 shadow-sm hover:shadow-md touch-manipulation ${
-                status === 'generating'
-                  ? 'bg-[var(--panel)] border border-[var(--border)] text-[var(--gold)] cursor-wait'
-                  : status === 'success'
-                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                  : 'bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)]'
-              }`}
-            >
-              {status === 'generating' ? (
-                <>
-                  <RefreshCw className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin text-[var(--gold)] shrink-0" />
-                  <span>{progressMsg || 'Generating PDF...'}</span>
-                </>
-              ) : status === 'success' ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white shrink-0" />
-                  <span>Download Complete</span>
-                </>
-              ) : (
-                <>
-                  <ScanFace className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                  <span>Verify Face &amp; Download Document</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
+          {/* Real-time status progress bar */}
+          {status === 'generating' && (
+            <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono text-[var(--gold)]">
+              <div className="flex items-center gap-2">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                <span>{progressMsg}</span>
+              </div>
+              <span className="text-[var(--text-muted)]">A4 Vector Format</span>
+            </div>
+          )}
 
-        {/* Real-time status progress bar */}
-        {status === 'generating' && (
-          <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[10px] sm:text-[11px] font-mono text-[var(--gold)]">
-            <div className="flex items-center gap-2">
-              <RefreshCw className="w-3 h-3 sm:w-3.5 sm:h-3.5 animate-spin" />
+          {status === 'success' && (
+            <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono text-[var(--success-text)]">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>{savedFilename || 'M R S Executive Document.pdf'} saved to device.</span>
+              </div>
+              <span className="text-[var(--text-muted)]">Verified &amp; Recruiter Ready</span>
+            </div>
+          )}
+
+          {status === 'error' && (
+            <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono text-[var(--danger-text)]">
               <span>{progressMsg}</span>
             </div>
-            <span className="text-[var(--text-muted)]">A4 Vector Format</span>
-          </div>
-        )}
-
-        {status === 'success' && (
-          <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[10px] sm:text-[11px] font-mono text-[var(--success-text)]">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              <span>{savedFilename || 'M R S Executive Document.pdf'} saved to device.</span>
-            </div>
-            <span className="text-[var(--text-muted)]">Verified &amp; Recruiter Ready</span>
-          </div>
-        )}
-
-        {status === 'error' && (
-          <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[10px] sm:text-[11px] font-mono text-[var(--danger-text)]">
-            <span>{progressMsg}</span>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Face Biometric Human Verification Modal */}

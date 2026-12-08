@@ -134,35 +134,35 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
   return (
     <header
       id="site-header"
-      className="w-full bg-[var(--hud-bg)] backdrop-blur-md border-b border-[var(--border)] sticky top-0 z-40 px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 py-2.5 sm:py-3 transition-colors duration-200"
+      className="w-full bg-[var(--hud-bg)] backdrop-blur-lg border-b border-[var(--border)] sticky top-0 z-40 transition-colors duration-200"
     >
-      <div className="w-full flex items-center justify-between gap-4 lg:gap-8">
-        {/* Zone 1: Clean Wordmark Identity */}
+      <div className="editorial-container py-3 flex items-center justify-between gap-4 lg:gap-8">
+        {/* Zone 1: Architectural Brand Wordmark */}
         <a
           href="/"
           id="site-logo-link"
-          className="flex items-center gap-2.5 text-[var(--text)] hover:text-[var(--gold)] transition-colors duration-150 group whitespace-nowrap shrink-0"
+          className="flex items-center gap-3 text-[var(--text)] hover:text-[var(--gold)] transition-colors duration-150 group whitespace-nowrap shrink-0"
         >
-          <span className="flex items-center justify-center w-8 h-8 rounded-full overflow-hidden shrink-0 bg-[var(--panel)] ring-1 ring-[var(--border)]">
+          <span className="flex items-center justify-center w-9 h-9 rounded-lg overflow-hidden shrink-0 bg-[var(--panel)] border border-[var(--border)] shadow-xs">
             <img
               src="/site.svg"
               alt="M R S"
               id="site-logo"
-              width={32}
-              height={32}
+              width={36}
+              height={36}
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
             />
           </span>
-          <span className="font-heading text-[17px] sm:text-[18px] font-bold tracking-tight text-[var(--text)] whitespace-nowrap">
+          <span className="font-heading text-lg font-extrabold tracking-tight text-[var(--text)] whitespace-nowrap">
             M R S
           </span>
         </a>
 
-        {/* Zone 2: Clean Typographic Navigation Links with Real Crawlable Paths */}
+        {/* Zone 2: Clean Single-Line Editorial Navigation */}
         <nav
           aria-label="Primary Portfolio Navigation"
-          className="hidden lg:flex items-center gap-6 text-[13px] font-medium text-[var(--text-secondary)]"
+          className="hidden lg:flex items-center gap-7 text-[13.5px] font-medium text-[var(--text-secondary)]"
         >
           {NAV_ROUTES.map((item) => {
             const isActive =
@@ -172,7 +172,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
               <a
                 key={item.href}
                 href={item.href}
-                className={`transition-colors duration-150 whitespace-nowrap shrink-0 underline-offset-6 ${
+                className={`py-1 transition-colors duration-150 whitespace-nowrap shrink-0 underline-offset-8 ${
                   isActive
                     ? 'text-[var(--gold)] font-semibold underline decoration-[var(--gold)] decoration-2'
                     : 'hover:text-[var(--text)] hover:underline decoration-[var(--gold)]/60'
@@ -185,137 +185,132 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
           <button
             type="button"
             onClick={onOpenChat}
-            className="hover:text-[var(--gold)] text-[var(--text-secondary)] hover:underline underline-offset-4 decoration-[var(--gold)] font-medium transition-colors duration-150 whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
+            className="py-1 text-[var(--gold)] hover:text-[var(--gold-hover)] hover:underline underline-offset-8 decoration-[var(--gold)] font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[var(--gold)]" />
-            <span>Camellia Chat</span>
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span>Camellia AI</span>
           </button>
         </nav>
 
-        {/* Zone 3: Quiet Utility Controls & Primary Audio Tour Action */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 max-w-[calc(100vw-110px)] overflow-x-auto no-scrollbar py-0.5">
-          {/* Semantic Search Trigger */}
-          {onOpenSearch && (
-            <button
-              id="hud-search-btn"
-              type="button"
-              onClick={onOpenSearch}
-              title="Semantic Search (Cmd+K / Ctrl+K)"
-              aria-label="Semantic Search"
-              className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-transparent hover:bg-[var(--panel-raised)] active:scale-[0.96] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-all duration-150 cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[36px] touch-manipulation"
-            >
-              <Search className="w-4 h-4 text-[var(--gold)] shrink-0" />
-              <kbd className="hidden xl:inline font-mono text-[10px] text-[var(--text-muted)]">⌘K</kbd>
-            </button>
-          )}
-
-          {/* Language Selector Dropdown */}
-          {onSelectLanguage && (
-            <div className="relative shrink-0" ref={langMenuRef}>
+        {/* Zone 3: Grouped Utility Tray + Primary Tour Action */}
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-0.5 p-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-xs">
+            {onOpenSearch && (
               <button
-                id="hud-language-selector-btn"
-                onClick={() => setLangMenuOpen((prev) => !prev)}
-                title={`Audio Language: ${currentLang.name} (${currentLang.nativeName})`}
-                aria-label={`Change Language (Current: ${currentLang.name})`}
-                className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-transparent hover:bg-[var(--panel-raised)] active:scale-[0.96] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-all duration-150 cursor-pointer flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 min-h-[36px] touch-manipulation"
+                id="hud-search-btn"
+                type="button"
+                onClick={onOpenSearch}
+                title="Semantic Search (Cmd+K / Ctrl+K)"
+                aria-label="Semantic Search"
+                className="px-2 py-1.5 rounded-lg bg-transparent hover:bg-[var(--panel-raised)] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[34px] touch-manipulation"
               >
-                <Globe className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                <span className="text-[11px] sm:text-xs font-mono font-medium whitespace-nowrap text-[var(--text)]">
-                  {currentLang.flag} <span className="hidden xl:inline">{currentLang.nativeName}</span>
-                </span>
-                <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
+                <Search className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
+                <kbd className="hidden xl:inline font-mono text-[10px] text-[var(--text-muted)]">⌘K</kbd>
               </button>
+            )}
 
-              {langMenuOpen && (
-                <div className="absolute right-0 mt-2 w-60 max-h-80 overflow-y-auto rounded-xl bg-[var(--panel)] ring-1 ring-[var(--border)] shadow-[var(--shadow-panel)] z-50 py-1.5 text-xs font-mono animate-scaleUp origin-top-right">
-                  <div className="px-3 py-2 text-[11px] font-medium text-[var(--text-secondary)] flex items-center justify-between mb-1">
-                    <span>Spoken Narration Language</span>
-                    <Volume2 className="w-3.5 h-3.5 text-[var(--gold)]" />
+            {onSelectLanguage && (
+              <div className="relative shrink-0" ref={langMenuRef}>
+                <button
+                  id="hud-language-selector-btn"
+                  onClick={() => setLangMenuOpen((prev) => !prev)}
+                  title={`Audio Language: ${currentLang.name} (${currentLang.nativeName})`}
+                  aria-label={`Change Language (Current: ${currentLang.name})`}
+                  className="px-2 py-1.5 rounded-lg bg-transparent hover:bg-[var(--panel-raised)] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0 min-h-[34px] touch-manipulation"
+                >
+                  <Globe className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
+                  <span className="text-[11px] font-mono font-medium whitespace-nowrap text-[var(--text)]">
+                    {currentLang.flag}
+                  </span>
+                  <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
+                </button>
+
+                {langMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-60 max-h-80 overflow-y-auto rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-panel)] z-50 py-1.5 text-xs font-mono animate-scaleUp origin-top-right">
+                    <div className="px-3 py-2 text-[11px] font-medium text-[var(--text-secondary)] border-b border-[var(--border-subtle)] flex items-center justify-between mb-1">
+                      <span>Spoken Narration Language</span>
+                      <Volume2 className="w-3.5 h-3.5 text-[var(--gold)]" />
+                    </div>
+                    {SUPPORTED_LANGUAGES.map((lang) => {
+                      const isSelected = lang.code.toLowerCase() === activeLanguage.toLowerCase();
+                      return (
+                        <button
+                          key={lang.code}
+                          onClick={() => {
+                            onSelectLanguage(lang.code);
+                            setLangMenuOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition-colors duration-150 cursor-pointer ${
+                            isSelected
+                              ? 'bg-[var(--gold-tint)] text-[var(--gold)] font-semibold'
+                              : 'text-[var(--text)] hover:bg-[var(--panel-raised)] hover:text-[var(--gold)]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 truncate">
+                            <span className="text-sm shrink-0">{lang.flag}</span>
+                            <span className="truncate">{lang.name}</span>
+                            <span className="text-[10px] text-[var(--text-muted)] font-normal truncate">
+                              ({lang.nativeName})
+                            </span>
+                          </div>
+                          {isSelected && <Check className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />}
+                        </button>
+                      );
+                    })}
                   </div>
-                  {SUPPORTED_LANGUAGES.map((lang) => {
-                    const isSelected = lang.code.toLowerCase() === activeLanguage.toLowerCase();
-                    return (
-                      <button
-                        key={lang.code}
-                        onClick={() => {
-                          onSelectLanguage(lang.code);
-                          setLangMenuOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition-colors duration-150 cursor-pointer ${
-                          isSelected
-                            ? 'bg-[var(--gold-tint)] text-[var(--gold)] font-semibold'
-                            : 'text-[var(--text)] hover:bg-[var(--panel-raised)] hover:text-[var(--gold)]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 truncate">
-                          <span className="text-sm shrink-0">{lang.flag}</span>
-                          <span className="truncate">{lang.name}</span>
-                          <span className="text-[10px] text-[var(--text-muted)] font-normal truncate">
-                            ({lang.nativeName})
-                          </span>
-                        </div>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
+                )}
+              </div>
+            )}
+
+            <button
+              id="themeToggle"
+              onClick={onToggleTheme}
+              title={isDark ? 'Switch to Day / Light Mode' : 'Switch to Night / Dark Mode'}
+              aria-label={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+              className="px-2 py-1.5 rounded-lg bg-transparent hover:bg-[var(--panel-raised)] text-[var(--text)] transition-colors duration-150 cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0 min-h-[34px] touch-manipulation"
+            >
+              {isDark ? (
+                <Sun className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
+              ) : (
+                <Moon className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
               )}
-            </div>
-          )}
+              <span className="hidden xl:inline text-[11px] font-medium text-[var(--text-secondary)]">
+                {isDark ? 'Light' : 'Dark'}
+              </span>
+            </button>
 
-          {/* Day / Night Theme Toggle */}
-          <button
-            id="themeToggle"
-            onClick={onToggleTheme}
-            title={isDark ? 'Switch to Day / Light Mode' : 'Switch to Night / Dark Mode'}
-            aria-label={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-            className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-transparent hover:bg-[var(--panel-raised)] active:scale-[0.96] text-[var(--text)] transition-all duration-150 cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[36px] touch-manipulation"
-          >
-            {isDark ? (
-              <Sun className="w-4 h-4 text-[var(--gold)] shrink-0" />
-            ) : (
-              <Moon className="w-4 h-4 text-[var(--gold)] shrink-0" />
-            )}
-            <span className="hidden xl:inline text-xs font-medium text-[var(--text-secondary)]">
-              {isDark ? 'Light' : 'Dark'}
-            </span>
-          </button>
+            <button
+              id="hud-mute-btn"
+              onClick={onToggleMute}
+              title={isMuted ? 'Unmute Audio & Voice' : 'Mute Audio & Voice'}
+              aria-label={isMuted ? 'Unmute Audio & Voice' : 'Mute Audio & Voice'}
+              className={`px-2 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 min-h-[34px] touch-manipulation ${
+                isMuted
+                  ? 'bg-rose-500/15 text-[var(--danger-text)]'
+                  : 'bg-transparent hover:bg-[var(--panel-raised)] text-[var(--gold)]'
+              }`}
+            >
+              {isMuted ? <VolumeX className="w-3.5 h-3.5 shrink-0" /> : <Volume2 className="w-3.5 h-3.5 shrink-0" />}
+            </button>
 
-          {/* True Browser Full-Screen Mode Toggle */}
-          <button
-            id="hud-fullscreen-btn"
-            type="button"
-            onClick={handleToggleFullscreen}
-            title={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
-            aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
-            className="hidden sm:flex px-2 py-1.5 rounded-xl bg-transparent hover:bg-[var(--panel-raised)] active:scale-[0.96] text-[var(--gold)] transition-all duration-150 cursor-pointer items-center justify-center whitespace-nowrap shrink-0 min-h-[36px] touch-manipulation"
-          >
-            {isFullscreen ? (
-              <Minimize2 className="w-4 h-4 shrink-0" />
-            ) : (
-              <Maximize2 className="w-4 h-4 shrink-0" />
-            )}
-          </button>
+            <button
+              id="hud-fullscreen-btn"
+              type="button"
+              onClick={handleToggleFullscreen}
+              title={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+              aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+              className="hidden 2xl:flex px-2 py-1.5 rounded-lg bg-transparent hover:bg-[var(--panel-raised)] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 cursor-pointer items-center justify-center whitespace-nowrap shrink-0 min-h-[34px]"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+              )}
+            </button>
+          </div>
 
-          {/* Voice Mute Toggle */}
-          <button
-            id="hud-mute-btn"
-            onClick={onToggleMute}
-            title={isMuted ? 'Unmute Audio & Voice' : 'Mute Audio & Voice'}
-            aria-label={isMuted ? 'Unmute Audio & Voice' : 'Mute Audio & Voice'}
-            className={`px-2 py-1.5 rounded-xl text-xs font-medium active:scale-[0.96] transition-all duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 min-h-[36px] touch-manipulation ${
-              isMuted
-                ? 'bg-rose-500/15 text-[var(--danger-text)]'
-                : 'bg-transparent hover:bg-[var(--panel-raised)] text-[var(--gold)]'
-            }`}
-          >
-            {isMuted ? <VolumeX className="w-4 h-4 shrink-0" /> : <Volume2 className="w-4 h-4 shrink-0" />}
-          </button>
-
-          {/* Native In-App PWA Installer */}
           <PWAInstallButton variant="header" />
 
-          {/* Sign Up / Sign In for Updates */}
           {onOpenAuthModal && (
             <button
               id="hud-auth-btn"
@@ -326,27 +321,38 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                   : `Sign In for Email Updates from ${personaName || 'Camellia'}`
               }
               aria-label="Sign In for Updates"
-              className={`px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-medium active:scale-[0.96] transition-all duration-150 cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[36px] touch-manipulation ${
+              className={`hidden sm:flex px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors duration-150 cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[38px] touch-manipulation ${
                 currentUser
-                  ? 'bg-[var(--gold-tint)] text-[var(--gold)]'
-                  : 'bg-transparent hover:bg-[var(--panel-raised)] text-[var(--text-secondary)] hover:text-[var(--gold)]'
+                  ? 'bg-[var(--gold-tint)] border-[var(--border-strong)] text-[var(--gold)]'
+                  : 'bg-[var(--panel)] hover:bg-[var(--panel-raised)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'
               }`}
             >
               {currentUser ? (
                 <>
-                  <UserCheck className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                  <UserCheck className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
                   <span className="hidden xl:inline truncate max-w-[90px]">
                     {currentUser.displayName || currentUser.email?.split('@')[0] || 'Subscriber'}
                   </span>
                 </>
               ) : (
                 <>
-                  <UserPlus className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                  <UserPlus className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
                   <span className="hidden xl:inline">Sign In</span>
                 </>
               )}
             </button>
           )}
+
+          {/* Primary Action: Guided Audio Tour */}
+          <button
+            id="hud-tour-btn"
+            onClick={onStartTour}
+            title="Start Concierge Guided Audio Tour"
+            className="flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] active:scale-[0.97] text-[var(--gold-ink)] text-xs font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 min-h-[38px] shadow-sm touch-manipulation"
+          >
+            <Play className="w-3 h-3 fill-current shrink-0" />
+            <span>Audio Tour</span>
+          </button>
 
           {/* Mobile Route Drawer Toggle (< lg screens) */}
           <button
@@ -355,20 +361,9 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? 'Close Navigation Menu' : 'Open Navigation Menu'}
-            className="lg:hidden px-2 py-1.5 rounded-xl bg-transparent hover:bg-[var(--panel-raised)] active:scale-[0.96] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-all duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 min-h-[36px] touch-manipulation"
+            className="lg:hidden px-2.5 py-1.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 min-h-[38px] touch-manipulation"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
-
-          {/* Primary Action: Guided Audio Tour */}
-          <button
-            id="hud-tour-btn"
-            onClick={onStartTour}
-            title="Start Concierge Guided Audio Tour"
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] active:scale-[0.96] text-[var(--gold-ink)] text-xs font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 min-h-[36px] shadow-sm touch-manipulation"
-          >
-            <Play className="w-3 h-3 fill-current shrink-0" />
-            <span className="text-[11px] sm:text-xs">Audio Tour</span>
           </button>
         </div>
       </div>
@@ -377,15 +372,15 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
       {mobileMenuOpen && (
         <nav
           aria-label="Mobile Route Navigation"
-          className="lg:hidden pt-3 mt-2.5 border-t border-[var(--border)] flex flex-wrap items-center gap-2 text-xs font-medium"
+          className="lg:hidden editorial-container pb-3 pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center gap-2 text-xs font-medium"
         >
           <a
             href="/"
             onClick={() => setMobileMenuOpen(false)}
-            className={`px-3 py-1.5 rounded-lg transition-colors ${
+            className={`px-3 py-1.5 rounded-lg border transition-colors ${
               currentRoutePath === '/'
-                ? 'bg-[var(--gold)] text-[var(--gold-ink)] font-semibold'
-                : 'bg-[var(--panel-raised)] text-[var(--text-secondary)] hover:text-[var(--gold)]'
+                ? 'bg-[var(--gold)] border-[var(--gold)] text-[var(--gold-ink)] font-semibold'
+                : 'bg-[var(--panel)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)]'
             }`}
           >
             Home
@@ -398,26 +393,38 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`px-3 py-1.5 rounded-lg transition-colors ${
+                className={`px-3 py-1.5 rounded-lg border transition-colors ${
                   isActive
-                    ? 'bg-[var(--gold)] text-[var(--gold-ink)] font-semibold'
-                    : 'bg-[var(--panel-raised)] text-[var(--text-secondary)] hover:text-[var(--gold)]'
+                    ? 'bg-[var(--gold)] border-[var(--gold)] text-[var(--gold-ink)] font-semibold'
+                    : 'bg-[var(--panel)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)]'
                 }`}
               >
                 {item.label}
               </a>
             );
           })}
+          {onOpenAuthModal && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenAuthModal(currentUser ? 'signin' : 'signup');
+              }}
+              className="sm:hidden px-3 py-1.5 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)] font-medium cursor-pointer"
+            >
+              {currentUser ? 'Account' : 'Sign In'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
               setMobileMenuOpen(false);
               onOpenChat();
             }}
-            className="px-3 py-1.5 rounded-lg bg-[var(--gold-tint)] text-[var(--gold)] font-semibold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-[var(--gold-tint)] border border-[var(--border-strong)] text-[var(--gold)] font-semibold flex items-center gap-1.5 cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Camellia Chat</span>
+            <span>Camellia AI</span>
           </button>
         </nav>
       )}

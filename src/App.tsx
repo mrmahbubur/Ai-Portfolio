@@ -1365,7 +1365,7 @@ export default function App() {
                   </SectionErrorBoundary>
 
                   {/* Pre-Footer Dual High-CTR Graphic Sponsor Banner Deck */}
-                  <div className="no-print w-full px-4 sm:px-8 lg:px-14 xl:px-20 2xl:px-28 py-8 flex flex-col items-center space-y-5">
+                  <div className="no-print editorial-container py-8 flex flex-col items-center space-y-5">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 w-full">
                       <AdSlot
                         format="300x250"
