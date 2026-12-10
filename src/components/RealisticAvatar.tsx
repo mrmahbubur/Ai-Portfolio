@@ -170,7 +170,7 @@ export const RealisticAvatar: React.FC<RealisticAvatarProps> = ({
             {audioEngine.getSpectrumBands(9, audioLevel).map((mag, i) => (
               <div
                 key={i}
-                className="w-1.5 rounded-full bg-[var(--gold)] shadow-[0_0_8px_rgba(226,184,103,0.9)] transition-all duration-75"
+                className="w-1.5 rounded-full bg-[var(--accent)] shadow-[0_0_8px_var(--accent-glow)] transition-all duration-75"
                 style={{
                   height: `${Math.max(4, Math.round(4 + mag * 16))}px`,
                   opacity: 0.72 + mag * 0.28,

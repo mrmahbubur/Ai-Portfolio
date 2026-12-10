@@ -643,18 +643,18 @@ Direct recipient: mr216873@gmail.com
   <meta charset="utf-8">
   <title>M R S Monthly Report - ${escapeHtml(monthName)}</title>
 </head>
-<body style="margin:0;padding:24px;background-color:#0B0F19;font-family:'Segoe UI',Roboto,-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;color:#F8FAFC;">
-  <div style="max-width:720px;margin:0 auto;background-color:#131B2E;border:1px solid #E2B867;border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,0.6);">
+<body style="margin:0;padding:24px;background-color:#09090B;font-family:'Segoe UI',Roboto,-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;color:#FAFAFA;">
+  <div style="max-width:720px;margin:0 auto;background-color:#16181E;border:1px solid #60A5FA;border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,0.6);">
     
     <!-- Header Banner -->
-    <div style="padding:28px 32px;background:linear-gradient(135deg, #131B2E 0%, #1A243B 100%);border-bottom:1px solid rgba(226,184,103,0.35);">
+    <div style="padding:28px 32px;background:linear-gradient(135deg, #16181E 0%, #1F222C 100%);border-bottom:1px solid rgba(96,165,250,0.35);">
       <div style="display:flex;align-items:center;gap:14px;">
         <span style="font-size:28px;">👑</span>
         <div>
-          <h1 style="margin:0;font-size:22px;color:#F8FAFC;font-weight:700;letter-spacing:-0.02em;">
+          <h1 style="margin:0;font-size:22px;color:#FAFAFA;font-weight:700;letter-spacing:-0.02em;">
             M R S &bull; All-in-One Monthly Intelligence &amp; Help Report
           </h1>
-          <p style="margin:5px 0 0 0;font-size:12px;color:#E2B867;font-family:monospace;text-transform:uppercase;letter-spacing:0.1em;">
+          <p style="margin:5px 0 0 0;font-size:12px;color:#60A5FA;font-family:monospace;text-transform:uppercase;letter-spacing:0.1em;">
             Period: ${escapeHtml(monthName)} &bull; Dispatched Once Monthly to ${escapeHtml(OWNER_EMAIL)}
           </p>
         </div>
@@ -662,46 +662,46 @@ Direct recipient: mr216873@gmail.com
     </div>
 
     <!-- Executive KPI Dashboard Cards (7 Core Pillars) -->
-    <div style="padding:24px 32px;background-color:#0E1524;border-bottom:1px solid rgba(255,255,255,0.08);">
-      <div style="font-size:11px;font-family:monospace;text-transform:uppercase;letter-spacing:0.08em;color:#E2B867;margin-bottom:12px;">
+    <div style="padding:24px 32px;background-color:#111216;border-bottom:1px solid rgba(255,255,255,0.08);">
+      <div style="font-size:11px;font-family:monospace;text-transform:uppercase;letter-spacing:0.08em;color:#60A5FA;margin-bottom:12px;">
         📊 Executive Performance Snapshot
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(135px, 1fr));gap:12px;">
         
-        <div style="padding:14px;border-radius:10px;background-color:#131B2E;border:1px solid rgba(226,184,103,0.25);">
-          <div style="font-size:10px;color:#94A3B8;text-transform:uppercase;font-family:monospace;">Visitors Helped</div>
-          <div style="font-size:24px;font-weight:700;color:#E2B867;margin-top:2px;">${totalHelp}</div>
-          <div style="font-size:10px;color:#64748B;font-family:monospace;margin-top:2px;">MRS-AID-${escapeHtml(currentCounter)}</div>
+        <div style="padding:14px;border-radius:10px;background-color:#16181E;border:1px solid rgba(96,165,250,0.28);">
+          <div style="font-size:10px;color:#A1A1AA;text-transform:uppercase;font-family:monospace;">Visitors Helped</div>
+          <div style="font-size:24px;font-weight:700;color:#60A5FA;margin-top:2px;">${totalHelp}</div>
+          <div style="font-size:10px;color:#71717A;font-family:monospace;margin-top:2px;">MRS-AID-${escapeHtml(currentCounter)}</div>
         </div>
 
-        <div style="padding:14px;border-radius:10px;background-color:#131B2E;border:1px solid rgba(16,185,129,0.3);">
-          <div style="font-size:10px;color:#94A3B8;text-transform:uppercase;font-family:monospace;">Faces Verified</div>
+        <div style="padding:14px;border-radius:10px;background-color:#16181E;border:1px solid rgba(16,185,129,0.3);">
+          <div style="font-size:10px;color:#A1A1AA;text-transform:uppercase;font-family:monospace;">Faces Verified</div>
           <div style="font-size:24px;font-weight:700;color:#10B981;margin-top:2px;">${totalVerifiedFaces}</div>
-          <div style="font-size:10px;color:#64748B;font-family:monospace;margin-top:2px;">ICAO Liveness</div>
+          <div style="font-size:10px;color:#71717A;font-family:monospace;margin-top:2px;">ICAO Liveness</div>
         </div>
 
-        <div style="padding:14px;border-radius:10px;background-color:#131B2E;border:1px solid rgba(59,130,246,0.3);">
-          <div style="font-size:10px;color:#94A3B8;text-transform:uppercase;font-family:monospace;">CV Downloads</div>
+        <div style="padding:14px;border-radius:10px;background-color:#16181E;border:1px solid rgba(59,130,246,0.3);">
+          <div style="font-size:10px;color:#A1A1AA;text-transform:uppercase;font-family:monospace;">CV Downloads</div>
           <div style="font-size:24px;font-weight:700;color:#60A5FA;margin-top:2px;">${totalCvDownloads}</div>
-          <div style="font-size:10px;color:#64748B;font-family:monospace;margin-top:2px;">Unique Serials</div>
+          <div style="font-size:10px;color:#71717A;font-family:monospace;margin-top:2px;">Unique Serials</div>
         </div>
 
-        <div style="padding:14px;border-radius:10px;background-color:#131B2E;border:1px solid rgba(234,179,8,0.3);">
-          <div style="font-size:10px;color:#94A3B8;text-transform:uppercase;font-family:monospace;">Inquiries</div>
+        <div style="padding:14px;border-radius:10px;background-color:#16181E;border:1px solid rgba(234,179,8,0.3);">
+          <div style="font-size:10px;color:#A1A1AA;text-transform:uppercase;font-family:monospace;">Inquiries</div>
           <div style="font-size:24px;font-weight:700;color:#FACC15;margin-top:2px;">${totalInquiries}</div>
-          <div style="font-size:10px;color:#64748B;font-family:monospace;margin-top:2px;">Direct Leads</div>
+          <div style="font-size:10px;color:#71717A;font-family:monospace;margin-top:2px;">Direct Leads</div>
         </div>
 
-        <div style="padding:14px;border-radius:10px;background-color:#131B2E;border:1px solid rgba(168,85,247,0.3);">
-          <div style="font-size:10px;color:#94A3B8;text-transform:uppercase;font-family:monospace;">Subscribers</div>
+        <div style="padding:14px;border-radius:10px;background-color:#16181E;border:1px solid rgba(168,85,247,0.3);">
+          <div style="font-size:10px;color:#A1A1AA;text-transform:uppercase;font-family:monospace;">Subscribers</div>
           <div style="font-size:24px;font-weight:700;color:#C084FC;margin-top:2px;">${subscribers.length}</div>
-          <div style="font-size:10px;color:#64748B;font-family:monospace;margin-top:2px;">${accountsCount} Accounts</div>
+          <div style="font-size:10px;color:#71717A;font-family:monospace;margin-top:2px;">${accountsCount} Accounts</div>
         </div>
 
-        <div style="padding:14px;border-radius:10px;background-color:#131B2E;border:1px solid rgba(226,184,103,0.25);">
-          <div style="font-size:10px;color:#94A3B8;text-transform:uppercase;font-family:monospace;">Referral Hits</div>
-          <div style="font-size:24px;font-weight:700;color:#E2B867;margin-top:2px;">${totalReferralHits}</div>
-          <div style="font-size:10px;color:#64748B;font-family:monospace;margin-top:2px;">Showcase Traffic</div>
+        <div style="padding:14px;border-radius:10px;background-color:#16181E;border:1px solid rgba(96,165,250,0.28);">
+          <div style="font-size:10px;color:#A1A1AA;text-transform:uppercase;font-family:monospace;">Referral Hits</div>
+          <div style="font-size:24px;font-weight:700;color:#93C5FD;margin-top:2px;">${totalReferralHits}</div>
+          <div style="font-size:10px;color:#71717A;font-family:monospace;margin-top:2px;">Showcase Traffic</div>
         </div>
 
       </div>
@@ -751,8 +751,8 @@ Direct recipient: mr216873@gmail.com
             .slice(0, 5)
             .map(
               (s) => `
-            <div style="padding:10px 14px;background-color:#0B0F19;border:1px solid rgba(255,255,255,0.06);border-radius:8px;font-size:12px;">
-              <div style="display:flex;justify-content:space-between;color:#E2B867;font-family:monospace;font-weight:bold;margin-bottom:3px;">
+            <div style="padding:10px 14px;background-color:#09090B;border:1px solid rgba(255,255,255,0.06);border-radius:8px;font-size:12px;">
+              <div style="display:flex;justify-content:space-between;color:#60A5FA;font-family:monospace;font-weight:bold;margin-bottom:3px;">
                 <span>${escapeHtml(s.trackingNumber)} (${escapeHtml(s.category)})</span>
                 <span style="color:#64748B;font-size:11px;">${new Date(s.timestamp).toLocaleDateString()}</span>
               </div>
@@ -781,7 +781,7 @@ Direct recipient: mr216873@gmail.com
             .slice(0, 4)
             .map(
               (f) => `
-            <div style="padding:10px 14px;background-color:#0B0F19;border:1px solid rgba(16,185,129,0.25);border-radius:8px;font-size:12px;">
+            <div style="padding:10px 14px;background-color:#09090B;border:1px solid rgba(16,185,129,0.25);border-radius:8px;font-size:12px;">
               <div style="display:flex;justify-content:space-between;color:#10B981;font-family:monospace;font-weight:bold;">
                 <span>${escapeHtml(f.id)}</span>
                 <span style="color:#64748B;">${new Date(f.timestamp).toLocaleDateString()}</span>
@@ -815,7 +815,7 @@ Direct recipient: mr216873@gmail.com
             .slice(0, 4)
             .map(
               (c) => `
-            <div style="padding:10px 14px;background-color:#0B0F19;border:1px solid rgba(59,130,246,0.25);border-radius:8px;font-size:12px;">
+            <div style="padding:10px 14px;background-color:#09090B;border:1px solid rgba(59,130,246,0.25);border-radius:8px;font-size:12px;">
               <div style="display:flex;justify-content:space-between;color:#60A5FA;font-family:monospace;font-weight:bold;">
                 <span>${escapeHtml(c.docUniqueId)}</span>
                 <span style="color:#64748B;">${new Date(c.timestamp).toLocaleDateString()}</span>
@@ -846,7 +846,7 @@ Direct recipient: mr216873@gmail.com
             .slice(0, 4)
             .map(
               (inq) => `
-            <div style="padding:10px 14px;background-color:#0B0F19;border:1px solid rgba(234,179,8,0.25);border-radius:8px;font-size:12px;">
+            <div style="padding:10px 14px;background-color:#09090B;border:1px solid rgba(234,179,8,0.25);border-radius:8px;font-size:12px;">
               <div style="display:flex;justify-content:space-between;color:#FACC15;font-weight:bold;">
                 <span>${escapeHtml(inq.name)} &lt;${escapeHtml(inq.email)}&gt;</span>
                 <span style="color:#64748B;font-family:monospace;font-size:11px;">${new Date(inq.timestamp).toLocaleDateString()}</span>
@@ -875,7 +875,7 @@ Direct recipient: mr216873@gmail.com
               (r) => `
             <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
               <td style="padding:6px 0;color:#CBD5E1;">${escapeHtml(r.source)}</td>
-              <td style="padding:6px 0;text-align:right;font-family:monospace;font-weight:bold;color:#E2B867;">${escapeHtml(r.hits)} hits</td>
+              <td style="padding:6px 0;text-align:right;font-family:monospace;font-weight:bold;color:#60A5FA;">${escapeHtml(r.hits)} hits</td>
             </tr>
           `
             )
@@ -885,16 +885,16 @@ Direct recipient: mr216873@gmail.com
     </div>
 
     <!-- Section 6: Platform Health & 24/7 Sync Status -->
-    <div style="padding:24px 32px;background-color:#0E1524;border-bottom:1px solid rgba(255,255,255,0.06);">
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#94A3B8;font-family:monospace;">
+    <div style="padding:24px 32px;background-color:#111216;border-bottom:1px solid rgba(255,255,255,0.06);">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#A1A1AA;font-family:monospace;">
         <div>⚡ Autonomous Gravatar Sync: <strong style="color:#10B981;">Active (24/7)</strong></div>
         <div>🌐 Remote Bridge: <strong style="color:#60A5FA;">Connected</strong></div>
-        <div>⚖️ Governance: <strong style="color:#E2B867;">${escapeHtml(policies.legalYear || 2026)}</strong></div>
+        <div>⚖️ Governance: <strong style="color:#60A5FA;">${escapeHtml(policies.legalYear || 2026)}</strong></div>
       </div>
     </div>
 
     <!-- Footer -->
-    <div style="padding:20px 32px;background-color:#080C14;text-align:center;font-size:11px;color:#64748B;font-family:monospace;">
+    <div style="padding:20px 32px;background-color:#050507;text-align:center;font-size:11px;color:#71717A;font-family:monospace;">
       M R S Portfolio Unified Monthly Intelligence &bull; Strictly Dispatched Once in a Month &bull; Confidential
     </div>
   </div>

@@ -731,7 +731,7 @@ button:active:not(:disabled),
     margin: 0 !important;
     padding: 0 !important;
     background: #FFFFFF !important;
-    color: #0E1626 !important;
+    color: #0F172A !important;
     width: 210mm !important;
     height: 297mm !important;
     max-height: 297mm !important;
@@ -780,7 +780,7 @@ button:active:not(:disabled),
     padding: 0 !important;
     box-sizing: border-box !important;
     background: #FFFFFF !important;
-    color: #0E1626 !important;
+    color: #0F172A !important;
     z-index: 2147483647 !important;
     page-break-after: avoid !important;
     page-break-inside: avoid !important;

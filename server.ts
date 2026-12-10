@@ -2026,26 +2026,26 @@ Dispatched automatically from your M R S Portfolio Backend.
   const safeSubjectHeader = sanitizeEmailSubject(emailSubject);
 
   const htmlContent = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 680px; margin: 0 auto; background: #0B0F19; color: #E5E7EB; border: 1px solid #1F2937; border-radius: 14px; padding: 26px; box-shadow: 0 8px 30px rgba(0,0,0,0.6);">
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 680px; margin: 0 auto; background: #09090B; color: #FAFAFA; border: 1px solid #272B38; border-radius: 14px; padding: 26px; box-shadow: 0 8px 30px rgba(0,0,0,0.6);">
       
       <!-- Top Branding Header -->
-      <div style="border-bottom: 1px solid #1F2937; padding-bottom: 18px; margin-bottom: 22px;">
+      <div style="border-bottom: 1px solid #272B38; padding-bottom: 18px; margin-bottom: 22px;">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-          <span style="background: linear-gradient(135deg, #C5A059, #E2B867); color: #0B0F19; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; padding: 5px 10px; border-radius: 6px; display: inline-block;">MRS Executive CV Audit</span>
-          <span style="font-size: 12px; color: #9CA3AF; font-family: monospace;">${safeDateFormatted}</span>
+          <span style="background: linear-gradient(135deg, #2563EB, #60A5FA); color: #060912; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; padding: 5px 10px; border-radius: 6px; display: inline-block;">MRS Executive CV Audit</span>
+          <span style="font-size: 12px; color: #A1A1AA; font-family: monospace;">${safeDateFormatted}</span>
         </div>
         <h2 style="margin: 0 0 6px 0; color: #FFFFFF; font-size: 22px; font-weight: 700;">Official CV Download Detected</h2>
-        <p style="margin: 0; color: #9CA3AF; font-size: 13.5px;">File: <strong style="color: #E2B867;">${safeFilename}</strong> &nbsp;·&nbsp; Serial: <strong style="color: #60A5FA; font-family: monospace;">${safeDocUniqueId}</strong> &nbsp;·&nbsp; Channel: <span style="color: #A7F3D0;">${safeDownloadMethod}</span></p>
+        <p style="margin: 0; color: #A1A1AA; font-size: 13.5px;">File: <strong style="color: #60A5FA;">${safeFilename}</strong> &nbsp;·&nbsp; Serial: <strong style="color: #93C5FD; font-family: monospace;">${safeDocUniqueId}</strong> &nbsp;·&nbsp; Channel: <span style="color: #A7F3D0;">${safeDownloadMethod}</span></p>
       </div>
 
       <!-- Unique Document Verification Serial Card -->
-      <div style="background: #111827; border: 2px solid #C5A059; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; box-shadow: 0 4px 20px rgba(197, 160, 89, 0.15);">
+      <div style="background: #16181E; border: 2px solid #2563EB; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; box-shadow: 0 4px 20px rgba(37, 99, 235, 0.18);">
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
           <div>
-            <span style="display: block; font-size: 11px; text-transform: uppercase; color: #9CA3AF; letter-spacing: 0.1em; font-weight: 700; margin-bottom: 4px;">
+            <span style="display: block; font-size: 11px; text-transform: uppercase; color: #A1A1AA; letter-spacing: 0.1em; font-weight: 700; margin-bottom: 4px;">
               📄 Official Document Tracking Serial
             </span>
-            <span style="font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace; font-size: 18px; font-weight: 800; color: #E2B867; letter-spacing: 0.06em;">
+            <span style="font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace; font-size: 18px; font-weight: 800; color: #60A5FA; letter-spacing: 0.06em;">
               ${safeDocUniqueId}
             </span>
           </div>
@@ -2053,7 +2053,7 @@ Dispatched automatically from your M R S Portfolio Backend.
             <span style="background: #065F46; color: #34D399; font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.05em; display: inline-block;">
               ✓ Printed on PDF
             </span>
-            <span style="display: block; font-size: 10px; color: #9CA3AF; margin-top: 4px;">
+            <span style="display: block; font-size: 10px; color: #A1A1AA; margin-top: 4px;">
               Exact Match Verified
             </span>
           </div>
@@ -2064,9 +2064,9 @@ Dispatched automatically from your M R S Portfolio Backend.
         faceCid
           ? `
       <!-- Verified Visitor Biometric Face Capture Card -->
-      <div style="background: #111827; border: 2px solid #E2B867; border-radius: 12px; padding: 20px; margin-bottom: 20px; text-align: center; box-shadow: 0 4px 20px rgba(226, 184, 103, 0.18);">
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1F2937; padding-bottom: 10px; margin-bottom: 14px;">
-          <h3 style="margin: 0; font-size: 13px; text-transform: uppercase; color: #E2B867; letter-spacing: 0.08em; font-weight: 800;">
+      <div style="background: #16181E; border: 2px solid #60A5FA; border-radius: 12px; padding: 20px; margin-bottom: 20px; text-align: center; box-shadow: 0 4px 20px rgba(96, 165, 250, 0.18);">
+        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #272B38; padding-bottom: 10px; margin-bottom: 14px;">
+          <h3 style="margin: 0; font-size: 13px; text-transform: uppercase; color: #60A5FA; letter-spacing: 0.08em; font-weight: 800;">
             👤 Verified Visitor Face Capture
           </h3>
           <span style="background: #065F46; color: #34D399; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.05em;">
@@ -2074,9 +2074,9 @@ Dispatched automatically from your M R S Portfolio Backend.
           </span>
         </div>
         <div style="margin: 10px auto; display: inline-block; text-align: center;">
-          <img src="cid:${faceCid}" alt="Verified Visitor Face" style="max-width: 380px; width: 100%; border-radius: 10px; border: 2px solid #374151; box-shadow: 0 6px 20px rgba(0,0,0,0.6); display: block; margin: 0 auto;" />
+          <img src="cid:${faceCid}" alt="Verified Visitor Face" style="max-width: 380px; width: 100%; border-radius: 10px; border: 2px solid #272B38; box-shadow: 0 6px 20px rgba(0,0,0,0.6); display: block; margin: 0 auto;" />
         </div>
-        <p style="margin: 10px 0 0 0; font-size: 12px; color: #9CA3AF;">
+        <p style="margin: 10px 0 0 0; font-size: 12px; color: #A1A1AA;">
           Optical snapshot captured during ICAO Doc 9303 &amp; ISO/IEC 19794-5 biometric human verification (full face, hair, and both ears confirmed).
         </p>
       </div>`
@@ -2084,10 +2084,10 @@ Dispatched automatically from your M R S Portfolio Backend.
       }
 
       <!-- 1. Geo & Network Location Card -->
-      <div style="background: #111827; border: 1px solid #1F2937; border-radius: 10px; padding: 18px; margin-bottom: 16px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; border-bottom: 1px solid #1F2937; padding-bottom: 8px;">
-          <h3 style="margin: 0; font-size: 13px; text-transform: uppercase; color: #E2B867; letter-spacing: 0.08em;">📍 1. Geographical & Network Location</h3>
-          ${safeCountryCode ? `<span style="background: #1F2937; color: #F3F4F6; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px;">${safeCountryCode}</span>` : ""}
+      <div style="background: #16181E; border: 1px solid #272B38; border-radius: 10px; padding: 18px; margin-bottom: 16px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; border-bottom: 1px solid #272B38; padding-bottom: 8px;">
+          <h3 style="margin: 0; font-size: 13px; text-transform: uppercase; color: #60A5FA; letter-spacing: 0.08em;">📍 1. Geographical & Network Location</h3>
+          ${safeCountryCode ? `<span style="background: #1F222C; color: #FAFAFA; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px;">${safeCountryCode}</span>` : ""}
         </div>
         <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
           <tr>
@@ -2120,8 +2120,8 @@ Dispatched automatically from your M R S Portfolio Backend.
       </div>
 
       <!-- 2. Device & Hardware Card -->
-      <div style="background: #111827; border: 1px solid #1F2937; border-radius: 10px; padding: 18px; margin-bottom: 16px;">
-        <h3 style="margin: 0 0 12px 0; font-size: 13px; text-transform: uppercase; color: #E2B867; letter-spacing: 0.08em; border-bottom: 1px solid #1F2937; padding-bottom: 8px;">📱 2. Device & Hardware Profile</h3>
+      <div style="background: #16181E; border: 1px solid #272B38; border-radius: 10px; padding: 18px; margin-bottom: 16px;">
+        <h3 style="margin: 0 0 12px 0; font-size: 13px; text-transform: uppercase; color: #60A5FA; letter-spacing: 0.08em; border-bottom: 1px solid #272B38; padding-bottom: 8px;">📱 2. Device & Hardware Profile</h3>
         <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
           <tr>
             <td style="padding: 5px 0; color: #9CA3AF; width: 140px;"><strong>Device Category:</strong></td>
@@ -2153,63 +2153,63 @@ Dispatched automatically from your M R S Portfolio Backend.
       </div>
 
       <!-- 3. Software, Browser & Environment Card -->
-      <div style="background: #111827; border: 1px solid #1F2937; border-radius: 10px; padding: 18px; margin-bottom: 16px;">
-        <h3 style="margin: 0 0 12px 0; font-size: 13px; text-transform: uppercase; color: #E2B867; letter-spacing: 0.08em; border-bottom: 1px solid #1F2937; padding-bottom: 8px;">💻 3. Operating System & Browser Environment</h3>
+      <div style="background: #16181E; border: 1px solid #272B38; border-radius: 10px; padding: 18px; margin-bottom: 16px;">
+        <h3 style="margin: 0 0 12px 0; font-size: 13px; text-transform: uppercase; color: #60A5FA; letter-spacing: 0.08em; border-bottom: 1px solid #272B38; padding-bottom: 8px;">💻 3. Operating System & Browser Environment</h3>
         <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
           <tr>
-            <td style="padding: 5px 0; color: #9CA3AF; width: 140px;"><strong>Operating System:</strong></td>
-            <td style="padding: 5px 0; color: #F3F4F6; font-weight: 600;">${safeOs} ${safePlatform ? `<span style="color: #9CA3AF;">(${safePlatform})</span>` : ""}</td>
+            <td style="padding: 5px 0; color: #A1A1AA; width: 140px;"><strong>Operating System:</strong></td>
+            <td style="padding: 5px 0; color: #FAFAFA; font-weight: 600;">${safeOs} ${safePlatform ? `<span style="color: #A1A1AA;">(${safePlatform})</span>` : ""}</td>
           </tr>
           <tr>
-            <td style="padding: 5px 0; color: #9CA3AF;"><strong>Web Browser:</strong></td>
-            <td style="padding: 5px 0; color: #F3F4F6; font-weight: 600;">${safeBrowser}</td>
+            <td style="padding: 5px 0; color: #A1A1AA;"><strong>Web Browser:</strong></td>
+            <td style="padding: 5px 0; color: #FAFAFA; font-weight: 600;">${safeBrowser}</td>
           </tr>
           <tr>
-            <td style="padding: 5px 0; color: #9CA3AF;"><strong>Visitor Local Clock:</strong></td>
-            <td style="padding: 5px 0; color: #F3F4F6;">${safeLocalTime} ${safeTimezone ? `<span style="color: #E2B867;">(${safeTimezone} ${safeTimezoneOffset})</span>` : ""}</td>
+            <td style="padding: 5px 0; color: #A1A1AA;"><strong>Visitor Local Clock:</strong></td>
+            <td style="padding: 5px 0; color: #FAFAFA;">${safeLocalTime} ${safeTimezone ? `<span style="color: #60A5FA;">(${safeTimezone} ${safeTimezoneOffset})</span>` : ""}</td>
           </tr>
           <tr>
-            <td style="padding: 5px 0; color: #9CA3AF;"><strong>Preferred Language:</strong></td>
-            <td style="padding: 5px 0; color: #F3F4F6;">${safeLang}</td>
+            <td style="padding: 5px 0; color: #A1A1AA;"><strong>Preferred Language:</strong></td>
+            <td style="padding: 5px 0; color: #FAFAFA;">${safeLang}</td>
           </tr>
           <tr>
-            <td style="padding: 5px 0; color: #9CA3AF;"><strong>Environment Features:</strong></td>
-            <td style="padding: 5px 0; color: #9CA3AF;">${safeEnvFeatures}</td>
+            <td style="padding: 5px 0; color: #A1A1AA;"><strong>Environment Features:</strong></td>
+            <td style="padding: 5px 0; color: #A1A1AA;">${safeEnvFeatures}</td>
           </tr>
         </table>
       </div>
 
       <!-- 4. Session & Traffic Source Card -->
-      <div style="background: #111827; border: 1px solid #1F2937; border-radius: 10px; padding: 18px; margin-bottom: 16px;">
-        <h3 style="margin: 0 0 12px 0; font-size: 13px; text-transform: uppercase; color: #E2B867; letter-spacing: 0.08em; border-bottom: 1px solid #1F2937; padding-bottom: 8px;">🧭 4. Session & Traffic Attribution</h3>
+      <div style="background: #16181E; border: 1px solid #272B38; border-radius: 10px; padding: 18px; margin-bottom: 16px;">
+        <h3 style="margin: 0 0 12px 0; font-size: 13px; text-transform: uppercase; color: #60A5FA; letter-spacing: 0.08em; border-bottom: 1px solid #272B38; padding-bottom: 8px;">🧭 4. Session & Traffic Attribution</h3>
         <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
           <tr>
-            <td style="padding: 5px 0; color: #9CA3AF; width: 140px;"><strong>Site Session Time:</strong></td>
-            <td style="padding: 5px 0; color: #38BDF8; font-weight: 600;">${safeSessionDuration}</td>
+            <td style="padding: 5px 0; color: #A1A1AA; width: 140px;"><strong>Site Session Time:</strong></td>
+            <td style="padding: 5px 0; color: #93C5FD; font-weight: 600;">${safeSessionDuration}</td>
           </tr>
           <tr>
-            <td style="padding: 5px 0; color: #9CA3AF;"><strong>Referrer Source:</strong></td>
-            <td style="padding: 5px 0; color: #F3F4F6; word-break: break-all;">${safeReferrer}</td>
+            <td style="padding: 5px 0; color: #A1A1AA;"><strong>Referrer Source:</strong></td>
+            <td style="padding: 5px 0; color: #FAFAFA; word-break: break-all;">${safeReferrer}</td>
           </tr>
           <tr>
-            <td style="padding: 5px 0; color: #9CA3AF;"><strong>Page URL:</strong></td>
-            <td style="padding: 5px 0; color: #9CA3AF; word-break: break-all; font-family: monospace; font-size: 12px;">${safePageUrl}</td>
+            <td style="padding: 5px 0; color: #A1A1AA;"><strong>Page URL:</strong></td>
+            <td style="padding: 5px 0; color: #A1A1AA; word-break: break-all; font-family: monospace; font-size: 12px;">${safePageUrl}</td>
           </tr>
           ${safeUtmSummary ? `
           <tr>
-            <td style="padding: 5px 0; color: #9CA3AF;"><strong>UTM Campaign:</strong></td>
-            <td style="padding: 5px 0; color: #E2B867;">${safeUtmSummary}</td>
+            <td style="padding: 5px 0; color: #A1A1AA;"><strong>UTM Campaign:</strong></td>
+            <td style="padding: 5px 0; color: #60A5FA;">${safeUtmSummary}</td>
           </tr>` : ""}
         </table>
       </div>
 
       <!-- 5. Complete Raw User-Agent Header -->
-      <div style="background: #1A2234; border-left: 4px solid #C5A059; border-radius: 6px; padding: 14px; margin-bottom: 20px; font-size: 12px;">
-        <span style="color: #9CA3AF; display: block; margin-bottom: 4px; font-weight: 600;">Full Raw User-Agent Header:</span>
-        <code style="color: #CBD5E1; font-size: 11.5px; word-break: break-all; display: block; font-family: monospace;">${safeUserAgent}</code>
+      <div style="background: #1F222C; border-left: 4px solid #2563EB; border-radius: 6px; padding: 14px; margin-bottom: 20px; font-size: 12px;">
+        <span style="color: #A1A1AA; display: block; margin-bottom: 4px; font-weight: 600;">Full Raw User-Agent Header:</span>
+        <code style="color: #D4D4D8; font-size: 11.5px; word-break: break-all; display: block; font-family: monospace;">${safeUserAgent}</code>
       </div>
 
-      <div style="text-align: center; border-top: 1px solid #1F2937; padding-top: 16px; font-size: 11.5px; color: #6B7280;">
+      <div style="text-align: center; border-top: 1px solid #272B38; padding-top: 16px; font-size: 11.5px; color: #71717A;">
         <p style="margin: 0;">Automated Confidential Security Telemetry from M R S Portfolio Backend.</p>
       </div>
     </div>
@@ -3513,38 +3513,38 @@ app.post("/api/inquiries", async (req, res) => {
           subject: sanitizeEmailSubject(`[MRS Inquiry] Direct message from ${senderName}`, 160),
           text: `You received a new portfolio inquiry from ${senderName} (${senderEmail}):\n\n"${senderNote}"\n\nTimestamp: ${new Date().toUTCString()}\nSource: MRS Gravatar Portfolio & Concierge`,
           html: `
-            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #0B0F19; color: #E5E7EB; border: 1px solid #1F2937; border-radius: 12px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);">
-              <div style="border-bottom: 1px solid #1F2937; padding-bottom: 16px; margin-bottom: 20px;">
-                <span style="background: #1D8FF2; color: #FFFFFF; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.1em; padding: 4px 8px; border-radius: 4px; display: inline-block;">MRS Concierge Dispatch</span>
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #09090B; color: #FAFAFA; border: 1px solid #272B38; border-radius: 12px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);">
+              <div style="border-bottom: 1px solid #272B38; padding-bottom: 16px; margin-bottom: 20px;">
+                <span style="background: #2563EB; color: #FFFFFF; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.1em; padding: 4px 8px; border-radius: 4px; display: inline-block;">MRS Concierge Dispatch</span>
                 <h2 style="margin: 12px 0 4px 0; color: #FFFFFF; font-size: 20px;">New Portfolio Inquiry</h2>
-                <p style="margin: 0; color: #9CA3AF; font-size: 13px;">Forwarded directly to ${escapeHtml(destinationEmail)} via Gmail SMTP</p>
+                <p style="margin: 0; color: #A1A1AA; font-size: 13px;">Forwarded directly to ${escapeHtml(destinationEmail)} via Gmail SMTP</p>
               </div>
 
-              <div style="background: #111827; border: 1px solid #1F2937; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+              <div style="background: #16181E; border: 1px solid #272B38; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
                 <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
                   <tr>
-                    <td style="padding: 6px 0; color: #9CA3AF; width: 100px;"><strong>Sender:</strong></td>
-                    <td style="padding: 6px 0; color: #F3F4F6; font-weight: 600;">${safeHtmlName}</td>
+                    <td style="padding: 6px 0; color: #A1A1AA; width: 100px;"><strong>Sender:</strong></td>
+                    <td style="padding: 6px 0; color: #FAFAFA; font-weight: 600;">${safeHtmlName}</td>
                   </tr>
                   <tr>
-                    <td style="padding: 6px 0; color: #9CA3AF;"><strong>Email:</strong></td>
-                    <td style="padding: 6px 0; color: #1D8FF2;"><a href="${safeReplyHref}" style="color: #1D8FF2; text-decoration: none;">${safeHtmlEmail}</a></td>
+                    <td style="padding: 6px 0; color: #A1A1AA;"><strong>Email:</strong></td>
+                    <td style="padding: 6px 0; color: #60A5FA;"><a href="${safeReplyHref}" style="color: #60A5FA; text-decoration: none;">${safeHtmlEmail}</a></td>
                   </tr>
                   <tr>
-                    <td style="padding: 6px 0; color: #9CA3AF;"><strong>Time (UTC):</strong></td>
-                    <td style="padding: 6px 0; color: #9CA3AF;">${new Date().toUTCString()}</td>
+                    <td style="padding: 6px 0; color: #A1A1AA;"><strong>Time (UTC):</strong></td>
+                    <td style="padding: 6px 0; color: #A1A1AA;">${new Date().toUTCString()}</td>
                   </tr>
                 </table>
               </div>
 
-              <div style="background: #1A2234; border-left: 4px solid #1D8FF2; border-radius: 4px; padding: 16px; margin-bottom: 20px;">
-                <h4 style="margin: 0 0 8px 0; font-size: 12px; text-transform: uppercase; color: #9CA3AF; letter-spacing: 0.05em;">Message Content:</h4>
+              <div style="background: #1F222C; border-left: 4px solid #60A5FA; border-radius: 4px; padding: 16px; margin-bottom: 20px;">
+                <h4 style="margin: 0 0 8px 0; font-size: 12px; text-transform: uppercase; color: #A1A1AA; letter-spacing: 0.05em;">Message Content:</h4>
                 <p style="margin: 0; color: #FFFFFF; font-size: 15px; line-height: 1.6; white-space: pre-wrap;">${safeHtmlNote}</p>
               </div>
 
-              <div style="text-align: center; border-top: 1px solid #1F2937; padding-top: 16px; margin-top: 24px; font-size: 12px; color: #6B7280;">
+              <div style="text-align: center; border-top: 1px solid #272B38; padding-top: 16px; margin-top: 24px; font-size: 12px; color: #71717A;">
                 <p style="margin: 0 0 12px 0;">This email was dispatched autonomously by your MRS Gravatar Concierge.</p>
-                <a href="${safeReplySubjectHref}" style="display: inline-block; background: #1D8FF2; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; padding: 8px 18px; border-radius: 6px;">Reply Directly to ${safeHtmlName}</a>
+                <a href="${safeReplySubjectHref}" style="display: inline-block; background: #2563EB; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; padding: 8px 18px; border-radius: 6px;">Reply Directly to ${safeHtmlName}</a>
               </div>
             </div>
           `,

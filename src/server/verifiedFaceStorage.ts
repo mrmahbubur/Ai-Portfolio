@@ -172,75 +172,75 @@ async function sendVerificationNotificationEmail(
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"></head>
-<body style="margin:0;padding:24px;background-color:#0B0F19;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#F8FAFC;">
-  <div style="max-width:620px;margin:0 auto;background-color:#131B2E;border:2px solid #E2B867;border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,0.6);">
+<body style="margin:0;padding:24px;background-color:#09090B;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#FAFAFA;">
+  <div style="max-width:620px;margin:0 auto;background-color:#16181E;border:2px solid #60A5FA;border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,0.6);">
     
     <!-- Header -->
-    <div style="padding:24px 28px;background:linear-gradient(135deg, #131B2E 0%, #1A243B 100%);border-bottom:1px solid rgba(226,184,103,0.3);">
+    <div style="padding:24px 28px;background:linear-gradient(135deg, #16181E 0%, #1F222C 100%);border-bottom:1px solid rgba(96,165,250,0.3);">
       <div style="display:flex;align-items:center;justify-content:space-between;">
-        <span style="font-size:11px;font-family:monospace;color:#E2B867;text-transform:uppercase;letter-spacing:0.1em;font-weight:700;">
+        <span style="font-size:11px;font-family:monospace;color:#60A5FA;text-transform:uppercase;letter-spacing:0.1em;font-weight:700;">
           🛡️ M R S Biometric Verification System
         </span>
         <span style="background:#065F46;color:#34D399;font-size:11px;font-weight:700;padding:3px 10px;border-radius:4px;text-transform:uppercase;letter-spacing:0.05em;">
           ✓ Human Verified
         </span>
       </div>
-      <h2 style="margin:10px 0 4px 0;color:#F8FAFC;font-size:20px;font-weight:700;">
+      <h2 style="margin:10px 0 4px 0;color:#FAFAFA;font-size:20px;font-weight:700;">
         Verified Person Photo Captured &amp; Stored
       </h2>
-      <p style="margin:0;color:#94A3B8;font-size:13px;">
-        Tracking ID: <strong style="color:#60A5FA;font-family:monospace;">${safeId}</strong> &bull; Method: <strong style="color:#E2B867;">${safeMethod}</strong>
+      <p style="margin:0;color:#A1A1AA;font-size:13px;">
+        Tracking ID: <strong style="color:#60A5FA;font-family:monospace;">${safeId}</strong> &bull; Method: <strong style="color:#93C5FD;">${safeMethod}</strong>
       </p>
     </div>
 
     <!-- Verified Person Photo Display -->
-    <div style="padding:24px 28px;background-color:#0E1524;text-align:center;border-bottom:1px solid rgba(255,255,255,0.06);">
-      <div style="display:inline-block;padding:8px;background-color:#131B2E;border:2px solid #E2B867;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,0.5);">
+    <div style="padding:24px 28px;background-color:#111216;text-align:center;border-bottom:1px solid rgba(255,255,255,0.06);">
+      <div style="display:inline-block;padding:8px;background-color:#16181E;border:2px solid #60A5FA;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,0.5);">
         <img src="cid:${cid}" alt="Verified Person Face" style="max-width:340px;width:100%;height:auto;border-radius:10px;display:block;" />
       </div>
-      <div style="margin-top:12px;font-size:12px;color:#94A3B8;">
-        Confidence Score: <strong style="color:#10B981;">${safeConfidence}%</strong> &bull; Stored File: <span style="font-family:monospace;color:#CBD5E1;">${safeFileName}</span>
+      <div style="margin-top:12px;font-size:12px;color:#A1A1AA;">
+        Confidence Score: <strong style="color:#10B981;">${safeConfidence}%</strong> &bull; Stored File: <span style="font-family:monospace;color:#D4D4D8;">${safeFileName}</span>
       </div>
     </div>
 
     <!-- Metadata Details Table -->
     <div style="padding:24px 28px;">
-      <h3 style="margin:0 0 14px 0;font-size:13px;text-transform:uppercase;letter-spacing:0.08em;color:#E2B867;font-family:monospace;">
+      <h3 style="margin:0 0 14px 0;font-size:13px;text-transform:uppercase;letter-spacing:0.08em;color:#60A5FA;font-family:monospace;">
         Visitor &amp; Hardware Profile
       </h3>
       <table style="width:100%;border-collapse:collapse;font-size:13px;">
         <tbody>
           <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
-            <td style="padding:7px 0;color:#94A3B8;width:140px;">Timestamp:</td>
-            <td style="padding:7px 0;color:#F8FAFC;font-family:monospace;">${safeTimestamp}</td>
+            <td style="padding:7px 0;color:#A1A1AA;width:140px;">Timestamp:</td>
+            <td style="padding:7px 0;color:#FAFAFA;font-family:monospace;">${safeTimestamp}</td>
           </tr>
           <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
-            <td style="padding:7px 0;color:#94A3B8;">IP Address:</td>
+            <td style="padding:7px 0;color:#A1A1AA;">IP Address:</td>
             <td style="padding:7px 0;color:#60A5FA;font-family:monospace;font-weight:600;">${safeIp}</td>
           </tr>
           <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
-            <td style="padding:7px 0;color:#94A3B8;">Location:</td>
-            <td style="padding:7px 0;color:#F8FAFC;"><strong>${safeCountry}</strong> ${safeCity ? `(${safeCity})` : ''}</td>
+            <td style="padding:7px 0;color:#A1A1AA;">Location:</td>
+            <td style="padding:7px 0;color:#FAFAFA;"><strong>${safeCountry}</strong> ${safeCity ? `(${safeCity})` : ''}</td>
           </tr>
           ${safeIsp ? `
           <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
-            <td style="padding:7px 0;color:#94A3B8;">ISP / Network:</td>
-            <td style="padding:7px 0;color:#CBD5E1;">${safeIsp}</td>
+            <td style="padding:7px 0;color:#A1A1AA;">ISP / Network:</td>
+            <td style="padding:7px 0;color:#D4D4D8;">${safeIsp}</td>
           </tr>` : ''}
           <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
-            <td style="padding:7px 0;color:#94A3B8;">Device Type:</td>
+            <td style="padding:7px 0;color:#A1A1AA;">Device Type:</td>
             <td style="padding:7px 0;color:#10B981;font-weight:600;">${safeDevice}</td>
           </tr>
           <tr>
-            <td style="padding:7px 0;color:#94A3B8;">User Agent:</td>
-            <td style="padding:7px 0;color:#94A3B8;font-size:11px;font-family:monospace;word-break:break-all;">${safeUa}</td>
+            <td style="padding:7px 0;color:#A1A1AA;">User Agent:</td>
+            <td style="padding:7px 0;color:#A1A1AA;font-size:11px;font-family:monospace;word-break:break-all;">${safeUa}</td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <!-- Footer -->
-    <div style="padding:16px 28px;background-color:#0B0F19;border-top:1px solid rgba(255,255,255,0.08);font-size:11.5px;color:#64748B;">
+    <div style="padding:16px 28px;background-color:#09090B;border-top:1px solid rgba(255,255,255,0.08);font-size:11.5px;color:#71717A;">
       Captured autonomously according to M R S Verification Governance. Stored securely on backend storage at <code>data/verified_faces/${safeFileName}</code>.
     </div>
   </div>

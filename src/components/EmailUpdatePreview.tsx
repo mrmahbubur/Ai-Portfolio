@@ -288,9 +288,9 @@ export const EmailUpdatePreview: React.FC<EmailUpdatePreviewProps> = ({
                 {/* Email Client Window Header */}
                 <div className="px-4 py-2.5 bg-[#16181E] border-b border-[#272B38] text-[11px] font-mono flex items-center justify-between">
                   <div className="flex items-center gap-2 text-[#A1A1AA]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80 inline-block" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80 inline-block" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#3F3F46] inline-block" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#60A5FA]/80 inline-block" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB]/80 inline-block" />
                     <span className="ml-2 text-[#60A5FA]">M R S Updates • Inbox Preview</span>
                   </div>
                   <span className="text-[#71717A]">HTML 5 Email</span>

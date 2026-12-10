@@ -157,7 +157,7 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
           avatarState === 'speaking'
             ? 'bg-cyan-500/20 opacity-100'
             : avatarState === 'thinking'
-            ? 'bg-amber-500/20 opacity-90'
+            ? 'bg-blue-500/20 opacity-90'
             : avatarState === 'listening'
             ? 'bg-cyan-400/25 opacity-100'
             : 'bg-cyan-500/10 opacity-60'

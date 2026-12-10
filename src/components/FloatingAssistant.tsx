@@ -377,7 +377,7 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
           style={{
             perspective: '850px',
             boxShadow: isSpeaking
-              ? `0 0 ${22 + Math.round(vocalIntensity * 18)}px rgba(226, 184, 103, ${0.28 + vocalIntensity * 0.35})`
+              ? `0 0 ${22 + Math.round(vocalIntensity * 18)}px rgba(96, 165, 250, ${0.30 + vocalIntensity * 0.35})`
               : isListening
               ? '0 0 24px rgba(16, 185, 129, 0.32)'
               : undefined,
@@ -440,7 +440,7 @@ export const FloatingAssistant: React.FC<FloatingAssistantProps> = ({
                 {audioEngine.getSpectrumBands(7, audioLevel).map((mag, i) => (
                   <div
                     key={i}
-                    className="w-1 rounded-full bg-[var(--gold)] shadow-[0_0_6px_rgba(226,184,103,0.9)] transition-all duration-75"
+                    className="w-1 rounded-full bg-[var(--accent)] shadow-[0_0_6px_var(--accent-glow)] transition-all duration-75"
                     style={{
                       height: `${Math.max(3, Math.round(3 + mag * 13))}px`,
                       opacity: 0.72 + mag * 0.28,

@@ -177,125 +177,125 @@ export function formatProjectUpdateEmail(project: {
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>${safeTitle} - M R S Platform Launch</title>
     </head>
-    <body style="margin: 0; padding: 0; background-color: #0B0F19; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #F8FAFC; -webkit-font-smoothing: antialiased;">
+    <body style="margin: 0; padding: 0; background-color: #09090B; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #FAFAFA; -webkit-font-smoothing: antialiased;">
       <!-- Hidden Preheader for Inbox Preview -->
-      <div style="display: none; font-size: 1px; color: #0B0F19; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden;">
+      <div style="display: none; font-size: 1px; color: #09090B; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden;">
         New platform update: ${safeTitle} (${safeCategory}). Curated briefing and official access from Camellia (M R S Assistant).
       </div>
 
-      <div style="max-width: 620px; margin: 24px auto; background: #131B2E; border: 1px solid rgba(226, 184, 103, 0.35); border-radius: 16px; overflow: hidden; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);">
+      <div style="max-width: 620px; margin: 24px auto; background: #16181E; border: 1px solid rgba(96, 165, 250, 0.35); border-radius: 16px; overflow: hidden; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);">
         
-        <!-- Top Warm Gold Gradient Accent Bar -->
-        <div style="background: linear-gradient(90deg, #E2B867 0%, #F3D08A 50%, #D4A045 100%); height: 4px;"></div>
+        <!-- Top Royal Cobalt Gradient Accent Bar -->
+        <div style="background: linear-gradient(90deg, #60A5FA 0%, #93C5FD 50%, #2563EB 100%); height: 4px;"></div>
         
         <!-- Header -->
-        <div style="padding: 26px 30px 18px 30px; border-bottom: 1px solid #1E293B;">
+        <div style="padding: 26px 30px 18px 30px; border-bottom: 1px solid #272B38;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-            <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #E2B867; text-transform: uppercase;">
+            <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #60A5FA; text-transform: uppercase;">
               M R S PORTFOLIO &amp; PLATFORM HUB
             </div>
-            <span style="background: rgba(226, 184, 103, 0.16); color: #E2B867; border: 1px solid rgba(226, 184, 103, 0.45); font-size: 10px; font-family: ui-monospace, monospace; font-weight: 700; text-transform: uppercase; padding: 3px 10px; border-radius: 9999px; letter-spacing: 0.05em;">
+            <span style="background: rgba(96, 165, 250, 0.16); color: #60A5FA; border: 1px solid rgba(96, 165, 250, 0.45); font-size: 10px; font-family: ui-monospace, monospace; font-weight: 700; text-transform: uppercase; padding: 3px 10px; border-radius: 9999px; letter-spacing: 0.05em;">
               ${safeBadge}
             </span>
           </div>
           <h1 style="margin: 0 0 6px 0; font-size: 23px; font-weight: 700; color: #FFFFFF; font-family: Georgia, 'Times New Roman', serif; line-height: 1.3;">
             Platform Update: ${safeTitle}
           </h1>
-          <p style="margin: 0; font-size: 13px; color: #94A3B8; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+          <p style="margin: 0; font-size: 13px; color: #A1A1AA; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
             Curated announcement delivered by Camellia (M R S Assistant) • Speaking with Claude AI Female Voice
           </p>
         </div>
 
         <!-- Assistant Greeting & Commentary -->
         <div style="padding: 26px 30px 14px 30px;">
-          <p style="margin: 0 0 16px 0; font-size: 15px; color: #E2E8F0; line-height: 1.6;">${safeGreeting}</p>
+          <p style="margin: 0 0 16px 0; font-size: 15px; color: #E4E4E7; line-height: 1.6;">${safeGreeting}</p>
           
-          <div style="background: #0B0F19; border-left: 3px solid #E2B867; border-radius: 10px; padding: 16px 20px; margin-bottom: 24px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);">
-            <div style="font-family: ui-monospace, monospace; font-size: 10px; color: #E2B867; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">
+          <div style="background: #09090B; border-left: 3px solid #60A5FA; border-radius: 10px; padding: 16px 20px; margin-bottom: 24px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);">
+            <div style="font-family: ui-monospace, monospace; font-size: 10px; color: #60A5FA; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">
               AI Concierge Briefing
             </div>
-            <p style="margin: 0; font-size: 14px; line-height: 1.65; color: #CBD5E1; font-style: italic;">
+            <p style="margin: 0; font-size: 14px; line-height: 1.65; color: #D4D4D8; font-style: italic;">
               "${safeNote}"
             </p>
-            <div style="margin-top: 10px; font-size: 12px; color: #E2B867; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+            <div style="margin-top: 10px; font-size: 12px; color: #60A5FA; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
               — Camellia, M R S Assistant (Claude AI Female Voice Model • Personal Concierge for M R S)
             </div>
           </div>
 
           <!-- Feature Spotlight Card -->
-          <div style="background: #182238; border: 1px solid #2A3859; border-radius: 12px; padding: 22px; margin-bottom: 24px;">
-            <div style="font-family: ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #E2B867; font-weight: 700; margin-bottom: 8px;">
+          <div style="background: #1F222C; border: 1px solid #272B38; border-radius: 12px; padding: 22px; margin-bottom: 24px;">
+            <div style="font-family: ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #60A5FA; font-weight: 700; margin-bottom: 8px;">
               ${safeCategory}
             </div>
             <h2 style="margin: 0 0 10px 0; font-size: 19px; color: #FFFFFF; font-weight: 700; font-family: Georgia, serif;">
               ${safeTitle}
             </h2>
-            <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #CBD5E1;">
+            <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #D4D4D8;">
               ${safeDesc}
             </p>
             
-            <div style="background: #0F172A; border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; border: 1px solid #1E293B;">
-              <span style="font-family: ui-monospace, monospace; font-size: 11px; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">System Stack:</span>
-              <span style="font-family: ui-monospace, monospace; font-size: 11px; color: #E2B867; margin-left: 6px;">${safeTagsList}</span>
+            <div style="background: #111216; border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; border: 1px solid #272B38;">
+              <span style="font-family: ui-monospace, monospace; font-size: 11px; color: #A1A1AA; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">System Stack:</span>
+              <span style="font-family: ui-monospace, monospace; font-size: 11px; color: #60A5FA; margin-left: 6px;">${safeTagsList}</span>
             </div>
             
             <!-- Primary Action Button: THIS SITE LINK ONLY -->
             <div>
-              <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #E2B867 0%, #D4A045 100%); color: #0B0F19; font-weight: 800; font-size: 13px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.08em; text-decoration: none; padding: 13px 28px; border-radius: 8px; box-shadow: 0 4px 14px rgba(226, 184, 103, 0.35); text-align: center;">
+              <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #60A5FA 0%, #2563EB 100%); color: #060912; font-weight: 800; font-size: 13px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.08em; text-decoration: none; padding: 13px 28px; border-radius: 8px; box-shadow: 0 4px 14px rgba(96, 165, 250, 0.35); text-align: center;">
                 Explore on This Site ↗
               </a>
-              <div style="margin-top: 10px; font-family: ui-monospace, monospace; font-size: 11px; color: #94A3B8;">
-                Direct link: <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="color: #E2B867; text-decoration: underline; word-break: break-all;">${safeTargetUrl}</a>
+              <div style="margin-top: 10px; font-family: ui-monospace, monospace; font-size: 11px; color: #A1A1AA;">
+                Direct link: <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="color: #60A5FA; text-decoration: underline; word-break: break-all;">${safeTargetUrl}</a>
               </div>
             </div>
           </div>
 
           <!-- Featured Platform & Projects Hub Link -->
-          <div style="background: #0F172A; border: 1px solid #2A3859; border-radius: 12px; padding: 18px 20px; margin-bottom: 22px;">
+          <div style="background: #111216; border: 1px solid #272B38; border-radius: 12px; padding: 18px 20px; margin-bottom: 22px;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-              <span style="font-family: ui-monospace, monospace; font-size: 11px; color: #E2B867; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700;">
+              <span style="font-family: ui-monospace, monospace; font-size: 11px; color: #60A5FA; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700;">
                 ★ Featured Platform &amp; Projects Link
               </span>
-              <span style="background: rgba(226, 184, 103, 0.15); color: #E2B867; border: 1px solid rgba(226, 184, 103, 0.35); font-size: 10px; font-family: ui-monospace, monospace; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">
+              <span style="background: rgba(96, 165, 250, 0.15); color: #60A5FA; border: 1px solid rgba(96, 165, 250, 0.35); font-size: 10px; font-family: ui-monospace, monospace; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">
                 FEATURED HUB
               </span>
             </div>
-            <p style="margin: 0 0 12px 0; font-size: 13px; color: #CBD5E1; line-height: 1.55;">
+            <p style="margin: 0 0 12px 0; font-size: 13px; color: #D4D4D8; line-height: 1.55;">
               Explore M R S’s premier interactive AI concierge platform, full portfolio directory, verified certifications, and live web management showcase:
             </p>
             <div>
-              <a href="${safeFeaturedUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #1E293B; border: 1px solid #E2B867; color: #F8FAFC; font-weight: 700; font-size: 12px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; padding: 10px 20px; border-radius: 6px;">
+              <a href="${safeFeaturedUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #1F222C; border: 1px solid #60A5FA; color: #FAFAFA; font-weight: 700; font-size: 12px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; padding: 10px 20px; border-radius: 6px;">
                 Open Featured Platform: mrxshahin.ai.studio ↗
               </a>
-              <div style="margin-top: 8px; font-family: ui-monospace, monospace; font-size: 11px; color: #94A3B8;">
-                Direct Hub URL: <a href="${safeFeaturedUrl}" target="_blank" rel="noopener noreferrer" style="color: #E2B867; text-decoration: underline; word-break: break-all;">${safeFeaturedUrl}</a>
+              <div style="margin-top: 8px; font-family: ui-monospace, monospace; font-size: 11px; color: #A1A1AA;">
+                Direct Hub URL: <a href="${safeFeaturedUrl}" target="_blank" rel="noopener noreferrer" style="color: #60A5FA; text-decoration: underline; word-break: break-all;">${safeFeaturedUrl}</a>
               </div>
             </div>
           </div>
 
           <!-- Open Access Guarantee -->
-          <div style="border-top: 1px solid #1E293B; padding-top: 18px; margin-bottom: 18px;">
-            <h4 style="margin: 0 0 6px 0; font-size: 12px; font-family: ui-monospace, monospace; text-transform: uppercase; color: #E2B867; letter-spacing: 0.08em; font-weight: 700;">
+          <div style="border-top: 1px solid #272B38; padding-top: 18px; margin-bottom: 18px;">
+            <h4 style="margin: 0 0 6px 0; font-size: 12px; font-family: ui-monospace, monospace; text-transform: uppercase; color: #60A5FA; letter-spacing: 0.08em; font-weight: 700;">
               Always Connected with M R S
             </h4>
-            <p style="margin: 0; font-size: 13px; color: #94A3B8; line-height: 1.55;">
+            <p style="margin: 0; font-size: 13px; color: #A1A1AA; line-height: 1.55;">
               You are receiving this update because you subscribed on M R S’s official platform. Visitors never need an account to browse, but subscribers receive early access to every new web tool, IT service, and portfolio upgrade directly on this site.
             </p>
           </div>
         </div>
 
         <!-- Footer: THIS SITE & FEATURED HUB LINKS -->
-        <div style="background: #0B0F19; border-top: 1px solid #1E293B; padding: 22px 30px; text-align: center; font-size: 12px; color: #64748B; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
-          <p style="margin: 0 0 8px 0; font-weight: 600; color: #94A3B8; font-family: ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;">
+        <div style="background: #09090B; border-top: 1px solid #272B38; padding: 22px 30px; text-align: center; font-size: 12px; color: #71717A; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+          <p style="margin: 0 0 8px 0; font-weight: 600; color: #A1A1AA; font-family: ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;">
             M R S • Certified IT Support Professional, Web Manager &amp; Digital Entrepreneur
           </p>
           <p style="margin: 0 0 6px 0; font-family: ui-monospace, monospace; font-size: 11px;">
-            <a href="${safeFeaturedUrl}" target="_blank" rel="noopener noreferrer" style="color: #E2B867; text-decoration: none; font-weight: 700;">
+            <a href="${safeFeaturedUrl}" target="_blank" rel="noopener noreferrer" style="color: #60A5FA; text-decoration: none; font-weight: 700;">
               Featured Platform &amp; Projects: ${safeFeaturedUrl}
             </a>
           </p>
           <p style="margin: 0; font-family: ui-monospace, monospace; font-size: 11px;">
-            <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="color: #94A3B8; text-decoration: none;">
+            <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="color: #A1A1AA; text-decoration: none;">
               Visit M R S Official Site (${safeTargetUrl})
             </a>
           </p>
@@ -341,49 +341,49 @@ export function formatWelcomeSubscriberEmail(recipientEmail: string, recipientNa
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>Welcome to M R S Updates</title>
     </head>
-    <body style="margin: 0; padding: 0; background-color: #0B0F19; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #F8FAFC; -webkit-font-smoothing: antialiased;">
-      <div style="display: none; font-size: 1px; color: #0B0F19; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden;">
+    <body style="margin: 0; padding: 0; background-color: #09090B; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #FAFAFA; -webkit-font-smoothing: antialiased;">
+      <div style="display: none; font-size: 1px; color: #09090B; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden;">
         Welcome to M R S Platform Updates! You are now connected with Camellia (M R S Assistant).
       </div>
 
-      <div style="max-width: 600px; margin: 24px auto; background: #131B2E; border: 1px solid rgba(226, 184, 103, 0.35); border-radius: 16px; overflow: hidden; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);">
+      <div style="max-width: 600px; margin: 24px auto; background: #16181E; border: 1px solid rgba(96, 165, 250, 0.35); border-radius: 16px; overflow: hidden; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);">
         <!-- Top Accent Gradient -->
-        <div style="background: linear-gradient(90deg, #E2B867 0%, #F3D08A 50%, #D4A045 100%); height: 4px;"></div>
+        <div style="background: linear-gradient(90deg, #60A5FA 0%, #93C5FD 50%, #2563EB 100%); height: 4px;"></div>
         
         <!-- Header -->
-        <div style="padding: 26px 30px 18px 30px; border-bottom: 1px solid #1E293B;">
-          <span style="font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #E2B867; text-transform: uppercase;">
+        <div style="padding: 26px 30px 18px 30px; border-bottom: 1px solid #272B38;">
+          <span style="font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #60A5FA; text-transform: uppercase;">
             ALWAYS CONNECTED
           </span>
           <h1 style="margin: 8px 0 4px 0; font-size: 23px; font-weight: 700; color: #FFFFFF; font-family: Georgia, 'Times New Roman', serif;">
             Welcome to M R S Updates
           </h1>
-          <p style="margin: 0; font-size: 13px; color: #94A3B8; font-family: ui-monospace, monospace;">
+          <p style="margin: 0; font-size: 13px; color: #A1A1AA; font-family: ui-monospace, monospace;">
             Subscribed with ${escapeHtml(recipientEmail)}
           </p>
         </div>
 
         <!-- Body -->
         <div style="padding: 26px 30px;">
-          <p style="margin: 0 0 16px 0; font-size: 15px; color: #E2E8F0; line-height: 1.6;">${escapeHtml(nameGreeting)}</p>
+          <p style="margin: 0 0 16px 0; font-size: 15px; color: #E4E4E7; line-height: 1.6;">${escapeHtml(nameGreeting)}</p>
           
-          <div style="background: #0B0F19; border-left: 3px solid #E2B867; border-radius: 10px; padding: 16px 20px; margin-bottom: 22px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);">
-            <div style="font-family: ui-monospace, monospace; font-size: 10px; color: #E2B867; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">
+          <div style="background: #09090B; border-left: 3px solid #60A5FA; border-radius: 10px; padding: 16px 20px; margin-bottom: 22px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);">
+            <div style="font-family: ui-monospace, monospace; font-size: 10px; color: #60A5FA; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">
               Personal Welcome from Camellia (M R S Assistant)
             </div>
-            <p style="margin: 0; font-size: 14px; line-height: 1.65; color: #CBD5E1; font-style: italic;">
+            <p style="margin: 0; font-size: 14px; line-height: 1.65; color: #D4D4D8; font-style: italic;">
               "I am <strong>Camellia</strong>, M R S Assistant, speaking with my signature Claude AI female voice. Thank you for subscribing! As M R S creates new featured platforms, web systems, and IT support solutions, I will keep you informed with tailored briefings."
             </p>
-            <p style="margin: 8px 0 0 0; font-size: 11px; color: #E2B867; font-weight: 600; font-family: ui-monospace, monospace;">
+            <p style="margin: 8px 0 0 0; font-size: 11px; color: #60A5FA; font-weight: 600; font-family: ui-monospace, monospace;">
               — Camellia, M R S Assistant (Claude AI Female Voice Persona)
             </p>
           </div>
 
-          <div style="background: #182238; border: 1px solid #2A3859; border-radius: 12px; padding: 18px 20px; margin-bottom: 24px;">
-            <h3 style="margin: 0 0 12px 0; font-size: 12px; font-family: ui-monospace, monospace; text-transform: uppercase; color: #E2B867; letter-spacing: 0.08em; font-weight: 700;">
+          <div style="background: #1F222C; border: 1px solid #272B38; border-radius: 12px; padding: 18px 20px; margin-bottom: 24px;">
+            <h3 style="margin: 0 0 12px 0; font-size: 12px; font-family: ui-monospace, monospace; text-transform: uppercase; color: #60A5FA; letter-spacing: 0.08em; font-weight: 700;">
               Subscriber Privileges
             </h3>
-            <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #CBD5E1; line-height: 1.7;">
+            <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #D4D4D8; line-height: 1.7;">
               <li>Instant email alerts when a new project or platform launches</li>
               <li>Architectural overviews and technical stack breakdowns</li>
               <li>Direct 1-click access to explore on this site</li>
@@ -393,40 +393,40 @@ export function formatWelcomeSubscriberEmail(recipientEmail: string, recipientNa
 
           <!-- Primary CTA Button & Featured Platform Links -->
           <div style="text-align: left; margin-bottom: 18px;">
-            <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #E2B867 0%, #D4A045 100%); color: #0B0F19; font-weight: 800; font-size: 13px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.08em; text-decoration: none; padding: 12px 26px; border-radius: 8px; box-shadow: 0 4px 14px rgba(226, 184, 103, 0.35);">
+            <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #60A5FA 0%, #2563EB 100%); color: #060912; font-weight: 800; font-size: 13px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.08em; text-decoration: none; padding: 12px 26px; border-radius: 8px; box-shadow: 0 4px 14px rgba(96, 165, 250, 0.35);">
               Explore on This Site ↗
             </a>
-            <div style="margin-top: 8px; font-family: ui-monospace, monospace; font-size: 11px; color: #94A3B8;">
-              Direct link: <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="color: #E2B867; text-decoration: underline; word-break: break-all;">${safeTargetUrl}</a>
+            <div style="margin-top: 8px; font-family: ui-monospace, monospace; font-size: 11px; color: #A1A1AA;">
+              Direct link: <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="color: #60A5FA; text-decoration: underline; word-break: break-all;">${safeTargetUrl}</a>
             </div>
           </div>
 
           <!-- Featured Platform & Projects Hub Link -->
-          <div style="background: #0F172A; border: 1px solid #2A3859; border-radius: 12px; padding: 14px 18px; margin-bottom: 16px;">
-            <div style="font-family: ui-monospace, monospace; font-size: 11px; color: #E2B867; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; margin-bottom: 6px;">
+          <div style="background: #111216; border: 1px solid #272B38; border-radius: 12px; padding: 14px 18px; margin-bottom: 16px;">
+            <div style="font-family: ui-monospace, monospace; font-size: 11px; color: #60A5FA; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; margin-bottom: 6px;">
               ★ Featured Platform &amp; Projects Hub
             </div>
-            <div style="font-size: 12px; color: #CBD5E1; margin-bottom: 8px;">
+            <div style="font-size: 12px; color: #D4D4D8; margin-bottom: 8px;">
               Interactive voice AI concierge, full digital showcase &amp; project index:
             </div>
-            <a href="${safeFeaturedUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; color: #E2B867; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; text-decoration: underline; word-break: break-all;">
+            <a href="${safeFeaturedUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; color: #60A5FA; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; text-decoration: underline; word-break: break-all;">
               ${safeFeaturedUrl} ↗
             </a>
           </div>
         </div>
 
         <!-- Footer: THIS SITE & FEATURED HUB -->
-        <div style="background: #0B0F19; border-top: 1px solid #1E293B; padding: 20px 30px; text-align: center; font-size: 12px; color: #64748B;">
-          <p style="margin: 0 0 8px 0; font-weight: 600; color: #94A3B8; font-family: ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;">
+        <div style="background: #09090B; border-top: 1px solid #272B38; padding: 20px 30px; text-align: center; font-size: 12px; color: #71717A;">
+          <p style="margin: 0 0 8px 0; font-weight: 600; color: #A1A1AA; font-family: ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;">
             M R S • Certified IT Support Professional &amp; Web Manager
           </p>
           <p style="margin: 0 0 6px 0; font-family: ui-monospace, monospace; font-size: 11px;">
-            <a href="${safeFeaturedUrl}" target="_blank" rel="noopener noreferrer" style="color: #E2B867; text-decoration: none; font-weight: 700;">
+            <a href="${safeFeaturedUrl}" target="_blank" rel="noopener noreferrer" style="color: #60A5FA; text-decoration: none; font-weight: 700;">
               Featured Platform: ${safeFeaturedUrl}
             </a>
           </p>
           <p style="margin: 0; font-family: ui-monospace, monospace; font-size: 11px;">
-            <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="color: #94A3B8; text-decoration: none;">
+            <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="color: #A1A1AA; text-decoration: none;">
               Visit M R S Official Site (${safeTargetUrl})
             </a>
           </p>

@@ -25,9 +25,9 @@ async function loadCircularAvatarBase64(imageUrl?: string): Promise<string | nul
           return;
         }
 
-        // 1. Pre-fill entire square canvas with the exact sidebar background color (#0E1626 / rgb(14, 22, 38))
+        // 1. Pre-fill entire square canvas with the exact sidebar background color (#09090B / rgb(9, 9, 11))
         // This guarantees that the 4 corners outside the circular mask match the sidebar perfectly and eliminates the 4 white corner dots
-        ctx.fillStyle = '#0E1626';
+        ctx.fillStyle = '#09090B';
         ctx.fillRect(0, 0, size, size);
 
         // 2. Draw circular clipping mask
@@ -59,11 +59,11 @@ async function loadCircularAvatarBase64(imageUrl?: string): Promise<string | nul
 
 /**
  * Generates the customized executive CV PDF with a full premium design:
- * - Palette: Deep charcoal-navy + muted bronze-gold
+ * - Palette: Obsidian Carbon (#09090B) + Royal Cobalt (#60A5FA / #1D4ED8)
  * - Typography: Serif for name, clean sans elsewhere with letter-spaced headings
- * - Photo: Thin gold ring border
- * - Headings: Solid gold left-accent bar in main column; gold square bullets throughout
- * - Top gold band: Slim accent strip across the header
+ * - Photo: Thin Royal Cobalt ring border
+ * - Headings: Solid Royal Cobalt left-accent bar in main column; cobalt square bullets throughout
+ * - Top cobalt band: Slim accent strip across the header
  * - Single-page fit guarantee
  */
 export async function generateMrsCvPdf(
@@ -94,22 +94,26 @@ export async function generateMrsCvPdf(
   const mainWidth = 126;
   const rightMargin = mainX + mainWidth;
 
-  // 1. Top Slim Gold Accent Band (across entire page header)
-  doc.setFillColor(197, 160, 89); // Muted Bronze-Gold (#C5A059)
+  // 1. Top Slim Royal Cobalt Accent Band (across entire page header)
+  doc.setFillColor(29, 78, 216); // Royal Cobalt (#1D4ED8)
   doc.rect(0, 0, pageWidth, 2.2, 'F');
 
-  // 2. Left Sidebar Background (Deep Charcoal-Navy #0E1626)
-  doc.setFillColor(14, 22, 38);
+  // 2. Left Sidebar Background (Obsidian Carbon #09090B)
+  doc.setFillColor(9, 9, 11);
   doc.rect(0, 2.2, sidebarWidth, pageHeight - 2.2, 'F');
 
-  // Subtle Sidebar Right Border (Muted Bronze-Gold hairline)
-  doc.setDrawColor(197, 160, 89);
+  // Subtle Sidebar Right Border (Royal Cobalt hairline)
+  doc.setDrawColor(96, 165, 250);
   doc.setLineWidth(0.4);
   doc.line(sidebarWidth, 2.2, sidebarWidth, pageHeight);
 
-  // Helper to draw clean geometric gold square bullets
-  const drawGoldSquareBullet = (x: number, y: number, size = 1.2) => {
-    doc.setFillColor(197, 160, 89);
+  // Helper to draw clean geometric cobalt square bullets (light cobalt on dark sidebar, deep cobalt on white sheet)
+  const drawSidebarBullet = (x: number, y: number, size = 1.2) => {
+    doc.setFillColor(96, 165, 250);
+    doc.rect(x, y - 2.0, size, size, 'F');
+  };
+  const drawMainBullet = (x: number, y: number, size = 1.2) => {
+    doc.setFillColor(29, 78, 216);
     doc.rect(x, y - 2.0, size, size, 'F');
   };
 
@@ -134,15 +138,15 @@ export async function generateMrsCvPdf(
         undefined,
         'FAST'
       );
-      // Clean circular outer masks in sidebar background color (#0E1626) to guarantee no corner dots
-      doc.setDrawColor(14, 22, 38);
+      // Clean circular outer masks in sidebar background color (#09090B) to guarantee no corner dots
+      doc.setDrawColor(9, 9, 11);
       doc.setLineWidth(8);
       doc.circle(avatarCenterX, avatarCenterY, avatarRadius + 4, 'S');
       doc.setLineWidth(8);
       doc.circle(avatarCenterX, avatarCenterY, avatarRadius + 11, 'S');
 
-      // Thin gold ring border framing the circular photo
-      doc.setDrawColor(197, 160, 89);
+      // Thin Royal Cobalt ring border framing the circular photo
+      doc.setDrawColor(96, 165, 250);
       doc.setLineWidth(0.6);
       doc.circle(avatarCenterX, avatarCenterY, avatarRadius, 'S');
     } catch (e) {
@@ -172,8 +176,8 @@ export async function generateMrsCvPdf(
   doc.text(lastName, avatarCenterX, sideY, { align: 'center' });
   sideY += 5.2;
 
-  // 5. Role Subtitles (Muted Bronze-Gold with clean tracking in Sans, synced live from roleTitle)
-  doc.setTextColor(197, 160, 89);
+  // 5. Role Subtitles (Royal Cobalt Sky with clean tracking in Sans, synced live from roleTitle)
+  doc.setTextColor(96, 165, 250);
   doc.setFont(sansFont, 'bold');
   doc.setFontSize(6.0);
 
@@ -185,18 +189,18 @@ export async function generateMrsCvPdf(
 
   sideY += 3.0;
 
-  // Sidebar Helper for Section Headings with Gold Left-Accent Bar
+  // Sidebar Helper for Section Headings with Cobalt Left-Accent Bar
   const drawSidebarHeading = (titleWithSpacing: string, yPos: number): number => {
-    // Gold Left Accent Bar
-    doc.setFillColor(197, 160, 89);
+    // Cobalt Left Accent Bar
+    doc.setFillColor(96, 165, 250);
     doc.rect(7, yPos - 3.2, 1.6, 3.8, 'F');
 
-    doc.setTextColor(197, 160, 89);
+    doc.setTextColor(96, 165, 250);
     doc.setFont(sansFont, 'bold');
     doc.setFontSize(7.2);
     doc.text(titleWithSpacing, 10.5, yPos);
 
-    doc.setDrawColor(197, 160, 89);
+    doc.setDrawColor(96, 165, 250);
     doc.setLineWidth(0.2);
     doc.line(10.5, yPos + 1.2, sidebarWidth - 7, yPos + 1.2);
 
@@ -234,7 +238,7 @@ export async function generateMrsCvPdf(
   doc.setTextColor(226, 232, 240);
 
   liveCv.coreSkills.forEach((skill) => {
-    drawGoldSquareBullet(7, sideY, 1.1);
+    drawSidebarBullet(7, sideY, 1.1);
     const wrapped = doc.splitTextToSize(skill, sidebarWidth - 17);
     wrapped.forEach((line: string) => {
       doc.text(line, 10, sideY);
@@ -252,7 +256,7 @@ export async function generateMrsCvPdf(
   doc.setTextColor(226, 232, 240);
 
   liveCv.techStack.forEach((tool) => {
-    drawGoldSquareBullet(7, sideY, 1.1);
+    drawSidebarBullet(7, sideY, 1.1);
     const wrapped = doc.splitTextToSize(tool, sidebarWidth - 17);
     wrapped.forEach((line: string) => {
       doc.text(line, 10, sideY);
@@ -276,7 +280,7 @@ export async function generateMrsCvPdf(
   ];
 
   languages.forEach((lang) => {
-    drawGoldSquareBullet(7, sideY, 1.1);
+    drawSidebarBullet(7, sideY, 1.1);
     doc.text(`${lang.name} — ${lang.level}`, 10, sideY);
     sideY += 3.3;
   });
@@ -297,7 +301,7 @@ export async function generateMrsCvPdf(
   ];
 
   certs.forEach((cert) => {
-    drawGoldSquareBullet(7, sideY, 1.1);
+    drawSidebarBullet(7, sideY, 1.1);
     const wrapped = doc.splitTextToSize(cert, sidebarWidth - 17);
     wrapped.forEach((line: string) => {
       doc.text(line, 10, sideY);
@@ -315,7 +319,7 @@ export async function generateMrsCvPdf(
   doc.setTextColor(226, 232, 240);
 
   liveCv.interests.forEach((interest) => {
-    drawGoldSquareBullet(7, sideY, 1.1);
+    drawSidebarBullet(7, sideY, 1.1);
     const wrapped = doc.splitTextToSize(interest, sidebarWidth - 17);
     wrapped.forEach((line: string) => {
       doc.text(line, 10, sideY);
@@ -346,7 +350,7 @@ export async function generateMrsCvPdf(
   ];
 
   detailsList.forEach((detail) => {
-    drawGoldSquareBullet(7, sideY, 1.1);
+    drawSidebarBullet(7, sideY, 1.1);
     doc.text(detail, 10, sideY);
     sideY += 3.3;
   });
@@ -357,25 +361,25 @@ export async function generateMrsCvPdf(
   const boxW = sidebarWidth - 12;
   const boxH = 15;
 
-  doc.setFillColor(21, 30, 46); // elevated panel (#151E2E)
+  doc.setFillColor(22, 24, 30); // elevated obsidian panel (#16181E)
   doc.roundedRect(boxX, boxY, boxW, boxH, 1.2, 1.2, 'F');
-  doc.setDrawColor(197, 160, 89); // gold hairline
+  doc.setDrawColor(96, 165, 250); // Royal Cobalt hairline
   doc.setLineWidth(0.25);
   doc.roundedRect(boxX, boxY, boxW, boxH, 1.2, 1.2, 'S');
 
   doc.setFont(sansFont, 'bold');
   doc.setFontSize(5.2);
-  doc.setTextColor(197, 160, 89); // Gold
+  doc.setTextColor(96, 165, 250); // Royal Cobalt
   doc.text('DOCUMENT VERIFICATION SERIAL', boxX + boxW / 2, boxY + 4.2, { align: 'center' });
 
   doc.setFont(sansFont, 'bold');
   doc.setFontSize(6.2);
-  doc.setTextColor(248, 250, 252); // Crisp white
+  doc.setTextColor(250, 250, 250); // Crisp white
   doc.text(activeDocId, boxX + boxW / 2, boxY + 8.8, { align: 'center' });
 
   doc.setFont(bodySansFont, 'normal');
   doc.setFontSize(4.6);
-  doc.setTextColor(148, 163, 184); // Muted slate
+  doc.setTextColor(161, 161, 170); // Neutral ash
   doc.text('Biometric Verified · Official Copy', boxX + boxW / 2, boxY + 12.8, { align: 'center' });
 
   // ==========================================
@@ -385,12 +389,12 @@ export async function generateMrsCvPdf(
   // --- TOP RIGHT DOCUMENT VERIFICATION SERIAL & CONFIDENTIAL BADGE ---
   doc.setFont(sansFont, 'bold');
   doc.setFontSize(5.0);
-  doc.setTextColor(148, 163, 184);
+  doc.setTextColor(100, 116, 139);
   doc.text('CONFIDENTIAL · OFFICIAL DOCUMENT', rightMargin, 7.8, { align: 'right' });
 
   doc.setFont(sansFont, 'bold');
   doc.setFontSize(5.8);
-  doc.setTextColor(197, 160, 89);
+  doc.setTextColor(29, 78, 216);
   doc.text(`DOC SERIAL: ${activeDocId}`, rightMargin, 11.2, { align: 'right' });
 
   // --- SUBTLE FIXED CONFIDENTIAL WATERMARK ---
@@ -401,11 +405,11 @@ export async function generateMrsCvPdf(
 
     // Apply delicate, readable watermark tone
     if (tone === 'subtle-gold') {
-      doc.setTextColor(244, 239, 226); // Delicate Champagne-Gold tint
+      doc.setTextColor(238, 244, 255); // Delicate Cobalt whisper tint
     } else if (tone === 'extra-faint') {
-      doc.setTextColor(248, 249, 251); // Extra-Faint Whisper Slate
+      doc.setTextColor(246, 248, 252); // Extra-Faint Whisper Slate
     } else {
-      doc.setTextColor(236, 240, 246); // Neutral Slate
+      doc.setTextColor(235, 240, 248); // Neutral Slate
     }
 
     doc.setFont(sansFont, 'bold');
@@ -424,14 +428,14 @@ export async function generateMrsCvPdf(
 
   let mainY = 14;
 
-  // Main Heading with Solid Gold Left-Accent Bar & Letter-Spaced Title
+  // Main Heading with Solid Royal Cobalt Left-Accent Bar & Letter-Spaced Title
   const drawMainHeading = (titleWithSpacing: string, yPos: number): number => {
-    // Solid Gold Left-Accent Bar
-    doc.setFillColor(197, 160, 89);
+    // Solid Royal Cobalt Left-Accent Bar
+    doc.setFillColor(29, 78, 216);
     doc.rect(mainX, yPos - 3.8, 2.4, 4.8, 'F');
 
-    // Title Text in Deep Charcoal-Navy (#0E1626)
-    doc.setTextColor(14, 22, 38);
+    // Title Text in Obsidian Ink (#09090B)
+    doc.setTextColor(9, 9, 11);
     doc.setFont(sansFont, 'bold');
     doc.setFontSize(9.5);
     doc.text(titleWithSpacing, mainX + 4.8, yPos);
@@ -463,7 +467,7 @@ export async function generateMrsCvPdf(
   doc.setTextColor(30, 41, 59);
 
   liveCv.whatICanHelpWith.forEach((item) => {
-    drawGoldSquareBullet(mainX + 0.5, mainY, 1.2);
+    drawMainBullet(mainX + 0.5, mainY, 1.2);
     doc.setTextColor(30, 41, 59);
     doc.setFont(bodySansFont, 'normal');
     const wrapped = doc.splitTextToSize(item, mainWidth - 4.5).slice(0, 2);
@@ -486,7 +490,7 @@ export async function generateMrsCvPdf(
   liveCv.workExperience.forEach((exp) => {
     doc.setFont(sansFont, 'bold');
     doc.setFontSize(7.8);
-    doc.setTextColor(14, 22, 38);
+    doc.setTextColor(9, 9, 11);
     doc.text(exp.role, mainX, mainY);
 
     doc.setFont(bodySansFont, 'normal');
@@ -498,13 +502,13 @@ export async function generateMrsCvPdf(
 
     doc.setFont(bodySansFont, 'italic');
     doc.setFontSize(7.0);
-    doc.setTextColor(168, 132, 62);
+    doc.setTextColor(29, 78, 216);
     doc.text(exp.location, mainX, mainY);
 
     mainY += 3.5;
 
     exp.highlights.forEach((hl) => {
-      drawGoldSquareBullet(mainX + 0.5, mainY, 1.2);
+      drawMainBullet(mainX + 0.5, mainY, 1.2);
       doc.setTextColor(51, 65, 85);
       doc.setFont(bodySansFont, 'normal');
       doc.setFontSize(7.05);
@@ -533,19 +537,19 @@ export async function generateMrsCvPdf(
 
       doc.setFont(sansFont, 'bold');
       doc.setFontSize(7.8);
-      doc.setTextColor(14, 22, 38);
+      doc.setTextColor(9, 9, 11);
       doc.text(proj.name, mainX, mainY);
 
       if (proj.badge) {
         doc.setFont(sansFont, 'bold');
         doc.setFontSize(6.8);
-        doc.setTextColor(168, 132, 62);
+        doc.setTextColor(29, 78, 216);
         doc.text(proj.badge, rightMargin, mainY, { align: 'right' });
       }
 
       mainY += 3.5;
 
-      drawGoldSquareBullet(mainX + 0.5, mainY, 1.2);
+      drawMainBullet(mainX + 0.5, mainY, 1.2);
 
       doc.setTextColor(51, 65, 85);
       doc.setFont(bodySansFont, 'normal');
@@ -574,7 +578,7 @@ export async function generateMrsCvPdf(
 
         doc.setFont(sansFont, 'bold');
         doc.setFontSize(7.1);
-        doc.setTextColor(14, 22, 38);
+        doc.setTextColor(9, 9, 11);
         const titleLine = doc.splitTextToSize(proj.name, colWidth)[0] || proj.name;
         doc.text(titleLine, cellX, cellY);
         cellY += 2.7;
@@ -582,13 +586,13 @@ export async function generateMrsCvPdf(
         if (proj.badge) {
           doc.setFont(sansFont, 'bold');
           doc.setFontSize(5.6);
-          doc.setTextColor(168, 132, 62);
+          doc.setTextColor(29, 78, 216);
           const badgeLine = doc.splitTextToSize(proj.badge.toUpperCase(), colWidth)[0] || proj.badge.toUpperCase();
           doc.text(badgeLine, cellX, cellY);
           cellY += 2.8;
         }
 
-        drawGoldSquareBullet(cellX + 0.3, cellY, 1.0);
+        drawMainBullet(cellX + 0.3, cellY, 1.0);
         doc.setTextColor(51, 65, 85);
         doc.setFont(bodySansFont, 'normal');
         doc.setFontSize(6.25);
@@ -641,7 +645,7 @@ export async function generateMrsCvPdf(
   educationList.forEach((edu) => {
     doc.setFont(sansFont, 'bold');
     doc.setFontSize(7.8);
-    doc.setTextColor(14, 22, 38);
+    doc.setTextColor(9, 9, 11);
     doc.text(edu.degree, mainX, mainY);
 
     doc.setFont(bodySansFont, 'normal');
@@ -703,9 +707,9 @@ export function getFormattedCvFilename(): string {
 }
 
 function renderAvatarMonogram(doc: jsPDF, cx: number, cy: number, radius: number) {
-  doc.setFillColor(21, 30, 46);
+  doc.setFillColor(22, 24, 30);
   doc.circle(cx, cy, radius, 'F');
-  doc.setTextColor(197, 160, 89);
+  doc.setTextColor(96, 165, 250);
   doc.setFont('times', 'bold');
   doc.setFontSize(9);
   doc.text('MRS', cx, cy + 3.2, { align: 'center' });

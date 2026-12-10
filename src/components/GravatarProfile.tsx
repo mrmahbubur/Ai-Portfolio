@@ -7,6 +7,16 @@ import { type FaceVerificationAudit } from './FaceVerificationModal';
 import { SitePoliciesModal } from './SitePoliciesModal';
 import { AdSlot } from './AdSlot';
 import { PWAInstallButton } from './PWAInstallButton';
+import { TrustAndStatsStrip } from '../sections/TrustAndStatsStrip';
+import { ServicesAndSkillsSection } from '../sections/ServicesAndSkillsSection';
+import { ExperienceTimelineSection } from '../sections/ExperienceTimelineSection';
+import { WhatsNewLabStrip } from '../sections/WhatsNewLabStrip';
+import { TestimonialsFaqSection } from '../sections/TestimonialsFaqSection';
+import {
+  DEFAULT_SITE_SETTINGS,
+  type LabUpdateEntry,
+  type SiteSettingsData,
+} from '../data/portfolioConfig';
 import {
   GUIDES_CATALOG,
   SITE_COUNTS,
@@ -82,6 +92,9 @@ interface GravatarProfileProps {
   onOpenPersonaVerify?: () => void;
   onPassVerified?: (audit: FaceVerificationAudit) => void;
   renderBeforeFooter?: React.ReactNode;
+  siteSettings?: SiteSettingsData;
+  labUpdates?: LabUpdateEntry[];
+  labLoading?: boolean;
 }
 
 type ProjectFilterCategory = 'all' | 'web' | 'iptv' | 'commerce' | 'charity';
@@ -143,6 +156,9 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
   onOpenPersonaVerify,
   onPassVerified,
   renderBeforeFooter,
+  siteSettings,
+  labUpdates = [],
+  labLoading = false,
 }) => {
   const [inquiryName, setInquiryName] = useState('');
   const [inquiryEmail, setInquiryEmail] = useState('');
@@ -167,6 +183,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
   }, []);
   const [isAboutExpanded, setIsAboutExpanded] = useState(false);
   const [projectFilter, setProjectFilter] = useState<ProjectFilterCategory>('all');
+  const [projectSearchQuery, setProjectSearchQuery] = useState('');
   const [inspectedProject, setInspectedProject] = useState<Project | null>(null);
   const [copiedProjectUrl, setCopiedProjectUrl] = useState(false);
 
@@ -363,9 +380,15 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
 
   const filteredProjects = useMemo(() => {
     const list = profile.projects || [];
-    if (projectFilter === 'all') return list;
-    return list.filter((p) => classifyProject(p) === projectFilter);
-  }, [profile.projects, projectFilter]);
+    const byCategory =
+      projectFilter === 'all' ? list : list.filter((p) => classifyProject(p) === projectFilter);
+    const q = projectSearchQuery.trim().toLowerCase();
+    if (!q) return byCategory;
+    return byCategory.filter((p) => {
+      const haystack = `${p.title} ${p.description} ${p.category} ${(p.tags || []).join(' ')}`.toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [profile.projects, projectFilter, projectSearchQuery]);
 
   const cleanProjectTitle = (rawTitle: string) => {
     return (
@@ -686,52 +709,8 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
           </div>
         </div>
 
-        {/* Architectural Proof Ledger Bar Below Hero */}
-        <div className="w-full bg-[var(--panel)] border-t border-[var(--border)]">
-          <div className="editorial-container">
-            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border)]">
-              <div className="py-5 sm:pr-6">
-                <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block">
-                  Track Record
-                </span>
-                <p className="text-lg sm:text-xl font-heading font-bold text-[var(--text)] mt-1 tabular-nums">
-                  Since 2018
-                </p>
-                <span className="text-xs text-[var(--text-muted)]">Remote IT &amp; Web Management</span>
-              </div>
-
-              <div className="py-5 sm:px-6">
-                <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block">
-                  Service Scope
-                </span>
-                <p className="text-lg sm:text-xl font-heading font-bold text-[var(--text)] mt-1 tabular-nums">
-                  {(profile.whatICanHelpWith || []).length || 7} Core Offerings
-                </p>
-                <span className="text-xs text-[var(--text-muted)]">Troubleshooting · M365 · Docs</span>
-              </div>
-
-              <div className="py-5 sm:px-6">
-                <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block">
-                  Live Portfolio
-                </span>
-                <p className="text-lg sm:text-xl font-heading font-bold text-[var(--text)] mt-1 tabular-nums">
-                  {(profile.projects || []).length} Ventures
-                </p>
-                <span className="text-xs text-[var(--text-muted)]">Web · Streaming · Commerce · Charity</span>
-              </div>
-
-              <div className="py-5 sm:pl-6">
-                <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block">
-                  Communication
-                </span>
-                <p className="text-lg sm:text-xl font-heading font-bold text-[var(--text)] mt-1 tabular-nums">
-                  4 Languages
-                </p>
-                <span className="text-xs text-[var(--text-muted)]">English · Bengali · Hindi · Urdu</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Dynamic Proof & Stats Trust Strip Below Hero */}
+        <TrustAndStatsStrip settings={siteSettings || DEFAULT_SITE_SETTINGS} />
       </motion.header>
 
       {/* Contextual Cloud & Remote Ops Sponsor Banner */}
@@ -743,6 +722,9 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
           label="Cloud & Remote IT Partner"
         />
       </div>
+
+      {/* What's New & Lab Highlights Strip */}
+      <WhatsNewLabStrip updates={labUpdates} loading={labLoading} />
 
       {/* 2. About & Executive Capabilities Dossier */}
       <motion.section
@@ -1047,6 +1029,12 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
         </div>
       </motion.section>
 
+      {/* Executive Services & Categorized Skills Directory */}
+      <ServicesAndSkillsSection onSectionClick={onSectionClick} />
+
+      {/* Track Record & Experience Timeline */}
+      <ExperienceTimelineSection />
+
       {/* Contextual Productivity & M365 Banner */}
       <div className="editorial-container py-5">
         <div className="hidden md:block">
@@ -1102,49 +1090,81 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               </p>
             </div>
 
-            {/* Interactive Segmented Category Filter Controls */}
-            <div
-              className="flex items-center gap-1 p-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] overflow-x-auto no-speak"
-              role="tablist"
-              aria-label="Filter projects by category"
-            >
-            {(
-              [
-                { id: 'all', label: `All (${(profile.projects || []).length})` },
-                { id: 'web', label: 'Web & Apps' },
-                { id: 'iptv', label: 'IPTV & Media' },
-                { id: 'commerce', label: 'E-Commerce' },
-                { id: 'charity', label: 'Humanitarian' },
-              ] as { id: ProjectFilterCategory; label: string }[]
-            ).map((tab) => {
-              const active = projectFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    const docAny = document as any;
-                    if (!shouldReduceMotion && typeof docAny.startViewTransition === 'function') {
-                      docAny.startViewTransition(() => setProjectFilter(tab.id));
-                    } else {
-                      setProjectFilter(tab.id);
-                    }
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.96] cursor-pointer whitespace-nowrap shrink-0 touch-manipulation ${
-                    active
-                      ? 'bg-[var(--gold)] text-[var(--gold-ink)] font-semibold shadow-xs'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel-hover)]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+            {/* Search Input + Interactive Segmented Category Filter Controls */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 no-speak">
+              <div className="relative min-w-[200px] sm:w-56">
+                <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={projectSearchQuery}
+                  onChange={(e) => setProjectSearchQuery(e.target.value)}
+                  placeholder="Search projects..."
+                  aria-label="Filter projects by keyword"
+                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] focus:border-[var(--gold)] outline-none text-xs text-[var(--text)] placeholder:text-[var(--text-muted)] shadow-[var(--shadow-card)]"
+                />
+              </div>
+
+              <div
+                className="flex items-center gap-1 p-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] overflow-x-auto"
+                role="tablist"
+                aria-label="Filter projects by category"
+              >
+              {(
+                [
+                  { id: 'all', label: `All (${(profile.projects || []).length})` },
+                  { id: 'web', label: 'Web & Apps' },
+                  { id: 'iptv', label: 'IPTV & Media' },
+                  { id: 'commerce', label: 'E-Commerce' },
+                  { id: 'charity', label: 'Humanitarian' },
+                ] as { id: ProjectFilterCategory; label: string }[]
+              ).map((tab) => {
+                const active = projectFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const docAny = document as any;
+                      if (!shouldReduceMotion && typeof docAny.startViewTransition === 'function') {
+                        docAny.startViewTransition(() => setProjectFilter(tab.id));
+                      } else {
+                        setProjectFilter(tab.id);
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.96] cursor-pointer whitespace-nowrap shrink-0 touch-manipulation ${
+                      active
+                        ? 'bg-[var(--gold)] text-[var(--gold-ink)] font-semibold shadow-xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel-hover)]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+              </div>
+            </div>
           </div>
-        </div>
+
+          {filteredProjects.length === 0 && (
+            <div className="p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] text-center space-y-3 mb-6 no-speak">
+              <p className="text-sm font-medium text-[var(--text)]">
+                No projects match &ldquo;{projectSearchQuery}&rdquo; under the selected filter.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setProjectFilter('all');
+                  setProjectSearchQuery('');
+                }}
+                className="px-4 py-2 rounded-lg bg-[var(--gold)] text-[var(--gold-ink)] text-xs font-semibold cursor-pointer"
+              >
+                Reset Project Filters
+              </button>
+            </div>
+          )}
 
           {/* Flagship Feature Bento Card (First Item in Filter) */}
           {filteredProjects.length > 0 && (() => {
@@ -1236,11 +1256,11 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                       </button>
 
                       <a
-                        href={`/platforms/${getPlatformSlug(lead)}`}
+                        href={`/projects/${getPlatformSlug(lead)}`}
                         onClick={(e) => e.stopPropagation()}
                         className="px-3 py-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-mono text-[var(--gold)] hover:underline"
                       >
-                        Guide
+                        Case Study
                       </a>
                     </div>
 
@@ -1416,12 +1436,12 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                       </button>
 
                       <a
-                        href={`/platforms/${getPlatformSlug(proj)}`}
+                        href={`/projects/${getPlatformSlug(proj)}`}
                         onClick={(e) => e.stopPropagation()}
-                        title={`Read full guide & FAQ for ${cleanTitle}`}
+                        title={`Read case study & FAQ for ${cleanTitle}`}
                         className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[11px] font-mono text-[var(--gold)] hover:underline transition-colors duration-150 whitespace-nowrap"
                       >
-                        Guide
+                        Case Study
                       </a>
                     </div>
 
@@ -1908,6 +1928,9 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
         </div>
       </div>
 
+      {/* Testimonials & Verified Collaborator Notes + Executive FAQs */}
+      <TestimonialsFaqSection />
+
       {/* 6. Direct Contact & Guaranteed Delivery (AGENTS.md Rule 5 Compliant) */}
       <motion.section
         id="contact"
@@ -2191,6 +2214,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
       >
         <DownloadCvBar
           profile={profile}
+          settings={siteSettings}
           uid={currentUser?.uid}
           onAnnounceDownload={onAnnounceDownload}
           onPassVerified={onPassVerified}
@@ -2292,6 +2316,10 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             Platforms ({(profile.projects || []).length})
           </a>
           <span aria-hidden="true">·</span>
+          <a href="/updates" className="hover:text-[var(--gold)] transition-colors">
+            Lab Updates
+          </a>
+          <span aria-hidden="true">·</span>
           <a href="/guides" className="hover:text-[var(--gold)] transition-colors">
             Guides ({SITE_COUNTS.guides})
           </a>
@@ -2313,6 +2341,10 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
           <span aria-hidden="true">·</span>
           <a href="/terms" className="hover:text-[var(--gold)] transition-colors">
             Terms of Service
+          </a>
+          <span aria-hidden="true">·</span>
+          <a href="/data-deletion" className="hover:text-[var(--gold)] transition-colors">
+            Data Deletion
           </a>
           <span aria-hidden="true">·</span>
           <a href="/disclosure" className="hover:text-[var(--gold)] transition-colors">

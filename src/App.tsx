@@ -23,6 +23,8 @@ import { getExplanationForSection } from './data/explanations';
 import { audioEngine } from './utils/audio';
 import { detectBrowserLanguage, getLanguageByCode, getLocalizedGreeting } from './utils/languages';
 import { generateIntelligentAnswer } from './utils/intelligentQA';
+import { useSiteSettings } from './hooks/useSiteSettings';
+import { useLabUpdates } from './hooks/useLabUpdates';
 import {
   auth,
   authPersistencePromise,
@@ -58,6 +60,22 @@ const LiveVoiceModal = React.lazy(() =>
 );
 
 export default function App() {
+  const {
+    settings: siteSettings,
+    saveSettings,
+    uploadCvPdf,
+  } = useSiteSettings();
+  const {
+    updates: labUpdates,
+    loading: labLoading,
+    hasFirestoreDocs,
+    createUpdate,
+    editUpdate,
+    removeUpdate,
+    uploadUpdateImage,
+    seedStarterUpdates,
+  } = useLabUpdates();
+
   // Active Multilingual System (Auto-detected from browser region / locale on load with manual override)
   const [activeLanguage, setActiveLanguage] = useState<string>(() => {
     const saved = localStorage.getItem('mrs_active_language');
@@ -190,8 +208,8 @@ export default function App() {
     const socialCardUrl = new URL(OG_IMAGE_PATH, origin).toString();
     const isHttps = socialCardUrl.startsWith('https://');
     const robotsValue =
-      activeRouteMeta.pageType === 'not-found'
-        ? 'noindex, follow'
+      activeRouteMeta.pageType === 'not-found' || activeRouteMeta.pageType === 'admin'
+        ? 'noindex, nofollow'
         : 'index, follow, max-image-preview:large, max-snippet:-1';
     const ogType =
       activeRouteMeta.pageType === 'guide-detail'
@@ -1374,6 +1392,9 @@ export default function App() {
           <SectionErrorBoundary sectionName="Executive Portfolio">
             <GravatarProfile
               profile={profile}
+              siteSettings={siteSettings}
+              labUpdates={labUpdates}
+              labLoading={labLoading}
               activeExplainKey={activeExplainKey}
               pendingNavigationUrl={pendingNavigationUrl}
               onSendInquiry={handleSendInquiry}
@@ -1437,6 +1458,17 @@ export default function App() {
             <RouteContentView
               routeMeta={activeRouteMeta}
               profile={profile}
+              labUpdates={labUpdates}
+              labLoading={labLoading}
+              hasFirestoreDocs={hasFirestoreDocs}
+              siteSettings={siteSettings}
+              onCreateUpdate={createUpdate}
+              onEditUpdate={editUpdate}
+              onRemoveUpdate={removeUpdate}
+              onUploadUpdateImage={uploadUpdateImage}
+              onSeedStarterUpdates={seedStarterUpdates}
+              onSaveSettings={saveSettings}
+              onUploadCvPdf={uploadCvPdf}
               onSectionClick={speakAbout}
               onOpenChat={handleOpenChat}
               onSendInquiry={handleSendInquiry}

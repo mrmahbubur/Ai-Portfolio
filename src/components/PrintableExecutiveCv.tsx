@@ -84,26 +84,26 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
   return (
     <div
       id="printable-cv-root"
-      className="printable-cv-page w-[210mm] min-w-[210mm] max-w-[210mm] h-[297mm] min-h-[297mm] max-h-[297mm] bg-white text-[#0E1626] font-sans relative overflow-hidden box-border shadow-2xl mx-auto flex flex-col justify-between"
+      className="printable-cv-page w-[210mm] min-w-[210mm] max-w-[210mm] h-[297mm] min-h-[297mm] max-h-[297mm] bg-white text-[#0F172A] font-sans relative overflow-hidden box-border shadow-2xl mx-auto flex flex-col justify-between"
       style={{
         pageBreakAfter: 'avoid',
         pageBreakInside: 'avoid',
       }}
     >
-      {/* Top Muted Bronze-Gold Accent Band (2.4mm) */}
-      <div className="w-full h-[2.4mm] bg-[#C5A059] shrink-0" />
+      {/* Top Royal Cobalt Accent Band (2.4mm) */}
+      <div className="w-full h-[2.4mm] bg-[#1D4ED8] shrink-0" />
 
       {/* Main 2-Column Container */}
       <div className="flex-1 flex flex-row w-full h-[calc(297mm-2.4mm)] overflow-hidden">
         {/* ========================================================= */}
-        {/* LEFT SIDEBAR (Navy Charcoal #0E1626, Width: 70mm / ~33.5%) */}
+        {/* LEFT SIDEBAR (Obsidian Carbon #09090B, Width: 70mm / ~33.5%) */}
         {/* ========================================================= */}
-        <aside className="w-[70mm] min-w-[70mm] max-w-[70mm] h-full bg-[#0E1626] text-[#F8FAFC] border-r border-[#C5A059]/40 p-[5mm] flex flex-col justify-between box-border overflow-hidden select-text">
+        <aside className="w-[70mm] min-w-[70mm] max-w-[70mm] h-full bg-[#09090B] text-[#FAFAFA] border-r border-[#60A5FA]/35 p-[5mm] flex flex-col justify-between box-border overflow-hidden select-text">
           {/* Header Profile Info in Sidebar */}
           <div className="space-y-[2.2mm]">
-            {/* Circular Avatar Photo with Gold Ring */}
+            {/* Circular Avatar Photo with Royal Cobalt Ring */}
             <div className="flex justify-center pt-[0.5mm]">
-              <div className="w-[23mm] h-[23mm] rounded-full p-[0.6mm] bg-[#0E1626] border-[0.6mm] border-[#C5A059] shadow-md flex items-center justify-center overflow-hidden shrink-0">
+              <div className="w-[23mm] h-[23mm] rounded-full p-[0.6mm] bg-[#09090B] border-[0.6mm] border-[#60A5FA] shadow-md flex items-center justify-center overflow-hidden shrink-0">
                 <img
                   src={avatarImageSrc}
                   alt="Mahbubur Rahman Shahin"
@@ -124,7 +124,7 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
                 {liveCv.roleLinesPlain.map((roleLine, idx) => (
                   <p
                     key={idx}
-                    className="text-[5.2pt] font-bold tracking-[0.14em] uppercase text-[#C5A059] font-sans truncate"
+                    className="text-[5.2pt] font-bold tracking-[0.14em] uppercase text-[#60A5FA] font-sans truncate"
                   >
                     {roleLine}
                   </p>
@@ -135,11 +135,11 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
             {/* SIDEBAR SECTION 1: CONTACT */}
             <div className="space-y-[1.2mm]">
               <div className="flex items-center gap-[1.6mm]">
-                <span className="w-[1.6mm] h-[3.2mm] bg-[#C5A059] shrink-0" />
-                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#C5A059] font-sans">
+                <span className="w-[1.6mm] h-[3.2mm] bg-[#60A5FA] shrink-0" />
+                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#60A5FA] font-sans">
                   CONTACT
                 </h2>
-                <div className="flex-1 h-[0.25mm] bg-[#C5A059]/40 ml-[1mm]" />
+                <div className="flex-1 h-[0.25mm] bg-[#60A5FA]/40 ml-[1mm]" />
               </div>
 
               <div className="space-y-[1.1mm] text-[5.8pt] text-[#CBD5E1] font-sans pl-[1.2mm] leading-tight">
@@ -152,17 +152,17 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
             {/* SIDEBAR SECTION 2: CORE SKILLS */}
             <div className="space-y-[1.2mm]">
               <div className="flex items-center gap-[1.6mm]">
-                <span className="w-[1.6mm] h-[3.2mm] bg-[#C5A059] shrink-0" />
-                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#C5A059] font-sans">
+                <span className="w-[1.6mm] h-[3.2mm] bg-[#60A5FA] shrink-0" />
+                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#60A5FA] font-sans">
                   CORE SKILLS
                 </h2>
-                <div className="flex-1 h-[0.25mm] bg-[#C5A059]/40 ml-[1mm]" />
+                <div className="flex-1 h-[0.25mm] bg-[#60A5FA]/40 ml-[1mm]" />
               </div>
 
               <div className="space-y-[1.0mm] text-[5.5pt] text-[#CBD5E1] pl-[1.2mm]">
                 {coreSkills.map((skill, idx) => (
                   <div key={idx} className="flex items-start gap-[1.6mm] leading-tight">
-                    <span className="w-[1.1mm] h-[1.1mm] bg-[#C5A059] mt-[0.8mm] shrink-0" />
+                    <span className="w-[1.1mm] h-[1.1mm] bg-[#60A5FA] mt-[0.8mm] shrink-0" />
                     <span>{skill}</span>
                   </div>
                 ))}
@@ -172,17 +172,17 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
             {/* SIDEBAR SECTION 3: TECH STACK */}
             <div className="space-y-[1.2mm]">
               <div className="flex items-center gap-[1.6mm]">
-                <span className="w-[1.6mm] h-[3.2mm] bg-[#C5A059] shrink-0" />
-                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#C5A059] font-sans">
+                <span className="w-[1.6mm] h-[3.2mm] bg-[#60A5FA] shrink-0" />
+                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#60A5FA] font-sans">
                   TECH STACK
                 </h2>
-                <div className="flex-1 h-[0.25mm] bg-[#C5A059]/40 ml-[1mm]" />
+                <div className="flex-1 h-[0.25mm] bg-[#60A5FA]/40 ml-[1mm]" />
               </div>
 
               <div className="space-y-[1.0mm] text-[5.5pt] text-[#CBD5E1] pl-[1.2mm]">
                 {techStack.map((tool, idx) => (
                   <div key={idx} className="flex items-start gap-[1.6mm] leading-tight">
-                    <span className="w-[1.1mm] h-[1.1mm] bg-[#C5A059] mt-[0.8mm] shrink-0" />
+                    <span className="w-[1.1mm] h-[1.1mm] bg-[#60A5FA] mt-[0.8mm] shrink-0" />
                     <span>{tool}</span>
                   </div>
                 ))}
@@ -192,17 +192,17 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
             {/* SIDEBAR SECTION 4: LANGUAGES */}
             <div className="space-y-[1.2mm]">
               <div className="flex items-center gap-[1.6mm]">
-                <span className="w-[1.6mm] h-[3.2mm] bg-[#C5A059] shrink-0" />
-                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#C5A059] font-sans">
+                <span className="w-[1.6mm] h-[3.2mm] bg-[#60A5FA] shrink-0" />
+                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#60A5FA] font-sans">
                   LANGUAGES
                 </h2>
-                <div className="flex-1 h-[0.25mm] bg-[#C5A059]/40 ml-[1mm]" />
+                <div className="flex-1 h-[0.25mm] bg-[#60A5FA]/40 ml-[1mm]" />
               </div>
 
               <div className="space-y-[1.0mm] text-[5.6pt] text-[#CBD5E1] pl-[1.2mm]">
                 {languages.map((lang, idx) => (
                   <div key={idx} className="flex items-center gap-[1.6mm] leading-tight">
-                    <span className="w-[1.1mm] h-[1.1mm] bg-[#C5A059] shrink-0" />
+                    <span className="w-[1.1mm] h-[1.1mm] bg-[#60A5FA] shrink-0" />
                     <span>{lang.name} — {lang.level}</span>
                   </div>
                 ))}
@@ -212,17 +212,17 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
             {/* SIDEBAR SECTION 5: CERTIFICATIONS */}
             <div className="space-y-[1.2mm]">
               <div className="flex items-center gap-[1.6mm]">
-                <span className="w-[1.6mm] h-[3.2mm] bg-[#C5A059] shrink-0" />
-                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#C5A059] font-sans">
+                <span className="w-[1.6mm] h-[3.2mm] bg-[#60A5FA] shrink-0" />
+                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#60A5FA] font-sans">
                   CERTIFICATIONS
                 </h2>
-                <div className="flex-1 h-[0.25mm] bg-[#C5A059]/40 ml-[1mm]" />
+                <div className="flex-1 h-[0.25mm] bg-[#60A5FA]/40 ml-[1mm]" />
               </div>
 
               <div className="space-y-[1.0mm] text-[5.5pt] text-[#CBD5E1] pl-[1.2mm]">
                 {certificationsList.map((cert, idx) => (
                   <div key={idx} className="flex items-start gap-[1.6mm] leading-tight">
-                    <span className="w-[1.1mm] h-[1.1mm] bg-[#C5A059] mt-[0.8mm] shrink-0" />
+                    <span className="w-[1.1mm] h-[1.1mm] bg-[#60A5FA] mt-[0.8mm] shrink-0" />
                     <span>{cert}</span>
                   </div>
                 ))}
@@ -232,17 +232,17 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
             {/* SIDEBAR SECTION 6: INTERESTS */}
             <div className="space-y-[1.2mm]">
               <div className="flex items-center gap-[1.6mm]">
-                <span className="w-[1.6mm] h-[3.2mm] bg-[#C5A059] shrink-0" />
-                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#C5A059] font-sans">
+                <span className="w-[1.6mm] h-[3.2mm] bg-[#60A5FA] shrink-0" />
+                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#60A5FA] font-sans">
                   INTERESTS
                 </h2>
-                <div className="flex-1 h-[0.25mm] bg-[#C5A059]/40 ml-[1mm]" />
+                <div className="flex-1 h-[0.25mm] bg-[#60A5FA]/40 ml-[1mm]" />
               </div>
 
               <div className="space-y-[1.0mm] text-[5.5pt] text-[#CBD5E1] pl-[1.2mm]">
                 {interestsList.map((interest, idx) => (
                   <div key={idx} className="flex items-start gap-[1.6mm] leading-tight">
-                    <span className="w-[1.1mm] h-[1.1mm] bg-[#C5A059] mt-[0.8mm] shrink-0" />
+                    <span className="w-[1.1mm] h-[1.1mm] bg-[#60A5FA] mt-[0.8mm] shrink-0" />
                     <span>{interest}</span>
                   </div>
                 ))}
@@ -252,28 +252,28 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
             {/* SIDEBAR SECTION 7: PERSONAL DETAILS */}
             <div className="space-y-[1.2mm]">
               <div className="flex items-center gap-[1.6mm]">
-                <span className="w-[1.6mm] h-[3.2mm] bg-[#C5A059] shrink-0" />
-                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#C5A059] font-sans">
+                <span className="w-[1.6mm] h-[3.2mm] bg-[#60A5FA] shrink-0" />
+                <h2 className="text-[6.6pt] font-bold tracking-[0.18em] uppercase text-[#60A5FA] font-sans">
                   PERSONAL DETAILS
                 </h2>
-                <div className="flex-1 h-[0.25mm] bg-[#C5A059]/40 ml-[1mm]" />
+                <div className="flex-1 h-[0.25mm] bg-[#60A5FA]/40 ml-[1mm]" />
               </div>
 
               <div className="space-y-[1.0mm] text-[5.6pt] text-[#CBD5E1] pl-[1.2mm] leading-tight">
                 <div className="flex items-center gap-[1.6mm] leading-tight">
-                  <span className="w-[1.1mm] h-[1.1mm] bg-[#C5A059] shrink-0" />
+                  <span className="w-[1.1mm] h-[1.1mm] bg-[#60A5FA] shrink-0" />
                   <p><span className="text-[#94A3B8]">Date of Birth: </span>{pDetails.dateOfBirth || '23/07/2002'}</p>
                 </div>
                 <div className="flex items-center gap-[1.6mm] leading-tight">
-                  <span className="w-[1.1mm] h-[1.1mm] bg-[#C5A059] shrink-0" />
+                  <span className="w-[1.1mm] h-[1.1mm] bg-[#60A5FA] shrink-0" />
                   <p><span className="text-[#94A3B8]">Nationality: </span>{pDetails.nationality || 'Bangladeshi'}</p>
                 </div>
                 <div className="flex items-center gap-[1.6mm] leading-tight">
-                  <span className="w-[1.1mm] h-[1.1mm] bg-[#C5A059] shrink-0" />
+                  <span className="w-[1.1mm] h-[1.1mm] bg-[#60A5FA] shrink-0" />
                   <p><span className="text-[#94A3B8]">Religion: </span>{pDetails.religion || 'Islam'}</p>
                 </div>
                 <div className="flex items-center gap-[1.6mm] leading-tight">
-                  <span className="w-[1.1mm] h-[1.1mm] bg-[#C5A059] shrink-0" />
+                  <span className="w-[1.1mm] h-[1.1mm] bg-[#60A5FA] shrink-0" />
                   <p><span className="text-[#94A3B8]">Eligibility: </span>Global Remote / Contract</p>
                 </div>
               </div>
@@ -284,14 +284,14 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
         {/* ========================================================= */}
         {/* RIGHT MAIN COLUMN (Crisp White #FFFFFF, Width: 140mm / ~66.5%) */}
         {/* ========================================================= */}
-        <main className="w-[140mm] min-w-[140mm] max-w-[140mm] h-full bg-[#FFFFFF] text-[#0E1626] p-[5.5mm] flex flex-col justify-between box-border overflow-hidden select-text relative">
+        <main className="w-[140mm] min-w-[140mm] max-w-[140mm] h-full bg-[#FFFFFF] text-[#0F172A] p-[5.5mm] flex flex-col justify-between box-border overflow-hidden select-text relative">
           {/* Subtle Fixed Confidential Watermark Layer */}
           {watermarkConfig?.enabled !== false && (() => {
             const wmText = (watermarkConfig?.text || 'M R S • CONFIDENTIAL').toUpperCase();
             const tone = watermarkConfig?.tone || 'subtle-gold';
             const position = watermarkConfig?.position || 'diagonal-center';
 
-            let colorClass = 'text-[#C5A059]/[0.08]';
+            let colorClass = 'text-[#1D4ED8]/[0.08]';
             if (tone === 'extra-faint') colorClass = 'text-slate-400/[0.035]';
             else if (tone === 'subtle-slate') colorClass = 'text-slate-500/[0.075]';
 
@@ -323,7 +323,7 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
                 {/* Top Right Confidential Micro-badge */}
                 <div
                   className={`absolute top-[2.5mm] right-[5.5mm] text-[5pt] font-mono font-bold tracking-widest uppercase ${
-                    tone === 'subtle-slate' ? 'text-slate-400' : 'text-[#C5A059]'
+                    tone === 'subtle-slate' ? 'text-slate-400' : 'text-[#1D4ED8]'
                   } opacity-90`}
                 >
                   CONFIDENTIAL · OFFICIAL DOCUMENT
@@ -336,8 +336,8 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
             {/* MAIN SECTION 1: PROFILE */}
             <div className="space-y-[1.4mm]">
               <div className="flex items-center gap-[2.2mm]">
-                <span className="w-[2.2mm] h-[4mm] bg-[#C5A059] shrink-0" />
-                <h2 className="text-[9.2pt] font-bold tracking-[0.16em] uppercase text-[#0E1626] font-sans">
+                <span className="w-[2.2mm] h-[4mm] bg-[#1D4ED8] shrink-0" />
+                <h2 className="text-[9.2pt] font-bold tracking-[0.16em] uppercase text-[#0F172A] font-sans">
                   PROFILE
                 </h2>
               </div>
@@ -352,8 +352,8 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
             {/* MAIN SECTION 2: WHAT I CAN HELP WITH */}
             <div className="space-y-[1.4mm]">
               <div className="flex items-center gap-[2.2mm]">
-                <span className="w-[2.2mm] h-[4mm] bg-[#C5A059] shrink-0" />
-                <h2 className="text-[9.2pt] font-bold tracking-[0.16em] uppercase text-[#0E1626] font-sans">
+                <span className="w-[2.2mm] h-[4mm] bg-[#1D4ED8] shrink-0" />
+                <h2 className="text-[9.2pt] font-bold tracking-[0.16em] uppercase text-[#0F172A] font-sans">
                   WHAT I CAN HELP WITH
                 </h2>
               </div>
@@ -361,7 +361,7 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
               <div className="space-y-[1.0mm] text-[6.8pt] text-[#334155] pl-[0.5mm]">
                 {helpItems.map((item, idx) => (
                   <div key={idx} className="flex items-start gap-[2mm] leading-tight">
-                    <span className="w-[1.2mm] h-[1.2mm] bg-[#C5A059] mt-[0.8mm] shrink-0" />
+                    <span className="w-[1.2mm] h-[1.2mm] bg-[#1D4ED8] mt-[0.8mm] shrink-0" />
                     <span className="font-medium text-[#1E293B]">{item}</span>
                   </div>
                 ))}
@@ -374,8 +374,8 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
             {/* MAIN SECTION 3: WORK EXPERIENCE */}
             <div className="space-y-[1.4mm]">
               <div className="flex items-center gap-[2.2mm]">
-                <span className="w-[2.2mm] h-[4mm] bg-[#C5A059] shrink-0" />
-                <h2 className="text-[9.2pt] font-bold tracking-[0.16em] uppercase text-[#0E1626] font-sans">
+                <span className="w-[2.2mm] h-[4mm] bg-[#1D4ED8] shrink-0" />
+                <h2 className="text-[9.2pt] font-bold tracking-[0.16em] uppercase text-[#0F172A] font-sans">
                   WORK EXPERIENCE
                 </h2>
               </div>
@@ -384,20 +384,20 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
                 {workExperience.map((exp, idx) => (
                   <div key={idx} className="space-y-[1mm]">
                     <div className="flex items-center justify-between">
-                      <span className="text-[7.6pt] font-bold text-[#0E1626] font-sans">
+                      <span className="text-[7.6pt] font-bold text-[#0F172A] font-sans">
                         {exp.role}
                       </span>
                       <span className="text-[6.6pt] font-sans text-[#64748B]">
                         {exp.period}
                       </span>
                     </div>
-                    <p className="text-[6.6pt] italic text-[#A8843E] font-medium">
+                    <p className="text-[6.6pt] italic text-[#1D4ED8] font-medium">
                       {exp.location}
                     </p>
                     <div className="space-y-[0.8mm] pt-[0.4mm]">
                       {exp.highlights.map((hl, hIdx) => (
                         <div key={hIdx} className="flex items-start gap-[2mm] leading-tight">
-                          <span className="w-[1.1mm] h-[1.1mm] bg-[#C5A059] mt-[0.8mm] shrink-0" />
+                          <span className="w-[1.1mm] h-[1.1mm] bg-[#1D4ED8] mt-[0.8mm] shrink-0" />
                           <p className="text-[6.8pt] text-[#475569] leading-tight flex-1">
                             {hl}
                           </p>
@@ -412,8 +412,8 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
             {/* MAIN SECTION 4: DIGITAL PROJECTS (Real-time synchronized, strictly no website addresses) */}
             <div className="space-y-[1.4mm]">
               <div className="flex items-center gap-[2.2mm]">
-                <span className="w-[2.2mm] h-[4mm] bg-[#C5A059] shrink-0" />
-                <h2 className="text-[9.2pt] font-bold tracking-[0.16em] uppercase text-[#0E1626] font-sans">
+                <span className="w-[2.2mm] h-[4mm] bg-[#1D4ED8] shrink-0" />
+                <h2 className="text-[9.2pt] font-bold tracking-[0.16em] uppercase text-[#0F172A] font-sans">
                   DIGITAL PROJECTS
                 </h2>
               </div>
@@ -437,8 +437,8 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
                       <span
                         className={
                           digitalProjects.length > 4
-                            ? 'text-[7.0pt] font-bold text-[#0E1626] font-sans leading-tight truncate'
-                            : 'text-[7.6pt] font-bold text-[#0E1626] font-sans'
+                            ? 'text-[7.0pt] font-bold text-[#0F172A] font-sans leading-tight truncate'
+                            : 'text-[7.6pt] font-bold text-[#0F172A] font-sans'
                         }
                       >
                         {proj.name}
@@ -446,15 +446,15 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
                       <span
                         className={
                           digitalProjects.length > 4
-                            ? 'text-[5.5pt] font-bold uppercase tracking-wider text-[#A8843E] leading-tight truncate'
-                            : 'text-[6.6pt] font-bold uppercase tracking-wider text-[#A8843E] shrink-0'
+                            ? 'text-[5.5pt] font-bold uppercase tracking-wider text-[#1D4ED8] leading-tight truncate'
+                            : 'text-[6.6pt] font-bold uppercase tracking-wider text-[#1D4ED8] shrink-0'
                         }
                       >
                         {proj.badge}
                       </span>
                     </div>
                     <div className="flex items-start gap-[1.6mm]">
-                      <span className="w-[1.0mm] h-[1.0mm] bg-[#C5A059] mt-[0.8mm] shrink-0" />
+                      <span className="w-[1.0mm] h-[1.0mm] bg-[#1D4ED8] mt-[0.8mm] shrink-0" />
                       <p
                         className={
                           digitalProjects.length > 4
@@ -473,8 +473,8 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
             {/* MAIN SECTION 5: EDUCATION */}
             <div className="space-y-[1.4mm]">
               <div className="flex items-center gap-[2.2mm]">
-                <span className="w-[2.2mm] h-[4mm] bg-[#C5A059] shrink-0" />
-                <h2 className="text-[9.2pt] font-bold tracking-[0.16em] uppercase text-[#0E1626] font-sans">
+                <span className="w-[2.2mm] h-[4mm] bg-[#1D4ED8] shrink-0" />
+                <h2 className="text-[9.2pt] font-bold tracking-[0.16em] uppercase text-[#0F172A] font-sans">
                   EDUCATION
                 </h2>
               </div>
@@ -483,7 +483,7 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
                 {educationList.map((edu, idx) => (
                   <div key={idx} className="space-y-[0.3mm]">
                     <div className="flex items-center justify-between">
-                      <span className="text-[7.6pt] font-bold text-[#0E1626] font-sans">
+                      <span className="text-[7.6pt] font-bold text-[#0F172A] font-sans">
                         {edu.degree}
                       </span>
                       <span className="text-[6.6pt] font-sans text-[#64748B]">

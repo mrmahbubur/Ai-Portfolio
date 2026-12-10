@@ -283,10 +283,13 @@ export interface SiteRouteMetadata {
     | 'platform-detail'
     | 'guides'
     | 'guide-detail'
+    | 'updates'
     | 'contact'
     | 'privacy'
     | 'terms'
+    | 'data-deletion'
     | 'disclosure'
+    | 'admin'
     | 'not-found';
   breadcrumbs: Array<{ name: string; path: string }>;
   lastUpdated: string;
@@ -300,11 +303,13 @@ export const STATIC_SITE_ROUTES: string[] = [
   '/services',
   '/platforms',
   ...INITIAL_BIO_PROFILE.projects.map((p) => `/platforms/${getPlatformSlug(p)}`),
+  '/updates',
   '/guides',
   ...GUIDES_CATALOG.map((g) => `/guides/${g.slug}`),
   '/contact',
   '/privacy',
   '/terms',
+  '/data-deletion',
   '/disclosure',
 ];
 
@@ -397,12 +402,13 @@ export function resolveSiteRoute(rawPath: string, lastUpdatedIso: string = SITE_
     };
   }
 
-  if (pathname.startsWith('/platforms/')) {
-    const slug = pathname.slice('/platforms/'.length);
+  if (pathname.startsWith('/platforms/') || pathname.startsWith('/projects/')) {
+    const prefix = pathname.startsWith('/projects/') ? '/projects/' : '/platforms/';
+    const slug = pathname.slice(prefix.length);
     const platform = getPlatformBySlug(slug);
     if (platform) {
       return {
-        path: `/platforms/${slug}`,
+        path: `${prefix}${slug}`,
         title: trimMetaTitle(`${platform.title} – ${platform.category} | M R S`),
         description: trimMetaDescription(
           `${platform.title} (${platform.category}): ${platform.description}`
@@ -412,12 +418,29 @@ export function resolveSiteRoute(rawPath: string, lastUpdatedIso: string = SITE_
         breadcrumbs: [
           { name: 'Home', path: '/' },
           { name: 'Platforms', path: '/platforms' },
-          { name: platform.title, path: `/platforms/${slug}` },
+          { name: platform.title, path: `${prefix}${slug}` },
         ],
         lastUpdated: lastUpdatedIso,
         platform,
       };
     }
+  }
+
+  if (pathname === '/updates' || pathname === '/lab') {
+    return {
+      path: '/updates',
+      title: trimMetaTitle('Lab: New Inventions & Updates – M R S'),
+      description: trimMetaDescription(
+        'Track new software inventions, digital platform releases, workflow tools, and active experiments built by Mahbubur Rahman Shahin (M R S).'
+      ),
+      h1: 'Lab: New Inventions & Updates',
+      pageType: 'updates',
+      breadcrumbs: [
+        { name: 'Home', path: '/' },
+        { name: 'Lab Updates', path: '/updates' },
+      ],
+      lastUpdated: lastUpdatedIso,
+    };
   }
 
   if (pathname === '/guides') {
@@ -509,6 +532,23 @@ export function resolveSiteRoute(rawPath: string, lastUpdatedIso: string = SITE_
     };
   }
 
+  if (pathname === '/data-deletion') {
+    return {
+      path: '/data-deletion',
+      title: trimMetaTitle('Data Deletion Instructions – M R S Portfolio'),
+      description: trimMetaDescription(
+        'Review Facebook CV verification data storage practices and permanently remove your verification and download log records.'
+      ),
+      h1: 'User Data Deletion Instructions',
+      pageType: 'data-deletion',
+      breadcrumbs: [
+        { name: 'Home', path: '/' },
+        { name: 'Data Deletion', path: '/data-deletion' },
+      ],
+      lastUpdated: lastUpdatedIso,
+    };
+  }
+
   if (pathname === '/disclosure') {
     return {
       path: '/disclosure',
@@ -522,6 +562,20 @@ export function resolveSiteRoute(rawPath: string, lastUpdatedIso: string = SITE_
         { name: 'Home', path: '/' },
         { name: 'Partner Disclosure', path: '/disclosure' },
       ],
+      lastUpdated: lastUpdatedIso,
+    };
+  }
+
+  if (pathname === '/admin') {
+    return {
+      path: '/admin',
+      title: trimMetaTitle('Page Not Found – M R S Portfolio & Concierge'),
+      description: trimMetaDescription(
+        'The requested route was not found on M R S Portfolio. Explore our IT support services, live digital platforms, and contact page.'
+      ),
+      h1: 'Page Not Found — Explore M R S Portfolio',
+      pageType: 'admin',
+      breadcrumbs: [{ name: 'Home', path: '/' }],
       lastUpdated: lastUpdatedIso,
     };
   }

@@ -2,12 +2,17 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  FacebookAuthProvider,
+  sendSignInLinkToEmail,
+  isSignInWithEmailLink,
+  signInWithEmailLink,
   setPersistence,
   browserLocalPersistence,
   browserSessionPersistence,
   inMemoryPersistence,
 } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { formatFirebaseAuthError } from './firebaseAuthErrors';
 import {
@@ -167,7 +172,27 @@ const app = initializeApp(firebaseConfig);
 /* CRITICAL: The app will break without this line */
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+export const storage = getStorage(app);
 export const googleAuthProvider = new GoogleAuthProvider();
+
+export const facebookAuthProvider = new FacebookAuthProvider();
+facebookAuthProvider.addScope('public_profile');
+facebookAuthProvider.addScope('email');
+facebookAuthProvider.setCustomParameters({ display: 'popup' });
+
+export const ADMIN_EMAIL = 'mr216873@gmail.com';
+
+export function isVerifiedAdminUser(
+  user?: { email?: string | null; emailVerified?: boolean | null } | null
+): boolean {
+  return Boolean(
+    user?.email &&
+      user.email.trim().toLowerCase() === ADMIN_EMAIL &&
+      user.emailVerified === true
+  );
+}
+
+export { sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink };
 
 export type AuthPersistenceMode = 'local' | 'session' | 'memory' | 'default';
 

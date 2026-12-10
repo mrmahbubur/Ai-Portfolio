@@ -1068,8 +1068,8 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
                 stage === 'verified'
                   ? 'ring-emerald-400 shadow-[0_0_14px_rgba(16,185,129,0.35)]'
                   : stage === 'verifying'
-                  ? 'ring-[var(--gold)] shadow-[0_0_14px_rgba(226,184,103,0.4)]'
-                  : 'ring-[var(--gold)]/60'
+                  ? 'ring-[var(--accent)] shadow-[0_0_14px_var(--accent-glow)]'
+                  : 'ring-[var(--accent)]/60'
               }`}
             >
               <img
@@ -1293,7 +1293,7 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
                     stage === 'needs_retry'
                       ? 'ring-rose-500 shadow-[0_0_22px_rgba(244,63,94,0.28)]'
                       : qualityChecks.featuresOk
-                      ? 'ring-[var(--gold)] shadow-[0_0_28px_rgba(226,184,103,0.32)]'
+                      ? 'ring-[var(--accent)] shadow-[0_0_28px_var(--accent-glow)]'
                       : 'ring-[var(--text-muted)]/35'
                   }`}
                 >
@@ -1317,7 +1317,7 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
 
                   {stage === 'verifying' && (
                     <div
-                      className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-[var(--gold)] to-transparent shadow-[0_0_12px_rgba(226,184,103,0.9)] z-20 pointer-events-none"
+                      className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-[var(--accent)] to-transparent shadow-[0_0_12px_var(--accent-glow)] z-20 pointer-events-none"
                       style={{ animation: 'scanline 1.6s ease-in-out infinite' }}
                     />
                   )}

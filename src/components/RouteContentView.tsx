@@ -7,13 +7,11 @@ import {
   CheckCircle2,
   ExternalLink,
   Globe,
-  HelpCircle,
   Mail,
   Phone,
   RefreshCw,
   Send,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { BioProfile } from '../types';
 import {
@@ -39,10 +37,28 @@ import {
 } from '../utils/inputSanitization';
 import { WebsiteThumbnail } from './WebsiteThumbnail';
 import { AdSlot } from './AdSlot';
+import { LabPage } from '../pages/LabPage';
+import { DataDeletionPage } from '../pages/DataDeletionPage';
+import { NotFoundPage } from '../pages/NotFoundPage';
+import { ProjectDetailPage } from '../pages/ProjectDetailPage';
+import { AdminDashboard } from '../admin/AdminDashboard';
+import { LabUpdateEntry, SiteSettingsData, DEFAULT_SITE_SETTINGS } from '../data/portfolioConfig';
+import { LabUpdateInput } from '../hooks/useLabUpdates';
 
 interface RouteContentViewProps {
   routeMeta: SiteRouteMetadata;
   profile: BioProfile;
+  labUpdates?: LabUpdateEntry[];
+  labLoading?: boolean;
+  hasFirestoreDocs?: boolean;
+  siteSettings?: SiteSettingsData;
+  onCreateUpdate?: (input: LabUpdateInput) => Promise<string | undefined>;
+  onEditUpdate?: (id: string, input: LabUpdateInput, existingCreatedAt?: string) => Promise<void>;
+  onRemoveUpdate?: (id: string) => Promise<void>;
+  onUploadUpdateImage?: (file: File) => Promise<string>;
+  onSeedStarterUpdates?: () => Promise<void>;
+  onSaveSettings?: (partial: Partial<SiteSettingsData>) => Promise<SiteSettingsData | undefined>;
+  onUploadCvPdf?: (file: File, onProgress?: (pct: number) => void) => Promise<SiteSettingsData>;
   onSectionClick?: (key: string) => void;
   onOpenChat?: () => void;
   onSendInquiry: (name: string, email: string, note: string) => Promise<any> | void;
@@ -51,6 +67,17 @@ interface RouteContentViewProps {
 export const RouteContentView: React.FC<RouteContentViewProps> = ({
   routeMeta,
   profile,
+  labUpdates = [],
+  labLoading = false,
+  hasFirestoreDocs = false,
+  siteSettings = DEFAULT_SITE_SETTINGS,
+  onCreateUpdate = async () => undefined,
+  onEditUpdate = async () => {},
+  onRemoveUpdate = async () => {},
+  onUploadUpdateImage = async () => '',
+  onSeedStarterUpdates = async () => {},
+  onSaveSettings = async () => undefined,
+  onUploadCvPdf = async () => DEFAULT_SITE_SETTINGS,
   onSectionClick,
   onOpenChat,
   onSendInquiry,
@@ -115,14 +142,20 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
         return 'Search-Ready Technical Library';
       case 'guide-detail':
         return routeMeta.guide?.isTemplate ? 'Reusable Tutorial Template' : 'Practical IT Guide';
+      case 'updates':
+        return 'Lab · New Inventions & Updates';
       case 'contact':
         return 'Direct Consultation Desk';
       case 'privacy':
         return 'Data Governance & Privacy';
       case 'terms':
         return 'Usage Terms & Governance';
+      case 'data-deletion':
+        return 'Meta / Facebook Compliance';
       case 'disclosure':
         return 'Sponsored & Partner Transparency';
+      case 'admin':
+        return '404 · Route Directory';
       default:
         return '404 · Route Directory';
     }
@@ -471,51 +504,19 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
           </article>
         )}
 
-        {/* PLATFORM DETAIL PAGE */}
+        {/* LAB UPDATES PAGE */}
+        {routeMeta.pageType === 'updates' && (
+          <LabPage
+            updates={labUpdates}
+            loading={labLoading}
+            hasFirestoreDocs={hasFirestoreDocs}
+          />
+        )}
+
+        {/* PLATFORM / PROJECT DETAIL PAGE */}
         {routeMeta.pageType === 'platform-detail' && routeMeta.platform && (
           <article className="space-y-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-              <div className="lg:col-span-6">
-                <WebsiteThumbnail
-                  url={sanitizeSafeHref(routeMeta.platform.link) || 'https://gravatar.com/mrxshahin'}
-                  title={routeMeta.platform.title}
-                  badge={routeMeta.platform.badge || routeMeta.platform.category}
-                  customImage={routeMeta.platform.customThumbnail}
-                  className="rounded-2xl overflow-hidden border border-[var(--border)] shadow-[var(--shadow-panel)]"
-                />
-              </div>
-
-              <section className="lg:col-span-6 p-6 sm:p-7 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
-                <span className="text-[11px] font-mono text-[var(--gold)] uppercase tracking-wider block">
-                  Platform Overview
-                </span>
-                <h2 className="text-xl font-heading font-bold text-[var(--text)]">Direct Summary</h2>
-                <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-                  {routeMeta.platform.title} is an active {routeMeta.platform.category} platform operated by M R S. {routeMeta.platform.description}
-                </p>
-                <div className="pt-2 flex flex-wrap gap-3">
-                  <a
-                    href={sanitizeSafeHref(routeMeta.platform.link) || 'https://gravatar.com/mrxshahin'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs sm:text-sm font-semibold transition-colors"
-                  >
-                    <span>Open {routeMeta.platform.title} Live</span>
-                    <ExternalLink className="w-4 h-4" />
-                  </a>
-                  {onSectionClick && (
-                    <button
-                      type="button"
-                      onClick={() => onSectionClick(routeMeta.platform!.id)}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs sm:text-sm font-medium text-[var(--gold)] cursor-pointer transition-colors"
-                    >
-                      <Sparkles className="w-4 h-4" />
-                      <span>Hear Camellia Explain This Platform</span>
-                    </button>
-                  )}
-                </div>
-              </section>
-            </div>
+            <ProjectDetailPage project={routeMeta.platform} onSectionClick={onSectionClick} />
 
             <section className="p-6 sm:p-7 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3">
               <h2 className="text-lg font-heading font-bold text-[var(--text)]">
@@ -578,7 +579,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                   How do I access {routeMeta.platform.title}?
                 </summary>
                 <p className="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed">
-                  Use the &ldquo;Open {routeMeta.platform.title} Live&rdquo; link above to visit{' '}
+                  Use the &ldquo;Open Live Platform&rdquo; link above to visit{' '}
                   {routeMeta.platform.link} directly.
                 </p>
               </details>
@@ -911,55 +912,27 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
           </article>
         )}
 
+        {/* DATA DELETION COMPLIANCE PAGE */}
+        {routeMeta.pageType === 'data-deletion' && <DataDeletionPage />}
+
+        {/* HIDDEN ADMIN ROUTE (Shows 404 to everyone except verified mr216873@gmail.com) */}
+        {routeMeta.pageType === 'admin' && (
+          <AdminDashboard
+            updates={labUpdates}
+            settings={siteSettings}
+            onCreateUpdate={onCreateUpdate}
+            onEditUpdate={onEditUpdate}
+            onRemoveUpdate={onRemoveUpdate}
+            onUploadUpdateImage={onUploadUpdateImage}
+            onSeedStarterUpdates={onSeedStarterUpdates}
+            onSaveSettings={onSaveSettings}
+            onUploadCvPdf={onUploadCvPdf}
+          />
+        )}
+
         {/* NOT FOUND PAGE */}
         {routeMeta.pageType === 'not-found' && (
-          <article className="max-w-3xl p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
-            <div className="flex items-center gap-2 text-xs font-mono text-[var(--gold)]">
-              <HelpCircle className="w-4 h-4" />
-              <span>Route Directory</span>
-            </div>
-            <p className="text-sm text-[var(--text-secondary)]">
-              The path <code className="text-[var(--gold)]">{routeMeta.path}</code> does not match a known resource. Use the verified directory links below or ask Camellia Chat for assistance.
-            </p>
-            <div className="flex flex-wrap gap-2.5 pt-2 text-xs font-semibold">
-              <a href="/" className="px-4 py-2 rounded-xl bg-[var(--gold)] text-[var(--gold-ink)]">
-                Home
-              </a>
-              <a
-                href="/services"
-                className="px-4 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--text)]"
-              >
-                Services ({servicesList.length})
-              </a>
-              <a
-                href="/platforms"
-                className="px-4 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--text)]"
-              >
-                Platforms ({projectsList.length})
-              </a>
-              <a
-                href="/guides"
-                className="px-4 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--text)]"
-              >
-                Guides ({SITE_COUNTS.guides})
-              </a>
-              <a
-                href="/contact"
-                className="px-4 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--text)]"
-              >
-                Contact
-              </a>
-              {onOpenChat && (
-                <button
-                  type="button"
-                  onClick={onOpenChat}
-                  className="px-4 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--gold)] cursor-pointer"
-                >
-                  Ask Camellia AI
-                </button>
-              )}
-            </div>
-          </article>
+          <NotFoundPage requestedPath={routeMeta.path} />
         )}
 
         {/* Shared Trust Footer */}
@@ -977,6 +950,9 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
             <a href="/platforms" className="hover:text-[var(--gold)]">
               Platforms
             </a>
+            <a href="/updates" className="hover:text-[var(--gold)]">
+              Lab
+            </a>
             <a href="/guides" className="hover:text-[var(--gold)]">
               Guides
             </a>
@@ -988,6 +964,9 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
             </a>
             <a href="/terms" className="hover:text-[var(--gold)]">
               Terms of Service
+            </a>
+            <a href="/data-deletion" className="hover:text-[var(--gold)]">
+              Data Deletion
             </a>
             <a href="/disclosure" className="hover:text-[var(--gold)]">
               Partner Disclosure

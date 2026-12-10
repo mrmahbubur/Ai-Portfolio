@@ -2,7 +2,7 @@
   "entities": {
     "Subscriber": {
       "title": "Subscriber",
-      "description": "Visitor who opted in to receive platform, project, and utility update notifications from M R S Assistant.",
+      "description": "Visitor who opted in to receive platform, Lab invention, and utility update notifications.",
       "type": "object",
       "properties": {
         "email": {
@@ -27,6 +27,13 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_-]+$"
         },
+        "source": {
+          "type": "string",
+          "description": "Optional origin section such as lab or modal.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
         "subscribedAt": {
           "type": "string",
           "format": "date-time",
@@ -48,7 +55,7 @@
     },
     "Inquiry": {
       "title": "Inquiry",
-      "description": "Direct contact or project inquiry sent to M R S.",
+      "description": "Direct contact or project inquiry sent to Mahbubur Rahman Shahin (M R S).",
       "type": "object",
       "properties": {
         "name": {
@@ -144,6 +151,226 @@
         }
       },
       "required": ["uid", "email", "createdAt"]
+    },
+    "LabUpdate": {
+      "title": "LabUpdate",
+      "description": "Inventions, platform releases, updates, and experiments managed in the Admin panel and shown on Home and Lab.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Headline of the invention or platform update.",
+          "minLength": 2,
+          "maxLength": 140,
+          "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Publication date (YYYY-MM-DD).",
+          "minLength": 10,
+          "maxLength": 64,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2}))?$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Invention", "Update", "Release", "Experiment"],
+          "description": "Entry classification tag."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Live", "In progress", "Coming soon"],
+          "description": "Operational rollout state."
+        },
+        "description": {
+          "type": "string",
+          "description": "Concise summary of the invention or release.",
+          "minLength": 5,
+          "maxLength": 1200,
+          "pattern": "^[\\s\\S]*\\S[\\s\\S]*$"
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional public HTTPS image URL.",
+          "minLength": 8,
+          "maxLength": 512,
+          "pattern": "^https://[^\\s]+$"
+        },
+        "link": {
+          "type": "string",
+          "description": "Optional destination URL.",
+          "minLength": 8,
+          "maxLength": 512,
+          "pattern": "^https://[^\\s]+$"
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Pin this item prominently in the Lab section."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 creation timestamp.",
+          "minLength": 19,
+          "maxLength": 64,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 last modification timestamp.",
+          "minLength": 19,
+          "maxLength": 64,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        }
+      },
+      "required": ["title", "date", "category", "status", "description", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Editable executive portfolio statistics, availability text, and CV document metadata.",
+      "type": "object",
+      "properties": {
+        "yearsExperience": {
+          "type": "string",
+          "description": "Years of experience display figure.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+        },
+        "tasksCompleted": {
+          "type": "string",
+          "description": "Completed remote tasks display figure.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+        },
+        "clientSatisfaction": {
+          "type": "string",
+          "description": "Client satisfaction metric.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+        },
+        "responseTime": {
+          "type": "string",
+          "description": "Typical response time metric.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+        },
+        "availabilityText": {
+          "type": "string",
+          "description": "Current availability headline shown in hero and about sections.",
+          "minLength": 1,
+          "maxLength": 140,
+          "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+        },
+        "cvFilePath": {
+          "type": "string",
+          "description": "Firebase Storage path to private CV PDF (e.g. cv/Mahbubur-Rahman-Shahin-CV.pdf).",
+          "minLength": 4,
+          "maxLength": 256,
+          "pattern": "^cv/[a-zA-Z0-9._-]+\\.pdf$"
+        },
+        "cvFileName": {
+          "type": "string",
+          "description": "Download filename shown on the CV card.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9._-]+\\.pdf$"
+        },
+        "cvFileSize": {
+          "type": "string",
+          "description": "Human-readable CV PDF file size label.",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+        },
+        "cvLastUpdated": {
+          "type": "string",
+          "description": "Date label indicating when the CV was last updated.",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 timestamp of settings update.",
+          "minLength": 19,
+          "maxLength": 64,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        }
+      },
+      "required": ["yearsExperience", "tasksCompleted", "clientSatisfaction", "responseTime", "availabilityText", "cvFilePath", "cvFileName", "cvLastUpdated", "updatedAt"]
+    },
+    "CvDownloadLog": {
+      "title": "CvDownloadLog",
+      "description": "Audit log of verified visitors who downloaded the executive CV, used for per-account rate limiting and admin export.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID of downloader.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Verified display name.",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address.",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "facebookUserId": {
+          "type": "string",
+          "description": "Optional Facebook provider UID if signed in via Facebook.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["facebook.com", "emailLink", "google.com"],
+          "description": "Authentication verification provider used before download."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Downloaded PDF filename.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+        },
+        "referrer": {
+          "type": "string",
+          "description": "Referrer URL or direct indicator.",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 download timestamp.",
+          "minLength": 19,
+          "maxLength": 64,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "timestampMs": {
+          "type": "number",
+          "description": "Epoch milliseconds for 10-minute rate limit comparison."
+        }
+      },
+      "required": ["uid", "name", "email", "provider", "fileName", "timestamp", "timestampMs"]
     }
   },
   "firestore": {
@@ -151,19 +378,37 @@
       "schema": {
         "$ref": "#/entities/Subscriber"
       },
-      "description": "Collection storing subscriber preferences for platform and project updates."
+      "description": "Collection storing subscriber preferences for platform and Lab updates."
     },
     "/inquiries/{inquiryId}": {
       "schema": {
         "$ref": "#/entities/Inquiry"
       },
-      "description": "Collection storing visitor contact messages submitted to M R S."
+      "description": "Collection storing visitor contact messages submitted to Mahbubur Rahman Shahin."
     },
     "/users/{userId}": {
       "schema": {
         "$ref": "#/entities/UserProfile"
       },
       "description": "Collection storing visitor profiles and subscription controls."
+    },
+    "/updates/{updateId}": {
+      "schema": {
+        "$ref": "#/entities/LabUpdate"
+      },
+      "description": "Public collection of Lab inventions, product releases, and engineering updates editable only by verified admin."
+    },
+    "/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/SiteSettings"
+      },
+      "description": "Publicly readable portfolio metrics and CV metadata editable strictly by verified admin."
+    },
+    "/downloads/{downloadId}": {
+      "schema": {
+        "$ref": "#/entities/CvDownloadLog"
+      },
+      "description": "PII-protected CV download logs scoped strictly to the downloading user (get/list/delete) and verified admin."
     }
   }
 }

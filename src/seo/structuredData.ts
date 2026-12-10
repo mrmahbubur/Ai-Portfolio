@@ -103,7 +103,7 @@ export function buildStructuredDataGraph(
     graph.push(organizationNode, websiteNode);
   }
 
-  if (meta.breadcrumbs.length > 1 && meta.pageType !== 'not-found') {
+  if (meta.breadcrumbs.length > 1 && meta.pageType !== 'not-found' && meta.pageType !== 'admin') {
     graph.push({
       '@type': 'BreadcrumbList',
       itemListElement: meta.breadcrumbs.map((crumb, idx) => ({
@@ -112,6 +112,17 @@ export function buildStructuredDataGraph(
         name: crumb.name,
         item: absSeoUrl(origin, crumb.path),
       })),
+    });
+  }
+
+  if (meta.pageType === 'updates') {
+    graph.push({
+      '@type': 'CollectionPage',
+      '@id': `${pageUrl}#collection`,
+      url: pageUrl,
+      name: meta.title,
+      description: meta.description,
+      isPartOf: { '@id': `${siteRoot}#website` },
     });
   }
 
@@ -306,7 +317,12 @@ export function buildStructuredDataGraph(
     });
   }
 
-  if (meta.pageType === 'privacy' || meta.pageType === 'terms' || meta.pageType === 'disclosure') {
+  if (
+    meta.pageType === 'privacy' ||
+    meta.pageType === 'terms' ||
+    meta.pageType === 'data-deletion' ||
+    meta.pageType === 'disclosure'
+  ) {
     graph.push({
       '@type': 'WebPage',
       '@id': `${pageUrl}#webpage`,

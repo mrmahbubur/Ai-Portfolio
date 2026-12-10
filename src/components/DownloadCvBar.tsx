@@ -1,18 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { BioProfile, CvWatermarkConfig } from '../types';
-import { generateMrsCvPdf, getFormattedCvFilename } from '../utils/cvPdfGenerator';
-import { generateUniqueCvDocId } from '../utils/cvTracking';
-import { collectComprehensiveClientTelemetry } from '../utils/telemetry';
-import { FaceVerificationModal, FaceVerificationAudit } from './FaceVerificationModal';
+import React, { useState } from 'react';
 import {
   FileText,
-  CheckCircle2,
+  Download,
   RefreshCw,
-  ScanFace,
+  LogOut,
+  Trash2,
+  ShieldCheck,
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Mail,
 } from 'lucide-react';
+import { BioProfile } from '../types';
+import { DEFAULT_SITE_SETTINGS, PORTFOLIO_OWNER, SiteSettingsData } from '../data/portfolioConfig';
+import { useCvVerificationDownload } from '../hooks/useCvVerificationDownload';
+import { type FaceVerificationAudit } from './FaceVerificationModal';
 
 interface DownloadCvBarProps {
   profile: BioProfile;
+  settings?: SiteSettingsData;
   uid?: string;
   onAnnounceDownload?: (text: string) => void;
   onPassVerified?: (audit: FaceVerificationAudit) => void;
@@ -20,286 +26,289 @@ interface DownloadCvBarProps {
 
 export const DownloadCvBar: React.FC<DownloadCvBarProps> = ({
   profile,
-  uid,
+  settings = DEFAULT_SITE_SETTINGS,
   onAnnounceDownload,
-  onPassVerified,
 }) => {
-  const [status, setStatus] = useState<'idle' | 'generating' | 'success' | 'error'>('idle');
-  const [progressMsg, setProgressMsg] = useState<string>('');
-  const [savedFilename, setSavedFilename] = useState<string>('');
-  const [showFaceModal, setShowFaceModal] = useState<boolean>(false);
+  const {
+    visitor,
+    missingEmailNotice,
+    isVerifying,
+    isDownloading,
+    isDeletingData,
+    statusMessage,
+    errorMessage,
+    cooldownSeconds,
+    emailLinkEnabled,
+    verifyWithFacebook,
+    requestEmailLinkVerification,
+    downloadVerifiedCv,
+    signOutVisitor,
+    deleteMyData,
+  } = useCvVerificationDownload(settings, profile);
 
-  // Clear any legacy cached verification so every download requires fresh verification
-  useEffect(() => {
-    try {
-      sessionStorage.removeItem('mrs_human_face_verified');
-      sessionStorage.removeItem('mrs_human_face_capture');
-    } catch (e) {}
-  }, []);
+  const [fallbackEmail, setFallbackEmail] = useState('');
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  // Fixed confidential watermark configuration
-  const fixedWatermarkConfig: CvWatermarkConfig = {
-    enabled: true,
-    text: 'M R S • CONFIDENTIAL',
-    tone: 'subtle-gold',
-    position: 'diagonal-center',
-  };
-
-  // Internal execution of CV generation & download
-  const executeDownload = async (capturedFace?: string, faceAudit?: FaceVerificationAudit) => {
-    try {
-      const activeFace = capturedFace;
-      const currentFilename = getFormattedCvFilename();
-      setSavedFilename(currentFilename);
-      setStatus('generating');
-      setProgressMsg('Fetching live profile data from backend...');
-
-      if (onAnnounceDownload) {
-        onAnnounceDownload(
-          "Preparing and downloading M R S's executive CV in vector PDF format, fully synchronized with his latest projects, certifications, and experience."
-        );
-      }
-
-      const telemetry = await collectComprehensiveClientTelemetry();
-      const docUniqueId = generateUniqueCvDocId();
-
-      // Pull fresh real-time profile & projects before compiling PDF
-      let effectiveProfile: BioProfile = profile;
-      try {
-        const controller = new AbortController();
-        const timeoutId = window.setTimeout(() => controller.abort(), 2500);
-        const liveRes = await fetch(
-          `/api/gravatar?username=${encodeURIComponent(profile.gravatarUsername || 'mrxshahin')}&_t=${Date.now()}`,
-          { signal: controller.signal, cache: 'no-store' }
-        );
-        window.clearTimeout(timeoutId);
-        if (liveRes.ok) {
-          const liveJson = await liveRes.json();
-          const liveData = liveJson?.profile;
-          if (liveData) {
-            effectiveProfile = {
-              ...profile,
-              ...liveData,
-              projects:
-                Array.isArray(liveData.projects) && liveData.projects.length > 0
-                  ? liveData.projects
-                  : profile.projects,
-              socials: {
-                ...(profile.socials || {}),
-                ...(liveData.socials || {}),
-              },
-              lastSyncedAt: liveJson?.syncedAt || liveData.lastSyncedAt || profile.lastSyncedAt,
-            };
-          }
-        }
-      } catch (syncErr) {
-        console.warn('Live Gravatar pre-CV sync skipped (using current state):', syncErr);
-      }
-
-      setProgressMsg('Compiling live portfolio into executive PDF...');
-
-      try {
-        const response = await fetch('/api/generate-cv-pdf', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            profile: effectiveProfile,
-            telemetry: {
-              ...telemetry,
-              biometricAudit: faceAudit || undefined,
-            },
-            faceCapture: activeFace || undefined,
-            watermark: fixedWatermarkConfig,
-            docUniqueId,
-          }),
-        });
-
-        if (response.ok && response.headers.get('content-type')?.includes('application/pdf')) {
-          const blob = await response.blob();
-          const downloadUrl = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.style.display = 'none';
-          a.href = downloadUrl;
-          a.download = currentFilename;
-          document.body.appendChild(a);
-          a.click();
-          window.URL.revokeObjectURL(downloadUrl);
-          document.body.removeChild(a);
-
-          setStatus('success');
-          setProgressMsg('CV Downloaded Successfully!');
-          setTimeout(() => {
-            setStatus('idle');
-            setProgressMsg('');
-          }, 5000);
-          return;
-        }
-      } catch (backendErr) {
-        console.warn('Backend PDF endpoint direct fetch fallback:', backendErr);
-      }
-
-      setProgressMsg('Formatting vector 2-column executive resume...');
-      const { doc, filename } = await generateMrsCvPdf(effectiveProfile, fixedWatermarkConfig, docUniqueId);
-      const finalName = filename || currentFilename;
-      doc.save(finalName);
-
-      fetch('/api/notify-cv-download', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          telemetry: {
-            ...telemetry,
-            biometricAudit: faceAudit || undefined,
-          },
-          filename: finalName,
-          faceCapture: activeFace || undefined,
-          docUniqueId,
-        }),
-      }).catch(() => {});
-
-      setStatus('success');
-      setProgressMsg('CV Downloaded Successfully!');
-      setTimeout(() => {
-        setStatus('idle');
-        setProgressMsg('');
-      }, 5000);
-    } catch (error) {
-      console.error('Failed to generate CV PDF:', error);
-      setStatus('error');
-      setProgressMsg('Error generating PDF. Please try again.');
-      setTimeout(() => {
-        setStatus('idle');
-        setProgressMsg('');
-      }, 4000);
-    }
-  };
-
-  // Intercept download button click to enforce face verification EVERY TIME
-  const handleDownloadClick = () => {
-    setShowFaceModal(true);
-    if (onAnnounceDownload) {
-      onAnnounceDownload(
-        "Please position your face within the circle to verify and download M R S's executive CV."
-      );
-    }
-  };
-
-  // Triggered when face verification successfully confirms live human presence
-  const handleFaceVerified = (faceCapture?: string, audit?: FaceVerificationAudit) => {
-    setShowFaceModal(false);
-    if (audit) {
-      onPassVerified?.(audit);
-    }
-    executeDownload(faceCapture, audit);
+  const formatCooldown = (totalSec: number) => {
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
   return (
-    <>
-      <div
-        id="cv-download-bar"
-        className="w-full py-10 sm:py-12 bg-[var(--bg)] border-t border-[var(--border)] transition-all duration-200 relative overflow-hidden group"
-      >
-        <div className="editorial-container">
-          <div className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-            {/* Left Info Area */}
-            <div className="flex items-start sm:items-center gap-4 w-full md:w-auto">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border)] flex items-center justify-center text-[var(--gold)] shrink-0 shadow-xs">
-                <FileText className="w-6 h-6 sm:w-7 sm:h-7" />
+    <section
+      id="cv-download-bar"
+      aria-label="Verified CV Preview and Download"
+      className="w-full py-12 sm:py-14 bg-[var(--bg)] border-t border-[var(--border)] transition-colors"
+    >
+      <div className="editorial-container">
+        <div className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-panel)] space-y-6">
+          {/* Top Header: CV Preview Metadata Card */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[var(--border)]">
+            <div className="flex items-start sm:items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border)] flex flex-col items-center justify-center text-[var(--gold)] shrink-0 shadow-xs">
+                <FileText className="w-6 h-6" />
+                <span className="text-[9px] font-mono font-bold uppercase tracking-wider mt-0.5">
+                  PDF
+                </span>
               </div>
 
-              <div className="text-left flex-1">
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--gold)] mb-1">
-                  <span className="inline-flex items-center gap-1 font-semibold">
-                    <ScanFace className="w-3.5 h-3.5 shrink-0" />
-                    <span>Biometric Verified</span>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--gold)] font-semibold">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span>Executive Resume &amp; Credentials</span>
+                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  <span className="text-[var(--text-secondary)]">
+                    Last updated: {settings.cvLastUpdated}
                   </span>
                   <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                  <span className="text-[var(--text-secondary)]">A4 Vector Resume PDF</span>
+                  <span className="text-[var(--text-muted)]">{settings.cvFileSize}</span>
                 </div>
-                <h3 className="text-base sm:text-xl font-heading font-bold text-[var(--text)] tracking-tight">
-                  Download M R S Executive CV (PDF)
-                </h3>
-                <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
-                  Includes certifications, academic history, enterprise support background, and live project index.
+
+                <h2 className="text-lg sm:text-xl font-heading font-bold text-[var(--text)] tracking-tight">
+                  {settings.cvFileName}
+                </h2>
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+                  {PORTFOLIO_OWNER.fullName} ({PORTFOLIO_OWNER.brandName}) — {PORTFOLIO_OWNER.headline}
                 </p>
               </div>
             </div>
 
-            {/* Right Action Controls */}
-            <div className="w-full md:w-auto flex flex-col sm:flex-row items-center justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                id="download-mrs-cv-btn"
-                onClick={handleDownloadClick}
-                disabled={status === 'generating'}
-                className={`w-full md:w-auto px-5 sm:px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer min-h-[46px] whitespace-nowrap shrink-0 shadow-sm hover:shadow-md touch-manipulation ${
-                  status === 'generating'
-                    ? 'bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--gold)] cursor-wait'
-                    : status === 'success'
-                    ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                    : 'bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)]'
-                }`}
-              >
-                {status === 'generating' ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin text-[var(--gold)] shrink-0" />
-                    <span>{progressMsg || 'Generating PDF...'}</span>
-                  </>
-                ) : status === 'success' ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
-                    <span>Download Complete</span>
-                  </>
-                ) : (
-                  <>
-                    <ScanFace className="w-4 h-4 shrink-0" />
-                    <span>Verify Face &amp; Download Document</span>
-                  </>
-                )}
-              </button>
-            </div>
+            {/* Right Action / Signed-in Visitor Controls */}
+            {!visitor ? (
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  id="download-mrs-cv-btn"
+                  onClick={() => verifyWithFacebook()}
+                  disabled={isVerifying}
+                  className="px-5 py-3 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer min-h-[46px] whitespace-nowrap shadow-sm transition-colors disabled:opacity-60"
+                >
+                  {isVerifying ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                      <span>Connecting Facebook...</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="w-4 h-4 shrink-0" />
+                      <span>Verify with Facebook to download</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  id="download-verified-cv-pdf-btn"
+                  onClick={() => downloadVerifiedCv(onAnnounceDownload)}
+                  disabled={isDownloading || cooldownSeconds > 0}
+                  className="px-5 py-3 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer min-h-[46px] whitespace-nowrap shadow-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {isDownloading ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                      <span>Preparing PDF...</span>
+                    </>
+                  ) : cooldownSeconds > 0 ? (
+                    <>
+                      <Clock className="w-4 h-4 shrink-0" />
+                      <span className="tabular-nums">Wait {formatCooldown(cooldownSeconds)}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-4 h-4 shrink-0" />
+                      <span>Download CV (PDF)</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={signOutVisitor}
+                  className="px-3.5 py-2.5 rounded-xl bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] inline-flex items-center gap-1.5 cursor-pointer min-h-[42px]"
+                >
+                  <LogOut className="w-3.5 h-3.5 shrink-0" />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Real-time status progress bar */}
-          {status === 'generating' && (
-            <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono text-[var(--gold)]">
-              <div className="flex items-center gap-2">
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                <span>{progressMsg}</span>
+          {/* Signed-in Visitor Identity Bar + Delete My Data */}
+          {visitor && (
+            <div className="p-4 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                {visitor.photoURL ? (
+                  <img
+                    src={visitor.photoURL}
+                    alt={visitor.name}
+                    width={40}
+                    height={40}
+                    referrerPolicy="no-referrer"
+                    className="w-10 h-10 rounded-full object-cover border border-[var(--border)] shrink-0"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-[var(--gold)]/15 text-[var(--gold)] font-mono font-bold text-sm flex items-center justify-center shrink-0">
+                    {visitor.name.slice(0, 1).toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-semibold text-[var(--text)] truncate">
+                    Verified as {visitor.name}
+                  </p>
+                  <p className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+                    {visitor.email} · {visitor.providerId}
+                  </p>
+                </div>
               </div>
-              <span className="text-[var(--text-muted)]">A4 Vector Format</span>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {!confirmDeleteOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteOpen(true)}
+                    className="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-[var(--danger-text)] text-xs font-mono inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Delete my data</span>
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2 text-xs font-mono">
+                    <span className="text-[var(--text-secondary)]">Erase download logs?</span>
+                    <button
+                      type="button"
+                      disabled={isDeletingData}
+                      onClick={async () => {
+                        await deleteMyData();
+                        setConfirmDeleteOpen(false);
+                      }}
+                      className="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer disabled:opacity-60"
+                    >
+                      {isDeletingData ? 'Deleting...' : 'Confirm'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteOpen(false)}
+                      className="px-2.5 py-1 rounded-md bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
-          {status === 'success' && (
-            <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono text-[var(--success-text)]">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>{savedFilename || 'M R S Executive Document.pdf'} saved to device.</span>
+          {/* Optional Email Link Verification Fallback (Gated by portfolioConfig.ts flag) */}
+          {!visitor && emailLinkEnabled && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                requestEmailLinkVerification(fallbackEmail);
+              }}
+              className="p-4 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center gap-3"
+            >
+              <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)] shrink-0">
+                <Mail className="w-3.5 h-3.5 text-[var(--gold)]" />
+                <span>Or verify with email link:</span>
               </div>
-              <span className="text-[var(--text-muted)]">Verified &amp; Recruiter Ready</span>
+              <input
+                type="email"
+                required
+                value={fallbackEmail}
+                onChange={(e) => setFallbackEmail(e.target.value)}
+                placeholder="name@company.com"
+                className="flex-1 px-3 py-2 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text)]"
+              />
+              <button
+                type="submit"
+                disabled={isVerifying}
+                className="px-3.5 py-2 rounded-lg bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-semibold text-[var(--gold)] cursor-pointer whitespace-nowrap"
+              >
+                Send verification link
+              </button>
+            </form>
+          )}
+
+          {/* Missing Facebook Email Specific Guidance */}
+          {missingEmailNotice && (
+            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-[var(--text)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <span>
+                  Facebook did not provide an email address for your account. Please allow email access on the Facebook confirmation dialog, then verify again.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => verifyWithFacebook()}
+                className="px-3 py-1.5 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[var(--gold)] font-semibold shrink-0 cursor-pointer"
+              >
+                Retry Facebook Verification
+              </button>
             </div>
           )}
 
-          {status === 'error' && (
-            <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono text-[var(--danger-text)]">
-              <span>{progressMsg}</span>
+          {/* Explicit Status & Error Banners */}
+          {errorMessage && (
+            <div
+              role="alert"
+              className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[var(--danger-text)] text-xs font-mono flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMessage}</span>
             </div>
           )}
+
+          {statusMessage && (
+            <div
+              role="status"
+              className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[var(--success-text)] text-xs font-mono flex items-start gap-2"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{statusMessage}</span>
+            </div>
+          )}
+
+          {/* Consent & Policy Transparency Notice */}
+          <div className="text-[11px] font-mono text-[var(--text-muted)] leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
+            <p>
+              <strong>Verification Notice:</strong> Signing in verifies your identity and logs your name, email, Facebook profile photo URL, timestamp, and referrer to protect credentials (1 download / 10 min).
+            </p>
+            <div className="flex items-center gap-3 shrink-0">
+              <a href="/privacy" className="text-[var(--gold)] hover:underline">
+                Privacy Policy
+              </a>
+              <span aria-hidden="true">·</span>
+              <a href="/data-deletion" className="text-[var(--gold)] hover:underline">
+                Data Deletion
+              </a>
+            </div>
+          </div>
         </div>
       </div>
-
-      {/* Face Biometric Human Verification Modal */}
-      <FaceVerificationModal
-        isOpen={showFaceModal}
-        mode="cv_download"
-        uid={uid}
-        onClose={() => setShowFaceModal(false)}
-        onVerified={handleFaceVerified}
-        onAnnounce={onAnnounceDownload}
-      />
-    </>
+    </section>
   );
 };

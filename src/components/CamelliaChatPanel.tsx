@@ -799,7 +799,7 @@ export const CamelliaChatPanel: React.FC<CamelliaChatPanelProps> = ({
             <button
               type="button"
               onClick={() => handleCopyCode(codeKey, code)}
-              className="inline-flex items-center gap-1 text-slate-300 hover:text-[var(--gold)] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
             >
               {isCodeCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{isCodeCopied ? 'Copied' : 'Copy Code'}</span>

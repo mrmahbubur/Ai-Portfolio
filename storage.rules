@@ -1,0 +1,35 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Verified owner admin check matching Firestore rules
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'mr216873@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // CV PDFs are private to signed-in visitors for read and admin-only for uploads/updates
+    match /cv/{fileName} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin()
+        && request.resource != null
+        && request.resource.size < 15 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+    }
+
+    // Public update images in Lab / Updates are readable by anyone and editable only by admin
+    match /public/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource != null
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Default deny for everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

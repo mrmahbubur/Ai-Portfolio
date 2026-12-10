@@ -306,29 +306,29 @@ async function sendAnnualUpdateEmail(manifest: SitePoliciesManifest, updateType:
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"></head>
-<body style="margin:0;padding:24px;background-color:#0B0F19;font-family:'Segoe UI',Roboto,sans-serif;color:#F8FAFC;">
-  <div style="max-width:640px;margin:0 auto;background-color:#131B2E;border:1px solid #E2B867;border-radius:14px;overflow:hidden;padding:24px 30px;">
-    <h2 style="color:#E2B867;margin-top:0;">🛡️ Automated Annual Policy &amp; Copyright Update</h2>
-    <p style="color:#94A3B8;font-size:13px;line-height:1.6;">
-      The M R S Portfolio backend annual governance system has successfully updated all site legal policies, copyright notices, and compliance frameworks for the year <strong style="color:#F8FAFC;">${escapeHtml(manifest.effectiveYear)}</strong>.
+<body style="margin:0;padding:24px;background-color:#09090B;font-family:'Segoe UI',Roboto,sans-serif;color:#FAFAFA;">
+  <div style="max-width:640px;margin:0 auto;background-color:#16181E;border:1px solid #60A5FA;border-radius:14px;overflow:hidden;padding:24px 30px;">
+    <h2 style="color:#60A5FA;margin-top:0;">🛡️ Automated Annual Policy &amp; Copyright Update</h2>
+    <p style="color:#A1A1AA;font-size:13px;line-height:1.6;">
+      The M R S Portfolio backend annual governance system has successfully updated all site legal policies, copyright notices, and compliance frameworks for the year <strong style="color:#FAFAFA;">${escapeHtml(manifest.effectiveYear)}</strong>.
     </p>
 
-    <div style="background-color:#0E1524;padding:16px;border-radius:8px;margin:20px 0;border-left:3px solid #E2B867;">
-      <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;font-family:monospace;">Active Copyright Notice</div>
-      <div style="font-size:14px;color:#F8FAFC;font-weight:600;margin-top:4px;">${escapeHtml(manifest.copyrightText)}</div>
+    <div style="background-color:#111216;padding:16px;border-radius:8px;margin:20px 0;border-left:3px solid #60A5FA;">
+      <div style="font-size:11px;color:#A1A1AA;text-transform:uppercase;font-family:monospace;">Active Copyright Notice</div>
+      <div style="font-size:14px;color:#FAFAFA;font-weight:600;margin-top:4px;">${escapeHtml(manifest.copyrightText)}</div>
     </div>
 
-    <h3 style="color:#F8FAFC;font-size:14px;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px;">Updated Site Policies</h3>
-    <ul style="color:#94A3B8;font-size:13px;line-height:1.8;padding-left:20px;">
-      ${Object.values(manifest.policies).map(p => `<li><strong style="color:#F8FAFC;">${escapeHtml(p.title)}</strong> — ${escapeHtml(p.shortDescription)}</li>`).join('')}
+    <h3 style="color:#FAFAFA;font-size:14px;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px;">Updated Site Policies</h3>
+    <ul style="color:#D4D4D8;font-size:13px;line-height:1.8;padding-left:20px;">
+      ${Object.values(manifest.policies).map(p => `<li><strong style="color:#FAFAFA;">${escapeHtml(p.title)}</strong> — ${escapeHtml(p.shortDescription)}</li>`).join('')}
     </ul>
 
-    <h3 style="color:#F8FAFC;font-size:14px;text-transform:uppercase;letter-spacing:0.05em;margin:18px 0 10px 0;">Compliance Standards Enforced</h3>
-    <ul style="color:#94A3B8;font-size:12.5px;line-height:1.7;padding-left:20px;">
+    <h3 style="color:#FAFAFA;font-size:14px;text-transform:uppercase;letter-spacing:0.05em;margin:18px 0 10px 0;">Compliance Standards Enforced</h3>
+    <ul style="color:#D4D4D8;font-size:12.5px;line-height:1.7;padding-left:20px;">
       ${manifest.legalComplianceStandards.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
     </ul>
 
-    <p style="font-size:11.5px;color:#64748B;margin-top:24px;border-top:1px solid rgba(255,255,255,0.08);padding-top:14px;">
+    <p style="font-size:11.5px;color:#71717A;margin-top:24px;border-top:1px solid rgba(255,255,255,0.08);padding-top:14px;">
       Action executed autonomously by M R S Backend Annual Governance Service. Portfolio owner: ${escapeHtml(manifest.ownerEmail)}.
     </p>
   </div>

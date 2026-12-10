@@ -89,22 +89,22 @@ export async function compileProfileToCvPdfBuffer(
   const mainWidth = 126;
   const rightMargin = mainX + mainWidth;
 
-  // 1. Top Slim Gold Accent Band (across entire page header)
-  doc.setFillColor(197, 160, 89); // Muted Bronze-Gold (#C5A059)
+  // 1. Top Slim Royal Cobalt Accent Band (across entire page header)
+  doc.setFillColor(29, 78, 216); // Royal Cobalt (#1D4ED8)
   doc.rect(0, 0, pageWidth, 2.2, 'F');
 
-  // 2. Left Sidebar Background (Deep Charcoal-Navy #0E1626)
-  doc.setFillColor(14, 22, 38);
+  // 2. Left Sidebar Background (Obsidian Carbon #09090B)
+  doc.setFillColor(9, 9, 11);
   doc.rect(0, 2.2, sidebarWidth, pageHeight - 2.2, 'F');
 
-  // Subtle Sidebar Right Border (Muted Bronze-Gold hairline)
-  doc.setDrawColor(197, 160, 89);
+  // Subtle Sidebar Right Border (Royal Cobalt hairline)
+  doc.setDrawColor(96, 165, 250);
   doc.setLineWidth(0.4);
   doc.line(sidebarWidth, 2.2, sidebarWidth, pageHeight);
 
-  // Helper to draw clean geometric gold square bullets
+  // Helper to draw clean geometric Cobalt square bullets
   const drawGoldSquareBullet = (x: number, y: number, size = 1.2) => {
-    doc.setFillColor(197, 160, 89);
+    doc.setFillColor(29, 78, 216);
     doc.rect(x, y - 2.0, size, size, 'F');
   };
 
@@ -136,13 +136,13 @@ export async function compileProfileToCvPdfBuffer(
           'FAST'
         );
         // Clean circular outer masks in sidebar background color to eliminate any corner dots/artifacts
-        doc.setDrawColor(14, 22, 38);
+        doc.setDrawColor(9, 9, 11);
         doc.setLineWidth(8);
         doc.circle(avatarCenterX, avatarCenterY, avatarRadius + 4, 'S');
         doc.setLineWidth(8);
         doc.circle(avatarCenterX, avatarCenterY, avatarRadius + 11, 'S');
         // Thin gold ring border directly framing the photo
-        doc.setDrawColor(197, 160, 89);
+        doc.setDrawColor(96, 165, 250);
         doc.setLineWidth(0.6);
         doc.circle(avatarCenterX, avatarCenterY, avatarRadius, 'S');
         avatarLoaded = true;
@@ -155,12 +155,12 @@ export async function compileProfileToCvPdfBuffer(
 
   if (!avatarLoaded) {
     // Inner Monogram fallback with gold ring
-    doc.setFillColor(21, 30, 46);
+    doc.setFillColor(22, 24, 30);
     doc.circle(avatarCenterX, avatarCenterY, avatarRadius, 'F');
-    doc.setDrawColor(197, 160, 89);
+    doc.setDrawColor(96, 165, 250);
     doc.setLineWidth(0.6);
     doc.circle(avatarCenterX, avatarCenterY, avatarRadius, 'S');
-    doc.setTextColor(197, 160, 89);
+    doc.setTextColor(96, 165, 250);
     doc.setFont('times', 'bold');
     doc.setFontSize(9);
     doc.text('MRS', avatarCenterX, avatarCenterY + 3.2, { align: 'center' });
@@ -186,7 +186,7 @@ export async function compileProfileToCvPdfBuffer(
   sideY += 5.2;
 
   // 5. Role Subtitles (Muted Bronze-Gold with clean tracking in Sans, synced live from roleTitle)
-  doc.setTextColor(197, 160, 89);
+  doc.setTextColor(96, 165, 250);
   doc.setFont(sansFont, 'bold');
   doc.setFontSize(6.0);
 
@@ -201,15 +201,15 @@ export async function compileProfileToCvPdfBuffer(
   // Sidebar Helper for Section Headings with Gold Left-Accent Bar
   const drawSidebarHeading = (titleWithSpacing: string, yPos: number): number => {
     // Gold Left Accent Bar
-    doc.setFillColor(197, 160, 89);
+    doc.setFillColor(96, 165, 250);
     doc.rect(7, yPos - 3.2, 1.6, 3.8, 'F');
 
-    doc.setTextColor(197, 160, 89);
+    doc.setTextColor(96, 165, 250);
     doc.setFont(sansFont, 'bold');
     doc.setFontSize(7.2);
     doc.text(titleWithSpacing, 10.5, yPos);
 
-    doc.setDrawColor(197, 160, 89);
+    doc.setDrawColor(96, 165, 250);
     doc.setLineWidth(0.2);
     doc.line(10.5, yPos + 1.2, sidebarWidth - 7, yPos + 1.2);
 
@@ -370,25 +370,25 @@ export async function compileProfileToCvPdfBuffer(
   const boxW = sidebarWidth - 12;
   const boxH = 15;
 
-  doc.setFillColor(21, 30, 46); // elevated panel (#151E2E)
+  doc.setFillColor(22, 24, 30); // elevated panel (#16181E)
   doc.roundedRect(boxX, boxY, boxW, boxH, 1.2, 1.2, 'F');
-  doc.setDrawColor(197, 160, 89); // gold hairline
+  doc.setDrawColor(96, 165, 250); // cobalt hairline
   doc.setLineWidth(0.25);
   doc.roundedRect(boxX, boxY, boxW, boxH, 1.2, 1.2, 'S');
 
   doc.setFont(sansFont, 'bold');
   doc.setFontSize(5.2);
-  doc.setTextColor(197, 160, 89); // Gold
+  doc.setTextColor(96, 165, 250); // Cobalt
   doc.text('DOCUMENT VERIFICATION SERIAL', boxX + boxW / 2, boxY + 4.2, { align: 'center' });
 
   doc.setFont(sansFont, 'bold');
   doc.setFontSize(6.2);
-  doc.setTextColor(248, 250, 252); // Crisp white
+  doc.setTextColor(250, 250, 250); // Crisp white
   doc.text(activeDocId, boxX + boxW / 2, boxY + 8.8, { align: 'center' });
 
   doc.setFont(bodySansFont, 'normal');
   doc.setFontSize(4.6);
-  doc.setTextColor(148, 163, 184); // Muted slate
+  doc.setTextColor(161, 161, 170); // Muted zinc
   doc.text('Biometric Verified · Official Copy', boxX + boxW / 2, boxY + 12.8, { align: 'center' });
 
   // ==========================================
@@ -403,7 +403,7 @@ export async function compileProfileToCvPdfBuffer(
 
   doc.setFont(sansFont, 'bold');
   doc.setFontSize(5.8);
-  doc.setTextColor(197, 160, 89);
+  doc.setTextColor(29, 78, 216);
   doc.text(`DOC SERIAL: ${activeDocId}`, rightMargin, 11.2, { align: 'right' });
 
   // --- SUBTLE FIXED CONFIDENTIAL WATERMARK ---
@@ -414,9 +414,9 @@ export async function compileProfileToCvPdfBuffer(
 
     // Apply delicate, readable watermark tone
     if (tone === 'subtle-gold') {
-      doc.setTextColor(244, 239, 226); // Delicate Champagne-Gold tint
+      doc.setTextColor(235, 241, 254); // Delicate Cobalt tint
     } else if (tone === 'extra-faint') {
-      doc.setTextColor(248, 249, 251); // Extra-Faint Whisper Slate
+      doc.setTextColor(246, 248, 252); // Extra-Faint Cool Paper tint
     } else {
       doc.setTextColor(236, 240, 246); // Neutral Slate
     }
@@ -437,14 +437,14 @@ export async function compileProfileToCvPdfBuffer(
 
   let mainY = 14;
 
-  // Main Heading with Solid Gold Left-Accent Bar & Letter-Spaced Title
+  // Main Heading with Solid Royal Cobalt Left-Accent Bar & Letter-Spaced Title
   const drawMainHeading = (titleWithSpacing: string, yPos: number): number => {
-    // Solid Gold Left-Accent Bar
-    doc.setFillColor(197, 160, 89);
+    // Solid Royal Cobalt Left-Accent Bar
+    doc.setFillColor(29, 78, 216);
     doc.rect(mainX, yPos - 3.8, 2.4, 4.8, 'F');
 
-    // Title Text in Deep Charcoal-Navy (#0E1626)
-    doc.setTextColor(14, 22, 38);
+    // Title Text in Deep Slate Ink (#0F172A)
+    doc.setTextColor(15, 23, 42);
     doc.setFont(sansFont, 'bold');
     doc.setFontSize(9.5);
     doc.text(titleWithSpacing, mainX + 4.8, yPos);
@@ -499,7 +499,7 @@ export async function compileProfileToCvPdfBuffer(
   liveCv.workExperience.forEach((exp) => {
     doc.setFont(sansFont, 'bold');
     doc.setFontSize(7.8);
-    doc.setTextColor(14, 22, 38);
+    doc.setTextColor(15, 23, 42);
     doc.text(exp.role, mainX, mainY);
 
     doc.setFont(bodySansFont, 'normal');
@@ -511,7 +511,7 @@ export async function compileProfileToCvPdfBuffer(
 
     doc.setFont(bodySansFont, 'italic');
     doc.setFontSize(7.0);
-    doc.setTextColor(168, 132, 62);
+    doc.setTextColor(29, 78, 216);
     doc.text(exp.location, mainX, mainY);
 
     mainY += 3.5;
@@ -546,13 +546,13 @@ export async function compileProfileToCvPdfBuffer(
 
       doc.setFont(sansFont, 'bold');
       doc.setFontSize(7.8);
-      doc.setTextColor(14, 22, 38);
+      doc.setTextColor(15, 23, 42);
       doc.text(proj.name, mainX, mainY);
 
       if (proj.badge) {
         doc.setFont(sansFont, 'bold');
         doc.setFontSize(6.8);
-        doc.setTextColor(168, 132, 62);
+        doc.setTextColor(29, 78, 216);
         doc.text(proj.badge, rightMargin, mainY, { align: 'right' });
       }
 
@@ -587,7 +587,7 @@ export async function compileProfileToCvPdfBuffer(
 
         doc.setFont(sansFont, 'bold');
         doc.setFontSize(7.1);
-        doc.setTextColor(14, 22, 38);
+        doc.setTextColor(15, 23, 42);
         const titleLine = doc.splitTextToSize(proj.name, colWidth)[0] || proj.name;
         doc.text(titleLine, cellX, cellY);
         cellY += 2.7;
@@ -595,7 +595,7 @@ export async function compileProfileToCvPdfBuffer(
         if (proj.badge) {
           doc.setFont(sansFont, 'bold');
           doc.setFontSize(5.6);
-          doc.setTextColor(168, 132, 62);
+          doc.setTextColor(29, 78, 216);
           const badgeLine = doc.splitTextToSize(proj.badge.toUpperCase(), colWidth)[0] || proj.badge.toUpperCase();
           doc.text(badgeLine, cellX, cellY);
           cellY += 2.8;
@@ -654,7 +654,7 @@ export async function compileProfileToCvPdfBuffer(
   educationList.forEach((edu) => {
     doc.setFont(sansFont, 'bold');
     doc.setFontSize(7.8);
-    doc.setTextColor(14, 22, 38);
+    doc.setTextColor(15, 23, 42);
     doc.text(edu.degree, mainX, mainY);
 
     doc.setFont(bodySansFont, 'normal');

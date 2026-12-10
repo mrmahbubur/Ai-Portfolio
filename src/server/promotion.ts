@@ -388,11 +388,11 @@ Personal Concierge for M R S (Certified IT Support Professional)`;
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>${escapeHtml(subject)}</title>
     </head>
-    <body style="margin: 0; padding: 0; background-color: #0B0F19; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #F8FAFC;">
-      <div style="max-width: 600px; margin: 24px auto; background: #131B2E; border: 1px solid rgba(226, 184, 103, 0.35); border-radius: 16px; overflow: hidden;">
-        <div style="background: linear-gradient(90deg, #E2B867 0%, #F3D08A 50%, #D4A045 100%); height: 4px;"></div>
-        <div style="padding: 24px 30px; border-bottom: 1px solid #1E293B;">
-          <div style="font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; color: #E2B867; text-transform: uppercase; letter-spacing: 0.12em;">
+    <body style="margin: 0; padding: 0; background-color: #09090B; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #FAFAFA;">
+      <div style="max-width: 600px; margin: 24px auto; background: #16181E; border: 1px solid rgba(96, 165, 250, 0.35); border-radius: 16px; overflow: hidden;">
+        <div style="background: linear-gradient(90deg, #60A5FA 0%, #93C5FD 50%, #2563EB 100%); height: 4px;"></div>
+        <div style="padding: 24px 30px; border-bottom: 1px solid #272B38;">
+          <div style="font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; color: #60A5FA; text-transform: uppercase; letter-spacing: 0.12em;">
             EXECUTIVE SHOWCASE BRIEFING
           </div>
           <h1 style="margin: 6px 0 0 0; font-size: 22px; color: #FFFFFF; font-family: Georgia, serif;">
@@ -401,37 +401,37 @@ Personal Concierge for M R S (Certified IT Support Professional)`;
         </div>
 
         <div style="padding: 24px 30px;">
-          <p style="margin: 0 0 16px 0; font-size: 14px; color: #CBD5E1; line-height: 1.6;">
+          <p style="margin: 0 0 16px 0; font-size: 14px; color: #D4D4D8; line-height: 1.6;">
             I am <strong>Camellia</strong>, M R S Assistant, delivering our curated platform briefing. Below are M R S’s active verified platforms and services:
           </p>
 
-          <div style="background: #182238; border: 1px solid #2A3859; border-radius: 10px; padding: 14px 18px; margin-bottom: 14px;">
-            <div style="font-size: 11px; font-family: ui-monospace, monospace; color: #E2B867; font-weight: 700; text-transform: uppercase;">1. Central Web Hub</div>
+          <div style="background: #111216; border: 1px solid #272B38; border-radius: 10px; padding: 14px 18px; margin-bottom: 14px;">
+            <div style="font-size: 11px; font-family: ui-monospace, monospace; color: #60A5FA; font-weight: 700; text-transform: uppercase;">1. Central Web Hub</div>
             <div style="font-size: 14px; font-weight: 700; color: #FFFFFF; margin: 2px 0 4px 0;">Cloud (mrmahbubur.github.io/Admin)</div>
-            <div style="font-size: 12px; color: #94A3B8;">Web Manager, IT support expert, certified troubleshooter, and blogger since 2018.</div>
+            <div style="font-size: 12px; color: #A1A1AA;">Web Manager, IT support expert, certified troubleshooter, and blogger since 2018.</div>
           </div>
 
-          <div style="background: #182238; border: 1px solid #2A3859; border-radius: 10px; padding: 14px 18px; margin-bottom: 14px;">
-            <div style="font-size: 11px; font-family: ui-monospace, monospace; color: #E2B867; font-weight: 700; text-transform: uppercase;">2. Tech Blog</div>
+          <div style="background: #111216; border: 1px solid #272B38; border-radius: 10px; padding: 14px 18px; margin-bottom: 14px;">
+            <div style="font-size: 11px; font-family: ui-monospace, monospace; color: #60A5FA; font-weight: 700; text-transform: uppercase;">2. Tech Blog</div>
             <div style="font-size: 14px; font-weight: 700; color: #FFFFFF; margin: 2px 0 4px 0;">Blogger (mrxshahin.blogspot.com)</div>
-            <div style="font-size: 12px; color: #94A3B8;">Practical fixes and step-by-step guides for everyday Windows, Android, and WiFi issues.</div>
+            <div style="font-size: 12px; color: #A1A1AA;">Practical fixes and step-by-step guides for everyday Windows, Android, and WiFi issues.</div>
           </div>
 
-          <div style="background: #182238; border: 1px solid #2A3859; border-radius: 10px; padding: 14px 18px; margin-bottom: 14px;">
-            <div style="font-size: 11px; font-family: ui-monospace, monospace; color: #E2B867; font-weight: 700; text-transform: uppercase;">3. Live Media Platform</div>
+          <div style="background: #111216; border: 1px solid #272B38; border-radius: 10px; padding: 14px 18px; margin-bottom: 14px;">
+            <div style="font-size: 11px; font-family: ui-monospace, monospace; color: #60A5FA; font-weight: 700; text-transform: uppercase;">3. Live Media Platform</div>
             <div style="font-size: 14px; font-weight: 700; color: #FFFFFF; margin: 2px 0 4px 0;">IPTV WEB (shahin-iptv.ai.studio)</div>
-            <div style="font-size: 12px; color: #94A3B8;">High-definition live streaming with 10,000+ international sports, news, and cinema channels.</div>
+            <div style="font-size: 12px; color: #A1A1AA;">High-definition live streaming with 10,000+ international sports, news, and cinema channels.</div>
           </div>
 
           <div style="text-align: center; margin-top: 24px;">
-            <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #E2B867 0%, #D4A045 100%); color: #0B0F19; font-weight: 800; font-size: 13px; font-family: ui-monospace, monospace; text-transform: uppercase; padding: 12px 28px; border-radius: 8px; text-decoration: none;">
+            <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #60A5FA 0%, #2563EB 100%); color: #060912; font-weight: 800; font-size: 13px; font-family: ui-monospace, monospace; text-transform: uppercase; padding: 12px 28px; border-radius: 8px; text-decoration: none;">
               Launch Interactive Portfolio ↗
             </a>
           </div>
         </div>
 
-        <div style="background: #0B0F19; border-top: 1px solid #1E293B; padding: 16px 30px; text-align: center; font-size: 11px; color: #64748B;">
-          Direct Email: <a href="${escapeHtml(safeMailtoHref('mr216873@gmail.com'))}" style="color: #E2B867; text-decoration: none;">mr216873@gmail.com</a> • Hub: <a href="${safeHubUrl}" style="color: #94A3B8; text-decoration: none;">${safeHubUrl}</a>
+        <div style="background: #09090B; border-top: 1px solid #272B38; padding: 16px 30px; text-align: center; font-size: 11px; color: #71717A;">
+          Direct Email: <a href="${escapeHtml(safeMailtoHref('mr216873@gmail.com'))}" style="color: #60A5FA; text-decoration: none;">mr216873@gmail.com</a> • Hub: <a href="${safeHubUrl}" style="color: #A1A1AA; text-decoration: none;">${safeHubUrl}</a>
         </div>
       </div>
     </body>

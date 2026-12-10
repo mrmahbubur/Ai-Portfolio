@@ -38,6 +38,7 @@ function renderNavHeader(): string {
     <a href="/about" style="color:#FAFAFA;text-decoration:none;">About</a>
     <a href="/services" style="color:#FAFAFA;text-decoration:none;">Services (${SITE_COUNTS.services})</a>
     <a href="/platforms" style="color:#FAFAFA;text-decoration:none;">Platforms (${SITE_COUNTS.platforms})</a>
+    <a href="/updates" style="color:#FAFAFA;text-decoration:none;">Lab</a>
     <a href="/guides" style="color:#FAFAFA;text-decoration:none;">Guides (${SITE_COUNTS.guides})</a>
     <a href="/contact" style="color:#FAFAFA;text-decoration:none;">Contact</a>
   </nav>
@@ -64,10 +65,12 @@ function renderFooter(meta: SiteRouteMetadata): string {
     <a href="/about" style="color:#CBD5E1;">About</a>
     <a href="/services" style="color:#CBD5E1;">Services</a>
     <a href="/platforms" style="color:#CBD5E1;">Platforms</a>
+    <a href="/updates" style="color:#CBD5E1;">Lab Updates</a>
     <a href="/guides" style="color:#CBD5E1;">Guides</a>
     <a href="/contact" style="color:#CBD5E1;">Contact</a>
     <a href="/privacy" style="color:#CBD5E1;">Privacy Policy</a>
     <a href="/terms" style="color:#CBD5E1;">Terms of Service</a>
+    <a href="/data-deletion" style="color:#CBD5E1;">Data Deletion</a>
     <a href="/disclosure" style="color:#CBD5E1;">Advertising &amp; Partner Disclosure</a>
   </nav>
   <nav aria-label="Verified External Profiles" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:10px 0;">
@@ -301,6 +304,20 @@ export function renderStaticBodyMarkup(meta: SiteRouteMetadata): string {
           <li>All external platforms and third-party partner links are governed by their respective destinations.</li>
         </ul>
       </article>`;
+  } else if (meta.pageType === 'updates') {
+    bodyContent = `
+      <article>
+        <h1>${escapeAttr(meta.h1)}</h1>
+        <p>Track software inventions, digital platform releases, workflow tools, and active experiments engineered by Mahbubur Rahman Shahin (M R S).</p>
+        <p><a href="/">Return to Executive Portfolio</a></p>
+      </article>`;
+  } else if (meta.pageType === 'data-deletion') {
+    bodyContent = `
+      <article>
+        <h1>${escapeAttr(meta.h1)}</h1>
+        <p>When visitors sign in with Facebook to verify CV download requests, only UID, name, email address, photo URL, timestamp, and referrer are stored.</p>
+        <p>You can permanently erase all stored records anytime via the self-service Delete My Data control or by emailing <a href="mailto:${escapeAttr(SITE_CONTACT_EMAIL)}">${escapeAttr(SITE_CONTACT_EMAIL)}</a>.</p>
+      </article>`;
   } else if (meta.pageType === 'disclosure') {
     bodyContent = `
       <article>
@@ -356,8 +373,8 @@ export function applyRouteSeoToHtml(
   const safeCanonical = escapeAttr(canonicalRaw);
   const safeImg = escapeAttr(imageRaw);
   const robotsContent =
-    meta.pageType === 'not-found'
-      ? 'noindex, follow'
+    meta.pageType === 'not-found' || meta.pageType === 'admin'
+      ? 'noindex, nofollow'
       : 'index, follow, max-image-preview:large, max-snippet:-1';
 
   let html = templateHtml;
