@@ -5,8 +5,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Mail,
-  LogOut,
   RefreshCw,
+  ScanFace,
 } from 'lucide-react';
 import { DEFAULT_SITE_SETTINGS, PORTFOLIO_OWNER } from '../data/portfolioConfig';
 import { INITIAL_BIO_PROFILE } from '../data/defaultProfile';
@@ -15,13 +15,11 @@ import { sanitizeMailtoHref } from '../utils/inputSanitization';
 
 export const DataDeletionPage: React.FC = () => {
   const {
-    visitor,
-    isDeletingData,
+    facePass,
+    isClearingData,
     statusMessage,
     errorMessage,
-    verifyWithFacebook,
-    deleteMyData,
-    signOutVisitor,
+    clearPassAndData,
   } = useCvVerificationDownload(DEFAULT_SITE_SETTINGS, INITIAL_BIO_PROFILE);
 
   const [confirmed, setConfirmed] = useState(false);
@@ -31,97 +29,91 @@ export const DataDeletionPage: React.FC = () => {
       <section className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
         <div className="flex items-center gap-2 text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-wider">
           <ShieldCheck className="w-4 h-4 shrink-0" />
-          <span>Meta / Facebook User Data Deletion Instructions</span>
+          <span>Biometric Face Pass &amp; Visitor Data Removal</span>
         </div>
 
         <h2 className="text-xl font-heading font-bold text-[var(--text)]">
-          What Data Is Stored &amp; How to Erase It Permanently
+          What Verification Data Is Processed &amp; How to Erase It
         </h2>
 
         <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-          When you verify with Facebook to download Mahbubur Rahman Shahin&rsquo;s executive CV, only your Firebase user UID, display name, email address, public profile photo URL, download timestamp, and page referrer are recorded in Firebase Firestore to unlock access and enforce download rate limits.
+          To prevent automated scraping of Mahbubur Rahman Shahin&rsquo;s executive CV credentials, downloads require live human Face Verification. Only a non-PII cryptographic biometric pass receipt (Pass ID, confidence score, and expiration timestamp) is held temporarily in browser session storage, alongside watermarked document audit notifications dispatched to the portfolio owner.
         </p>
 
         <ul className="space-y-2 text-sm text-[var(--text-secondary)] list-disc pl-5">
           <li>
-            <strong>Instant Self-Service Deletion:</strong> Sign in with your verified account below and click <strong>Delete my data</strong> to permanently remove your download logs and profile records immediately.
+            <strong>Zero Social Login Tracking:</strong> No third-party social OAuth account is required to complete Face Verification and download the executive CV.
           </li>
           <li>
-            <strong>Revoke App Access on Facebook:</strong> Open your Facebook account Settings &amp; Privacy → Settings → Apps and Websites, locate this portfolio app, and click <strong>Remove</strong>.
+            <strong>Instant Self-Service Clearance:</strong> Click <strong>Clear Face Pass &amp; Records</strong> below to invalidate your active session biometric token and purge any matching signed-in download logs immediately.
           </li>
           <li>
             <strong>Email Deletion Request:</strong> Email{' '}
             <a href={sanitizeMailtoHref(PORTFOLIO_OWNER.email)} className="text-[var(--gold)] hover:underline">
               {PORTFOLIO_OWNER.email}
             </a>{' '}
-            from your registered address with subject <em>&ldquo;Data Deletion Request&rdquo;</em>; all matching records are wiped within 48 hours.
+            with subject <em>&ldquo;Data Deletion Request&rdquo;</em>; any stored inquiry, subscriber, or verification audit record is erased within 48 hours.
           </li>
         </ul>
       </section>
 
       <section className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
         <h3 className="text-lg font-heading font-bold text-[var(--text)]">
-          Self-Service Account &amp; Download Log Removal
+          Self-Service Verification Pass &amp; Record Clearance
         </h3>
 
-        {!visitor ? (
-          <div className="space-y-3">
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
-              Sign in with the Facebook account you previously used to locate and erase your stored records automatically.
-            </p>
-            <button
-              type="button"
-              onClick={() => verifyWithFacebook()}
-              className="px-4 py-2.5 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>Sign in with Facebook to Delete Records</span>
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-[var(--text)]">{visitor.name}</p>
-                <p className="text-xs font-mono text-[var(--text-muted)]">{visitor.email}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                {!confirmed ? (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmed(true)}
-                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete my data</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={isDeletingData}
-                    onClick={async () => {
-                      await deleteMyData();
-                      setConfirmed(false);
-                    }}
-                    className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                  >
-                    {isDeletingData && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                    <span>Confirm Permanent Erase</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={signOutVisitor}
-                  className="px-3 py-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text-secondary)] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign out</span>
-                </button>
-              </div>
+        <div className="p-4 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-[var(--gold)]/15 text-[var(--gold)] flex items-center justify-center shrink-0">
+              <ScanFace className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-[var(--text)]">
+                {facePass
+                  ? `Active Biometric Pass (${facePass.verificationId || 'VF-ACTIVE'} · ${facePass.confidence}%)`
+                  : 'No active browser Face Verification pass stored'}
+              </p>
+              <p className="text-xs font-mono text-[var(--text-muted)]">
+                Clears session verification tokens and signed-in Firestore download logs
+              </p>
             </div>
           </div>
-        )}
+
+          <div className="flex items-center gap-2 shrink-0">
+            {!confirmed ? (
+              <button
+                type="button"
+                onClick={() => setConfirmed(true)}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Clear Face Pass &amp; Records</span>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={isClearingData}
+                  onClick={async () => {
+                    await clearPassAndData();
+                    setConfirmed(false);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  {isClearingData && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Confirm Permanent Erase</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmed(false)}
+                  className="px-3 py-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text-secondary)] cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </>
+            )}
+          </div>
+        </div>
 
         {errorMessage && (
           <p className="text-xs font-mono text-[var(--danger-text)] flex items-center gap-1.5">

@@ -331,17 +331,21 @@
           "maxLength": 128,
           "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
         },
-        "facebookUserId": {
+        "verificationId": {
           "type": "string",
-          "description": "Optional Facebook provider UID if signed in via Facebook.",
+          "description": "Biometric Face Verification pass identifier.",
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9._-]+$"
         },
+        "confidence": {
+          "type": "number",
+          "description": "Neural face verification confidence score (0-100)."
+        },
         "provider": {
           "type": "string",
-          "enum": ["facebook.com", "emailLink", "google.com"],
-          "description": "Authentication verification provider used before download."
+          "enum": ["face_biometric", "google.com"],
+          "description": "Verification method used before download."
         },
         "fileName": {
           "type": "string",

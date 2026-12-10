@@ -97,8 +97,6 @@ export const PORTFOLIO_OWNER = {
 } as const;
 
 export const FEATURE_FLAGS = {
-  // Flip to true in config if email-link verification fallback is explicitly enabled in Firebase Console
-  enableEmailLinkFallback: false,
   cvRateLimitMinutes: 10,
 } as const;
 
@@ -311,9 +309,9 @@ export const GENERAL_FAQS: GeneralFaqItem[] = [
       'No — engagements can be one-off fixed troubleshooting sessions, document cleanups, or lightweight monthly web maintenance agreed transparently by email.',
   },
   {
-    question: 'Why do I verify with Facebook before downloading the full CV?',
+    question: 'Why is quick Face Verification required before downloading the full CV?',
     answer:
-      'Verification ensures automated scrapers cannot harvest private education credentials and contact details in bulk. Only your public name, email, photo URL, and download timestamp are logged, and you can delete those records in one click anytime.',
+      'Face Verification confirms a real human visitor via quick camera liveness or portrait check—preventing automated bots from scraping private education and contact credentials in bulk. No third-party social login is required, and you can clear your verification pass anytime.',
   },
   {
     question: 'Can M R S manage WordPress, Blogger, and custom web portals together?',

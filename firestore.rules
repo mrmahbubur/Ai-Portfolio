@@ -322,7 +322,8 @@ service cloud.firestore {
           'uid',
           'name',
           'email',
-          'facebookUserId',
+          'verificationId',
+          'confidence',
           'provider',
           'fileName',
           'referrer',
@@ -332,8 +333,9 @@ service cloud.firestore {
         isValidId(data.uid) &&
         isValidSingleLineText(data.name, 1, 100) &&
         isValidEmail(data.email) &&
-        (!('facebookUserId' in data) || (data.facebookUserId is string && data.facebookUserId.size() >= 1 && data.facebookUserId.size() <= 128 && data.facebookUserId.matches('^[a-zA-Z0-9._-]+$'))) &&
-        (data.provider in ['facebook.com', 'emailLink', 'google.com']) &&
+        (!('verificationId' in data) || (data.verificationId is string && data.verificationId.size() >= 1 && data.verificationId.size() <= 128 && data.verificationId.matches('^[a-zA-Z0-9._-]+$'))) &&
+        (!('confidence' in data) || (data.confidence is number && data.confidence >= 0 && data.confidence <= 100)) &&
+        (data.provider in ['face_biometric', 'google.com']) &&
         isValidSingleLineText(data.fileName, 4, 128) &&
         (!('referrer' in data) || isValidSingleLineText(data.referrer, 1, 256)) &&
         isValidTimestampString(data.timestamp) &&

@@ -2,10 +2,6 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
-  FacebookAuthProvider,
-  sendSignInLinkToEmail,
-  isSignInWithEmailLink,
-  signInWithEmailLink,
   setPersistence,
   browserLocalPersistence,
   browserSessionPersistence,
@@ -175,11 +171,6 @@ export const auth = getAuth(app);
 export const storage = getStorage(app);
 export const googleAuthProvider = new GoogleAuthProvider();
 
-export const facebookAuthProvider = new FacebookAuthProvider();
-facebookAuthProvider.addScope('public_profile');
-facebookAuthProvider.addScope('email');
-facebookAuthProvider.setCustomParameters({ display: 'popup' });
-
 export const ADMIN_EMAIL = 'mr216873@gmail.com';
 
 export function isVerifiedAdminUser(
@@ -191,8 +182,6 @@ export function isVerifiedAdminUser(
       user.emailVerified === true
   );
 }
-
-export { sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink };
 
 export type AuthPersistenceMode = 'local' | 'session' | 'memory' | 'default';
 

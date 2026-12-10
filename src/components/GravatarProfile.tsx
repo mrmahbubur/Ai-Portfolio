@@ -90,7 +90,7 @@ interface GravatarProfileProps {
   onAskAboutProject?: (project: Project) => void;
   verifiedPersonaPass?: FaceVerificationAudit | null;
   onOpenPersonaVerify?: () => void;
-  onPassVerified?: (audit: FaceVerificationAudit) => void;
+  onPassVerified?: (audit: FaceVerificationAudit | null) => void;
   renderBeforeFooter?: React.ReactNode;
   siteSettings?: SiteSettingsData;
   labUpdates?: LabUpdateEntry[];
@@ -2216,6 +2216,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
           profile={profile}
           settings={siteSettings}
           uid={currentUser?.uid}
+          verifiedPass={verifiedPersonaPass}
           onAnnounceDownload={onAnnounceDownload}
           onPassVerified={onPassVerified}
         />

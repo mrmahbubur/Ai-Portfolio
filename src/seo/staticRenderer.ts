@@ -315,8 +315,8 @@ export function renderStaticBodyMarkup(meta: SiteRouteMetadata): string {
     bodyContent = `
       <article>
         <h1>${escapeAttr(meta.h1)}</h1>
-        <p>When visitors sign in with Facebook to verify CV download requests, only UID, name, email address, photo URL, timestamp, and referrer are stored.</p>
-        <p>You can permanently erase all stored records anytime via the self-service Delete My Data control or by emailing <a href="mailto:${escapeAttr(SITE_CONTACT_EMAIL)}">${escapeAttr(SITE_CONTACT_EMAIL)}</a>.</p>
+        <p>When visitors complete biometric Face Verification to unlock CV downloads, only a non-PII cryptographic pass receipt is held temporarily in browser session storage.</p>
+        <p>You can clear your active verification pass or request removal of stored inquiry/download records anytime via the self-service control below or by emailing <a href="mailto:${escapeAttr(SITE_CONTACT_EMAIL)}">${escapeAttr(SITE_CONTACT_EMAIL)}</a>.</p>
       </article>`;
   } else if (meta.pageType === 'disclosure') {
     bodyContent = `

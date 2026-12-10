@@ -1,11 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  signInWithPopup,
-  signOut,
-  onAuthStateChanged,
-  User,
-} from 'firebase/auth';
-import {
   collection,
   getDocs,
   setDoc,
@@ -20,10 +14,6 @@ import {
   auth,
   db,
   storage,
-  facebookAuthProvider,
-  sendSignInLinkToEmail,
-  isSignInWithEmailLink,
-  signInWithEmailLink,
   handleFirestoreError,
   OperationType,
 } from '../lib/firebase';
@@ -31,191 +21,130 @@ import { FEATURE_FLAGS, SiteSettingsData } from '../data/portfolioConfig';
 import { BioProfile, CvWatermarkConfig } from '../types';
 import { generateMrsCvPdf, getFormattedCvFilename } from '../utils/cvPdfGenerator';
 import { generateUniqueCvDocId } from '../utils/cvTracking';
-import { sanitizeEmailInput, sanitizeSingleLineText } from '../utils/inputSanitization';
+import { collectComprehensiveClientTelemetry } from '../utils/telemetry';
+import {
+  FaceVerificationAudit,
+  VERIFIED_PASS_STORAGE_KEY,
+} from '../components/FaceVerificationModal';
 
-const EMAIL_LINK_STORAGE_KEY = 'mrs_cv_email_link_address';
+const COOLDOWN_STORAGE_KEY = 'mrs_cv_download_cooldown_until';
 
-export interface VerifiedVisitorInfo {
-  uid: string;
-  name: string;
-  email: string;
-  photoURL: string | null;
-  providerId: string;
-  facebookUserId?: string;
-}
-
-export function formatVerificationAuthError(err: unknown): string {
-  const code =
-    typeof err === 'object' && err !== null && 'code' in err
-      ? String((err as { code?: unknown }).code || '')
-      : '';
-  const msg = err instanceof Error ? err.message : String(err || '');
-
-  switch (code) {
-    case 'auth/popup-closed-by-user':
-      return 'Facebook sign-in window was closed before finishing. Click "Verify with Facebook" when ready to continue.';
-    case 'auth/popup-blocked':
-      return 'Your browser blocked the Facebook login popup. Please allow popups for this site and click "Verify with Facebook" again.';
-    case 'auth/cancelled-popup-request':
-      return 'Another sign-in window was already open. Please use the active popup or try again.';
-    case 'auth/account-exists-with-different-credential':
-      return 'This email is already associated with Google or Email sign-in. Please sign in using your existing account method or use a different email address.';
-    case 'auth/operation-not-allowed':
-      return 'Facebook sign-in is not yet enabled in Firebase Authentication Console. Check the setup instructions to enable Facebook provider.';
-    case 'auth/network-request-failed':
-      return 'Network connection interrupted during verification. Please check your connection and try again.';
-    case 'auth/missing-email':
-      return 'Facebook did not return an email address for your account. Please grant email permission or verify with a different Facebook account.';
-    default:
-      if (msg.toLowerCase().includes('email')) {
-        return msg;
-      }
-      return msg || 'Verification could not be completed. Please try again.';
+function readStoredFacePass(): FaceVerificationAudit | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(VERIFIED_PASS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as FaceVerificationAudit;
+    if (!parsed?.verificationToken) return null;
+    if (parsed.expiresAt && Date.now() > parsed.expiresAt) {
+      sessionStorage.removeItem(VERIFIED_PASS_STORAGE_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
   }
 }
 
-function extractVisitorInfo(user: User | null): VerifiedVisitorInfo | null {
-  if (!user) return null;
-  const fbProfile = user.providerData?.find((p) => p.providerId === 'facebook.com');
-  const providerId = fbProfile?.providerId || user.providerData?.[0]?.providerId || 'facebook.com';
-  const email = user.email || fbProfile?.email || '';
-  if (!email) return null;
-  const name =
-    user.displayName ||
-    fbProfile?.displayName ||
-    email.split('@')[0] ||
-    'Verified Visitor';
-  return {
-    uid: user.uid,
-    name: sanitizeSingleLineText(name, 100) || 'Verified Visitor',
-    email: sanitizeEmailInput(email, 128),
-    photoURL: user.photoURL || fbProfile?.photoURL || null,
-    providerId,
-    facebookUserId: fbProfile?.uid || undefined,
-  };
+function readStoredCooldownSeconds(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = localStorage.getItem(COOLDOWN_STORAGE_KEY);
+    const untilMs = Number(raw || 0);
+    if (!Number.isFinite(untilMs) || untilMs <= Date.now()) {
+      localStorage.removeItem(COOLDOWN_STORAGE_KEY);
+      return 0;
+    }
+    return Math.ceil((untilMs - Date.now()) / 1000);
+  } catch {
+    return 0;
+  }
 }
 
-export function useCvVerificationDownload(settings: SiteSettingsData, profile: BioProfile) {
-  const [visitor, setVisitor] = useState<VerifiedVisitorInfo | null>(() =>
-    extractVisitorInfo(auth.currentUser)
+export function useCvVerificationDownload(
+  settings: SiteSettingsData,
+  profile: BioProfile,
+  externalPass?: FaceVerificationAudit | null,
+  onPassChanged?: (audit: FaceVerificationAudit | null) => void
+) {
+  const [facePass, setFacePass] = useState<FaceVerificationAudit | null>(
+    () => externalPass || readStoredFacePass()
   );
-  const [missingEmailNotice, setMissingEmailNotice] = useState<boolean>(false);
-  const [isVerifying, setIsVerifying] = useState<boolean>(false);
+  const [capturedPortrait, setCapturedPortrait] = useState<string | undefined>(undefined);
+  const [isFaceModalOpen, setIsFaceModalOpen] = useState<boolean>(false);
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
-  const [isDeletingData, setIsDeletingData] = useState<boolean>(false);
+  const [isClearingData, setIsClearingData] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [cooldownSeconds, setCooldownSeconds] = useState<number>(0);
+  const [cooldownSeconds, setCooldownSeconds] = useState<number>(() => readStoredCooldownSeconds());
 
-  // Sync Firebase Auth visitor state
+  // Sync with parent Hero biometric pass if verified or cleared elsewhere
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
-      if (!fbUser) {
-        setVisitor(null);
-        setMissingEmailNotice(false);
-        return;
-      }
-      const extracted = extractVisitorInfo(fbUser);
-      if (!extracted) {
-        setVisitor(null);
-        setMissingEmailNotice(true);
-      } else {
-        setMissingEmailNotice(false);
-        setVisitor(extracted);
-      }
-    });
-    return () => unsubscribe();
-  }, []);
-
-  // Complete optional email-link verification if redirected back
-  useEffect(() => {
-    if (!FEATURE_FLAGS.enableEmailLinkFallback || typeof window === 'undefined') return;
-    if (isSignInWithEmailLink(auth, window.location.href)) {
-      const savedEmail = localStorage.getItem(EMAIL_LINK_STORAGE_KEY) || '';
-      if (savedEmail) {
-        setIsVerifying(true);
-        signInWithEmailLink(auth, savedEmail, window.location.href)
-          .then(() => {
-            localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
-            window.history.replaceState({}, '', window.location.pathname);
-            setStatusMessage('Email verified. You may now download the CV.');
-          })
-          .catch((err) => {
-            setErrorMessage(formatVerificationAuthError(err));
-          })
-          .finally(() => setIsVerifying(false));
-      }
+    if (externalPass !== undefined) {
+      setFacePass(externalPass);
     }
-  }, []);
+  }, [externalPass]);
 
-  // Live countdown ticker when rate-limited
+  // Live countdown ticker when 10-minute cooldown is active
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
     const timer = window.setInterval(() => {
-      setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+      setCooldownSeconds((prev) => {
+        if (prev <= 1) {
+          try {
+            localStorage.removeItem(COOLDOWN_STORAGE_KEY);
+          } catch {}
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
     return () => window.clearInterval(timer);
   }, [cooldownSeconds]);
 
-  const verifyWithFacebook = useCallback(async () => {
+  const openFaceVerification = useCallback(() => {
     setErrorMessage(null);
     setStatusMessage(null);
-    setMissingEmailNotice(false);
-    setIsVerifying(true);
-    try {
-      const result = await signInWithPopup(auth, facebookAuthProvider);
-      const info = extractVisitorInfo(result.user);
-      if (!info) {
-        setMissingEmailNotice(true);
-        setErrorMessage(
-          'Your Facebook account did not share an email address. Email permission is required to unlock CV downloads.'
-        );
-        return null;
-      }
-      setVisitor(info);
-      setStatusMessage(`Verified via Facebook as ${info.name}. Click "Download CV (PDF)" below.`);
-      return info;
-    } catch (err) {
-      setErrorMessage(formatVerificationAuthError(err));
-      return null;
-    } finally {
-      setIsVerifying(false);
-    }
+    setIsFaceModalOpen(true);
   }, []);
 
-  const requestEmailLinkVerification = useCallback(async (emailAddress: string) => {
-    if (!FEATURE_FLAGS.enableEmailLinkFallback) return false;
-    const cleanEmail = sanitizeEmailInput(emailAddress, 128);
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setErrorMessage('Please enter a valid email address.');
-      return false;
-    }
-    setIsVerifying(true);
-    setErrorMessage(null);
-    setStatusMessage(null);
-    try {
-      await sendSignInLinkToEmail(auth, cleanEmail, {
-        url: window.location.href,
-        handleCodeInApp: true,
-      });
-      localStorage.setItem(EMAIL_LINK_STORAGE_KEY, cleanEmail);
-      setStatusMessage(`Verification link sent to ${cleanEmail}. Check your inbox to unlock download.`);
-      return true;
-    } catch (err) {
-      setErrorMessage(formatVerificationAuthError(err));
-      return false;
-    } finally {
-      setIsVerifying(false);
-    }
+  const closeFaceVerification = useCallback(() => {
+    setIsFaceModalOpen(false);
   }, []);
 
   const downloadVerifiedCv = useCallback(
-    async (onAnnounce?: (msg: string) => void) => {
-      const currentFbUser = auth.currentUser;
-      const activeVisitor = extractVisitorInfo(currentFbUser);
+    async (
+      onAnnounce?: (msg: string) => void,
+      overrideFaceCapture?: string,
+      overrideAudit?: FaceVerificationAudit
+    ) => {
+      const activePass = overrideAudit || facePass || readStoredFacePass();
+      if (!activePass || !activePass.verificationToken) {
+        setErrorMessage('Please complete quick human Face Verification first to unlock the PDF.');
+        setIsFaceModalOpen(true);
+        return false;
+      }
 
-      if (!currentFbUser || !activeVisitor) {
-        setErrorMessage('Please verify your account first before downloading.');
+      if (activePass.expiresAt && Date.now() > activePass.expiresAt) {
+        try {
+          sessionStorage.removeItem(VERIFIED_PASS_STORAGE_KEY);
+        } catch {}
+        setFacePass(null);
+        onPassChanged?.(null);
+        setErrorMessage('Your biometric verification pass expired. Please run a quick fresh face scan.');
+        setIsFaceModalOpen(true);
+        return false;
+      }
+
+      const rateLimitMs = FEATURE_FLAGS.cvRateLimitMinutes * 60 * 1000;
+      const storedRemaining = readStoredCooldownSeconds();
+      if (storedRemaining > 0) {
+        setCooldownSeconds(storedRemaining);
+        const mins = Math.floor(storedRemaining / 60);
+        const secs = storedRemaining % 60;
+        setErrorMessage(
+          `Rate limit active: Downloads are limited to once every ${FEATURE_FLAGS.cvRateLimitMinutes} minutes. Please wait ${mins}m ${secs}s.`
+        );
         return false;
       }
 
@@ -224,40 +153,51 @@ export function useCvVerificationDownload(settings: SiteSettingsData, profile: B
       setIsDownloading(true);
 
       try {
-        // 1. Check 10-minute per-account rate limit in Firestore (single-field query to avoid composite index requirements)
-        const rateLimitMs = FEATURE_FLAGS.cvRateLimitMinutes * 60 * 1000;
-        const recentQuery = query(
-          collection(db, 'downloads'),
-          where('uid', '==', currentFbUser.uid),
-          limit(10)
-        );
-        try {
-          const recentSnap = await getDocs(recentQuery);
-          const nowMs = Date.now();
-          let newestMs = 0;
-          recentSnap.forEach((docSnap) => {
-            const ts = Number(docSnap.data()?.timestampMs || 0);
-            if (ts > newestMs) newestMs = ts;
-          });
+        const currentFbUser = auth.currentUser;
 
-          if (newestMs > 0 && nowMs - newestMs < rateLimitMs) {
-            const remainingSec = Math.max(1, Math.ceil((rateLimitMs - (nowMs - newestMs)) / 1000));
-            setCooldownSeconds(remainingSec);
-            const mins = Math.floor(remainingSec / 60);
-            const secs = remainingSec % 60;
-            setErrorMessage(
-              `Rate limit active: For security, downloads are limited to once every ${FEATURE_FLAGS.cvRateLimitMinutes} minutes per account. Please wait ${mins}m ${secs}s.`
+        // Also check signed-in account Firestore cooldown if signed in
+        if (currentFbUser) {
+          try {
+            const recentQuery = query(
+              collection(db, 'downloads'),
+              where('uid', '==', currentFbUser.uid),
+              limit(10)
             );
-            return false;
+            const recentSnap = await getDocs(recentQuery);
+            const nowMs = Date.now();
+            let newestMs = 0;
+            recentSnap.forEach((docSnap) => {
+              const ts = Number(docSnap.data()?.timestampMs || 0);
+              if (ts > newestMs) newestMs = ts;
+            });
+            if (newestMs > 0 && nowMs - newestMs < rateLimitMs) {
+              const remainingSec = Math.max(1, Math.ceil((rateLimitMs - (nowMs - newestMs)) / 1000));
+              setCooldownSeconds(remainingSec);
+              localStorage.setItem(COOLDOWN_STORAGE_KEY, String(nowMs + remainingSec * 1000));
+              const mins = Math.floor(remainingSec / 60);
+              const secs = remainingSec % 60;
+              setErrorMessage(
+                `Rate limit active: Downloads are limited to once every ${FEATURE_FLAGS.cvRateLimitMinutes} minutes. Please wait ${mins}m ${secs}s.`
+              );
+              return false;
+            }
+          } catch (rateErr) {
+            console.warn('Rate-limit check note:', rateErr);
           }
-        } catch (rateErr) {
-          console.warn('Rate-limit query check note:', rateErr);
         }
 
         const targetFileName = settings.cvFileName || getFormattedCvFilename();
-        let storageDownloadUrl: string | null = null;
+        const docUniqueId = generateUniqueCvDocId();
+        const activeFaceCapture = overrideFaceCapture || capturedPortrait;
 
-        // 2. Try Firebase Storage first (for admin-uploaded private/authenticated CV PDF)
+        const telemetryPayload = await collectComprehensiveClientTelemetry().catch(() => ({}));
+        const enrichedTelemetry = {
+          ...telemetryPayload,
+          biometricAudit: activePass,
+        };
+
+        // 1. Check Firebase Storage for admin-uploaded custom CV PDF first
+        let storageDownloadUrl: string | null = null;
         try {
           const cvRef = ref(storage, settings.cvFilePath || 'cv/Mahbubur-Rahman-Shahin-CV.pdf');
           storageDownloadUrl = await getDownloadURL(cvRef);
@@ -265,48 +205,57 @@ export function useCvVerificationDownload(settings: SiteSettingsData, profile: B
           storageDownloadUrl = null;
         }
 
-        // 3. Log verified download to Firestore downloads collection
-        const nowIso = new Date().toISOString();
-        const nowEpoch = Date.now();
-        const downloadDocId = `dl_${currentFbUser.uid.slice(0, 16)}_${nowEpoch.toString(36)}`;
-        const providerClean =
-          activeVisitor.providerId === 'facebook.com' ||
-          activeVisitor.providerId === 'google.com' ||
-          activeVisitor.providerId === 'emailLink'
-            ? activeVisitor.providerId
-            : 'facebook.com';
-
-        const logPayload: Record<string, unknown> = {
-          uid: currentFbUser.uid,
-          name: activeVisitor.name.slice(0, 100),
-          email: activeVisitor.email.slice(0, 128),
-          provider: providerClean,
-          fileName: targetFileName.slice(0, 128),
-          referrer: (document.referrer || window.location.pathname || 'direct').slice(0, 256),
-          timestamp: nowIso,
-          timestampMs: nowEpoch,
-        };
-        if (activeVisitor.facebookUserId) {
-          logPayload.facebookUserId = activeVisitor.facebookUserId.slice(0, 128);
-        }
-
-        try {
-          await setDoc(doc(db, 'downloads', downloadDocId), logPayload);
-        } catch (logErr) {
-          if (logErr instanceof Error && logErr.message.toLowerCase().includes('permission')) {
-            handleFirestoreError(logErr, OperationType.CREATE, `downloads/${downloadDocId}`);
+        // 2. Log signed-in user's verified download to Firestore downloads collection (if signed in)
+        if (currentFbUser && currentFbUser.email) {
+          const nowIso = new Date().toISOString();
+          const nowEpoch = Date.now();
+          const downloadDocId = `dl_${currentFbUser.uid.slice(0, 16)}_${nowEpoch.toString(36)}`;
+          const logPayload: Record<string, unknown> = {
+            uid: currentFbUser.uid,
+            name: (currentFbUser.displayName || currentFbUser.email.split('@')[0] || 'Verified Visitor').slice(0, 100),
+            email: currentFbUser.email.slice(0, 128),
+            provider: 'face_biometric',
+            fileName: targetFileName.slice(0, 128),
+            referrer: (document.referrer || window.location.pathname || 'direct').slice(0, 256),
+            timestamp: nowIso,
+            timestampMs: nowEpoch,
+          };
+          if (activePass.verificationId) {
+            logPayload.verificationId = activePass.verificationId.slice(0, 128);
           }
-          console.warn('Non-fatal download log write note:', logErr);
+          if (typeof activePass.confidence === 'number') {
+            logPayload.confidence = Math.min(100, Math.max(0, Math.round(activePass.confidence)));
+          }
+
+          try {
+            await setDoc(doc(db, 'downloads', downloadDocId), logPayload);
+          } catch (logErr) {
+            if (logErr instanceof Error && logErr.message.toLowerCase().includes('permission')) {
+              handleFirestoreError(logErr, OperationType.CREATE, `downloads/${downloadDocId}`);
+            }
+            console.warn('Non-fatal download log write note:', logErr);
+          }
         }
 
         if (onAnnounce) {
           onAnnounce(
-            `Preparing and downloading Mahbubur Rahman Shahin's verified CV PDF for ${activeVisitor.name}.`
+            `Face verification confirmed at ${activePass.confidence}% confidence. Preparing Mahbubur Rahman Shahin's executive CV PDF.`
           );
         }
 
-        // 4. Trigger actual file download (Storage URL first, server/jsPDF executive resume fallback second)
+        // 3. Deliver PDF (Storage custom PDF first, otherwise server watermarked executive CV PDF -> jsPDF fallback)
         if (storageDownloadUrl) {
+          fetch('/api/notify-cv-download', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              filename: targetFileName,
+              docUniqueId,
+              telemetry: enrichedTelemetry,
+              faceCapture: activeFaceCapture,
+            }),
+          }).catch(() => {});
+
           const anchor = document.createElement('a');
           anchor.href = storageDownloadUrl;
           anchor.download = targetFileName;
@@ -317,11 +266,10 @@ export function useCvVerificationDownload(settings: SiteSettingsData, profile: B
         } else {
           const watermark: CvWatermarkConfig = {
             enabled: true,
-            text: `VERIFIED DOWNLOAD · ${activeVisitor.email.toUpperCase()}`,
+            text: `VERIFIED FACE PASS · ${activePass.verificationId || 'BIOMETRIC'} (${activePass.confidence}%)`,
             tone: 'subtle-gold',
             position: 'diagonal-center',
           };
-          const docId = generateUniqueCvDocId();
           let backendSucceeded = false;
 
           try {
@@ -331,12 +279,9 @@ export function useCvVerificationDownload(settings: SiteSettingsData, profile: B
               body: JSON.stringify({
                 profile,
                 watermark,
-                docUniqueId: docId,
-                telemetry: {
-                  verifiedBy: activeVisitor.providerId,
-                  verifiedEmail: activeVisitor.email,
-                  verifiedName: activeVisitor.name,
-                },
+                docUniqueId,
+                faceCapture: activeFaceCapture,
+                telemetry: enrichedTelemetry,
               }),
             });
             if (pdfRes.ok && pdfRes.headers.get('content-type')?.includes('application/pdf')) {
@@ -356,92 +301,122 @@ export function useCvVerificationDownload(settings: SiteSettingsData, profile: B
           }
 
           if (!backendSucceeded) {
-            const { doc: pdfDoc } = await generateMrsCvPdf(profile, watermark, docId);
+            fetch('/api/notify-cv-download', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                filename: targetFileName,
+                docUniqueId,
+                telemetry: enrichedTelemetry,
+                faceCapture: activeFaceCapture,
+              }),
+            }).catch(() => {});
+
+            const { doc: pdfDoc } = await generateMrsCvPdf(profile, watermark, docUniqueId);
             pdfDoc.save(targetFileName);
           }
         }
 
-        setCooldownSeconds(FEATURE_FLAGS.cvRateLimitMinutes * 60);
-        setStatusMessage(`Download started (${targetFileName}).`);
+        const cooldownSec = FEATURE_FLAGS.cvRateLimitMinutes * 60;
+        setCooldownSeconds(cooldownSec);
+        try {
+          localStorage.setItem(COOLDOWN_STORAGE_KEY, String(Date.now() + cooldownSec * 1000));
+        } catch {}
+
+        setStatusMessage(
+          `Verified CV download started (${targetFileName} · Document ID ${docUniqueId}).`
+        );
         return true;
       } catch (err) {
-        setErrorMessage(formatVerificationAuthError(err));
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Unable to prepare your CV download right now.'
+        );
         return false;
       } finally {
         setIsDownloading(false);
       }
     },
-    [profile, settings]
+    [capturedPortrait, facePass, onPassChanged, profile, settings]
   );
 
-  const signOutVisitor = useCallback(async () => {
-    setErrorMessage(null);
-    setStatusMessage(null);
-    try {
-      await signOut(auth);
-      setVisitor(null);
-      setStatusMessage('Signed out cleanly.');
-    } catch (err) {
-      setErrorMessage(formatVerificationAuthError(err));
-    }
-  }, []);
-
-  const deleteMyData = useCallback(async () => {
-    const currentFbUser = auth.currentUser;
-    if (!currentFbUser) {
-      setErrorMessage('Sign in first so we can locate and delete your records.');
-      return false;
-    }
-
-    setIsDeletingData(true);
-    setErrorMessage(null);
-    setStatusMessage(null);
-
-    try {
-      // 1. Delete visitor's CV download logs
-      const q = query(
-        collection(db, 'downloads'),
-        where('uid', '==', currentFbUser.uid),
-        limit(50)
+  const handleFaceVerified = useCallback(
+    (
+      faceCapture?: string,
+      audit?: FaceVerificationAudit,
+      autoDownload = true,
+      onAnnounce?: (msg: string) => void
+    ) => {
+      if (faceCapture) {
+        setCapturedPortrait(faceCapture);
+      }
+      if (audit) {
+        setFacePass(audit);
+        onPassChanged?.(audit);
+      }
+      setIsFaceModalOpen(false);
+      setStatusMessage(
+        audit
+          ? `Face verified (${audit.confidence}% confidence · Pass ${audit.verificationId || 'ACTIVE'}).`
+          : 'Human face verification confirmed.'
       );
-      const snap = await getDocs(q);
-      for (const docSnap of snap.docs) {
-        await deleteDoc(doc(db, 'downloads', docSnap.id));
+      if (autoDownload && audit) {
+        downloadVerifiedCv(onAnnounce, faceCapture, audit);
+      }
+    },
+    [downloadVerifiedCv, onPassChanged]
+  );
+
+  const clearPassAndData = useCallback(async () => {
+    setIsClearingData(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    try {
+      try {
+        sessionStorage.removeItem(VERIFIED_PASS_STORAGE_KEY);
+      } catch {}
+      setCapturedPortrait(undefined);
+      setFacePass(null);
+      onPassChanged?.(null);
+
+      // Also erase signed-in visitor's Firestore download logs if signed in
+      const currentFbUser = auth.currentUser;
+      if (currentFbUser) {
+        const q = query(
+          collection(db, 'downloads'),
+          where('uid', '==', currentFbUser.uid),
+          limit(50)
+        );
+        const snap = await getDocs(q);
+        for (const docSnap of snap.docs) {
+          await deleteDoc(doc(db, 'downloads', docSnap.id));
+        }
       }
 
-      // 2. Delete user profile / subscriber document matching uid if present
-      await deleteDoc(doc(db, 'subscribers', currentFbUser.uid)).catch(() => {});
-      await deleteDoc(doc(db, 'users', currentFbUser.uid)).catch(() => {});
-
-      await signOut(auth);
-      setVisitor(null);
-      setCooldownSeconds(0);
       setStatusMessage(
-        'Your CV download records and associated verification profile have been permanently deleted, and you are signed out.'
+        'Your active Face Verification pass and local download records have been cleared.'
       );
       return true;
     } catch (err) {
-      setErrorMessage(formatVerificationAuthError(err));
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to clear verification data.');
       return false;
     } finally {
-      setIsDeletingData(false);
+      setIsClearingData(false);
     }
-  }, []);
+  }, [onPassChanged]);
 
   return {
-    visitor,
-    missingEmailNotice,
-    isVerifying,
+    facePass,
+    isFaceModalOpen,
     isDownloading,
-    isDeletingData,
+    isClearingData,
     statusMessage,
     errorMessage,
     cooldownSeconds,
-    emailLinkEnabled: FEATURE_FLAGS.enableEmailLinkFallback,
-    verifyWithFacebook,
-    requestEmailLinkVerification,
+    openFaceVerification,
+    closeFaceVerification,
+    handleFaceVerified,
     downloadVerifiedCv,
-    signOutVisitor,
-    deleteMyData,
+    clearPassAndData,
   };
 }

@@ -65,7 +65,8 @@ interface DownloadLogRecord {
   uid: string;
   name: string;
   email: string;
-  facebookUserId?: string;
+  verificationId?: string;
+  confidence?: number;
   provider: string;
   fileName: string;
   referrer?: string;
@@ -274,14 +275,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const handleExportDownloadsCsv = () => {
-    const header = ['Timestamp', 'Name', 'Email', 'Provider', 'Facebook UID', 'File', 'Referrer'];
+    const header = ['Timestamp', 'Name', 'Email', 'Method', 'Pass ID', 'Confidence', 'File', 'Referrer'];
     const lines = filteredDownloads.map((r) =>
       [
         csvEscape(r.timestamp),
         csvEscape(r.name),
         csvEscape(r.email),
         csvEscape(r.provider),
-        csvEscape(r.facebookUserId || ''),
+        csvEscape(r.verificationId || ''),
+        csvEscape(r.confidence !== undefined ? `${r.confidence}%` : ''),
         csvEscape(r.fileName),
         csvEscape(r.referrer || ''),
       ].join(',')
