@@ -112,7 +112,7 @@ export const SemanticCommandPalette: React.FC<SemanticCommandPaletteProps> = ({
       aria-modal="true"
       aria-label="Semantic Search & Navigation"
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-start justify-center pt-[10vh] sm:pt-[14vh] px-4 no-speak"
+      className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-start justify-center pt-[10vh] sm:pt-[14vh] px-4 no-speak"
     >
       <div
         onClick={(e) => e.stopPropagation()}

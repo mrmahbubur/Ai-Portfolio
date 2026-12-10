@@ -477,7 +477,7 @@ export const LiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Camellia Real-Time Live Voice and Vision Session"
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-0 sm:p-5 no-speak"
+      className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-0 sm:p-5 no-speak"
     >
       <div className="w-full h-full sm:h-auto sm:max-w-3xl sm:rounded-2xl bg-[var(--panel)] shadow-2xl overflow-hidden flex flex-col sm:max-h-[90dvh]">
         {/* Header */}

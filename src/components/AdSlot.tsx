@@ -366,24 +366,24 @@ export const AdSlot = ({
               </div>
             </a>
 
-            <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0 min-w-0">
               {pool.length > 1 && (
-                <div className="flex items-center gap-0.5 rounded-lg bg-[var(--panel-raised)] p-0.5">
+                <div className="flex items-center gap-0.5 rounded-xl bg-[var(--panel-raised)] p-0.5">
                   <button
                     type="button"
                     onClick={(e) => stepBanner(-1, e)}
                     aria-label="Previous sponsor banner"
-                    className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--gold)] transition-colors cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--gold)] transition-colors cursor-pointer"
                   >
-                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={(e) => stepBanner(1, e)}
                     aria-label="Next sponsor banner"
-                    className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--gold)] transition-colors cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--gold)] transition-colors cursor-pointer"
                   >
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
               )}
@@ -394,10 +394,10 @@ export const AdSlot = ({
                 rel="noopener noreferrer sponsored"
                 data-allow-navigation="true"
                 onClick={handleOpenSponsor}
-                className="px-4 py-2 rounded-lg bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs font-semibold transition-all duration-150 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[44px] touch-manipulation"
+                className="px-4 py-2 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs font-semibold transition-all duration-150 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[44px] max-w-full touch-manipulation"
               >
-                <span>{sponsor.ctaLabel}</span>
-                <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{sponsor.ctaLabel}</span>
+                <ArrowUpRight className="w-4 h-4 shrink-0" />
               </a>
             </div>
           </div>
@@ -1013,10 +1013,10 @@ export const SponsorShowcase: React.FC<SponsorShowcaseProps> = ({
             rel="noopener noreferrer sponsored"
             data-allow-navigation="true"
             onClick={() => handleTrackAndOpen(featuredFooterPartner)}
-            className="no-speak inline-flex items-center gap-1.5 text-xs font-mono text-[var(--gold)] hover:underline whitespace-nowrap shrink-0"
+            className="no-speak inline-flex items-center gap-1.5 text-xs font-mono text-[var(--gold)] hover:underline min-w-0 max-w-full min-h-[44px]"
           >
-            <span>{featuredFooterPartner.title}</span>
-            <ExternalLink className="w-3 h-3 shrink-0" />
+            <span className="truncate">{featuredFooterPartner.title}</span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           </a>
         </div>
         </div>

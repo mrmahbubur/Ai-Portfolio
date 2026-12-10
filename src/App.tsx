@@ -1387,7 +1387,7 @@ export default function App() {
       </div>
 
       {/* Main Full-Screen Portfolio Canvas or Dedicated Search-Ready Subpage */}
-      <main className="flex-1 w-full relative z-10">
+      <main className="flex-1 w-full relative z-0">
         {activeRouteMeta.pageType === 'home' ? (
           <SectionErrorBoundary sectionName="Executive Portfolio">
             <GravatarProfile

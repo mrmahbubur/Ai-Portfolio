@@ -41,7 +41,17 @@
   --shadow-panel: 0 18px 42px -12px rgba(0, 0, 0, 0.68);
   --avatar-filter: contrast(1.02) brightness(1.0);
 
-  /* Mathematical Responsive Spacing System */
+  /* Spacing Scale (4, 8, 12, 16, 24, 32, 48, 64, 96, 128) */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-96: 96px;
+  --space-128: 128px;
   --space-2xs: 4px;
   --space-xs: 8px;
   --space-sm: 12px;
@@ -52,10 +62,10 @@
   --space-3xl: 64px;
 
   /* Structural Panel Dimensions */
-  --panel-padding: clamp(16px, 2.5vw, 28px);
+  --panel-padding: clamp(20px, 2.5vw, 24px);
   --panel-radius: 16px;
-  --card-radius: 14px;
-  --inner-radius: 10px;
+  --card-radius: 16px;
+  --inner-radius: 12px;
 
   /* Motion & Easing System */
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -107,7 +117,17 @@
   --shadow-panel: 0 14px 34px -12px rgba(15, 23, 42, 0.14);
   --avatar-filter: contrast(1.01) brightness(1.01);
 
-  /* Mathematical Responsive Spacing System */
+  /* Spacing Scale (4, 8, 12, 16, 24, 32, 48, 64, 96, 128) */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-96: 96px;
+  --space-128: 128px;
   --space-2xs: 4px;
   --space-xs: 8px;
   --space-sm: 12px;
@@ -118,10 +138,10 @@
   --space-3xl: 64px;
 
   /* Structural Panel Dimensions */
-  --panel-padding: clamp(16px, 2.5vw, 28px);
+  --panel-padding: clamp(20px, 2.5vw, 24px);
   --panel-radius: 16px;
-  --card-radius: 14px;
-  --inner-radius: 10px;
+  --card-radius: 16px;
+  --inner-radius: 12px;
 
   /* Motion & Easing System */
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -141,8 +161,6 @@
   }
 
   html, body {
-    max-width: 100vw;
-    overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -160,7 +178,7 @@
     font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--bg);
     color: var(--text);
-    font-size: clamp(14.5px, 1.05vw, 15.5px);
+    font-size: 1rem;
     line-height: 1.65;
     letter-spacing: -0.005em;
     padding-left: env(safe-area-inset-left, 0px);
@@ -174,54 +192,65 @@
     letter-spacing: 0.004em;
   }
 
+  /* Anchored section sticky header clearance */
+  section[id],
+  header[id],
+  footer[id],
+  [id="cv-download-bar"],
+  [id="trust-strip"] {
+    scroll-margin-top: 64px;
+  }
+
+  @media (min-width: 1024px) {
+    section[id],
+    header[id],
+    footer[id],
+    [id="cv-download-bar"],
+    [id="trust-strip"] {
+      scroll-margin-top: 72px;
+    }
+  }
+
   /* Robust Typographic Scale using Outfit for Headings */
   h1, .font-heading {
     font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif;
     font-optical-sizing: auto;
     font-weight: 700;
-    line-height: 1.15;
+    line-height: 1.1;
     letter-spacing: -0.022em;
     text-wrap: balance;
   }
 
   h1 {
-    font-size: 2.25rem; /* 36px */
-  }
-
-  @media (min-width: 640px) {
-    h1 {
-      font-size: 2.75rem; /* 44px */
-    }
+    font-size: clamp(2.25rem, 5vw, 4rem);
+    line-height: 1.1;
+    font-weight: 700;
   }
 
   h2 {
     font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif;
     font-optical-sizing: auto;
-    font-size: 1.5rem; /* 24px */
+    font-size: clamp(1.75rem, 3.5vw, 2.75rem);
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.2;
     letter-spacing: -0.018em;
-  }
-
-  @media (min-width: 640px) {
-    h2 {
-      font-size: 1.75rem; /* 28px */
-    }
+    text-wrap: balance;
   }
 
   h3 {
     font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif;
     font-optical-sizing: auto;
-    font-size: 1.25rem; /* 20px */
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.3;
     letter-spacing: -0.012em;
+    text-wrap: balance;
   }
 
   h4 {
     font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif;
     font-optical-sizing: auto;
-    font-size: 1.05rem; /* 16.8px */
+    font-size: 1.05rem;
     font-weight: 600;
     line-height: 1.4;
     letter-spacing: -0.008em;
@@ -245,9 +274,9 @@
 
   .label-mono, .eyebrow {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.10em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
@@ -370,11 +399,26 @@ button:active:not(:disabled),
 
 .editorial-container {
   width: 100%;
-  max-width: 1340px;
+  max-width: 1200px;
+  min-width: 0;
   margin-left: auto;
   margin-right: auto;
-  padding-left: clamp(1rem, 3vw, 2.5rem);
-  padding-right: clamp(1rem, 3vw, 2.5rem);
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 640px) {
+  .editorial-container {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .editorial-container {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
 }
 
 /* Character Animation Keyframes */
@@ -619,14 +663,10 @@ button:active:not(:disabled),
   }
 }
 
-/* Ultra-compact mobile protection (320px-359px screens) */
+/* Ultra-compact mobile protection (320px-359px screens) keeps 16px body text */
 @media (max-width: 359px) {
-  body {
-    font-size: 14px;
-  }
   .ad-slot-responsive {
-    transform: scale(0.92);
-    transform-origin: center top;
+    max-width: 100%;
   }
 }
 

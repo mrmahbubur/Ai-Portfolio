@@ -47,7 +47,7 @@ export const InboxModal: React.FC<InboxModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
       <div
         className="w-full h-full sm:h-auto max-w-3xl bg-[var(--panel)] sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col sm:max-h-[85vh] text-[var(--text)]"
         onClick={(e) => e.stopPropagation()}

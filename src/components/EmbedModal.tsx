@@ -36,7 +36,7 @@ export const EmbedModal: React.FC<EmbedModalProps> = ({ isOpen, onClose }) => {
   return (
     <div
       id="embed-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-md animate-fade-in"
     >
       <div className="relative w-full h-full sm:h-auto max-w-3xl sm:max-h-[90vh] flex flex-col sm:rounded-2xl bg-[var(--panel)] overflow-hidden font-sans text-[var(--text)] shadow-2xl">
         {/* Header */}

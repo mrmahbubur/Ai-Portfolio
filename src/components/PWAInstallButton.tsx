@@ -55,7 +55,7 @@ export const PWAInstallButton = ({ variant = 'header' }: PWAInstallButtonProps) 
             aria-modal="true"
             aria-label="Install App on iOS Safari"
             onClick={() => setShowIOSGuide(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 no-speak"
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 no-speak"
           >
             <div
               onClick={(e) => e.stopPropagation()}

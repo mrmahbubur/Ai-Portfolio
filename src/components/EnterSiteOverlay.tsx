@@ -23,7 +23,7 @@ export const EnterSiteOverlay: React.FC<EnterSiteOverlayProps> = ({
     <div
       id="enter-site-modal"
       style={{ display: 'none' }}
-      className="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg)]/95 backdrop-blur-md animate-fade-in"
+      className="hidden fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[var(--bg)]/95 backdrop-blur-md animate-fade-in"
     >
       {/* Background subtle radial ambient */}
       <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[var(--gold)]/15 via-transparent to-transparent" />

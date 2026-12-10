@@ -1,13 +1,30 @@
-import React, { useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Quote } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, Quote } from 'lucide-react';
+import { Container } from '../components/Container';
 import { GENERAL_FAQS, TESTIMONIALS_LIST } from '../data/portfolioConfig';
 
 export const TestimonialsFaqSection: React.FC = () => {
   const [activeTestimonialIndex, setActiveTestimonialIndex] = useState(0);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [cardsPerView, setCardsPerView] = useState<number>(3);
 
   const totalTestimonials = TESTIMONIALS_LIST.length;
-  const activeTestimonial = TESTIMONIALS_LIST[activeTestimonialIndex] || TESTIMONIALS_LIST[0];
+
+  useEffect(() => {
+    const syncViewportCount = () => {
+      const w = window.innerWidth;
+      if (w >= 1024) {
+        setCardsPerView(Math.min(3, totalTestimonials));
+      } else if (w >= 768) {
+        setCardsPerView(Math.min(2, totalTestimonials));
+      } else {
+        setCardsPerView(1);
+      }
+    };
+    syncViewportCount();
+    window.addEventListener('resize', syncViewportCount, { passive: true });
+    return () => window.removeEventListener('resize', syncViewportCount);
+  }, [totalTestimonials]);
 
   const handlePrev = () => {
     setActiveTestimonialIndex((prev) => (prev - 1 + totalTestimonials) % totalTestimonials);
@@ -17,117 +34,161 @@ export const TestimonialsFaqSection: React.FC = () => {
     setActiveTestimonialIndex((prev) => (prev + 1) % totalTestimonials);
   };
 
+  const visibleTestimonials = Array.from({ length: cardsPerView }, (_, offset) => {
+    const index = (activeTestimonialIndex + offset) % totalTestimonials;
+    return TESTIMONIALS_LIST[index];
+  }).filter(Boolean);
+
   return (
-    <section
-      id="testimonials-faq"
-      className="w-full py-14 sm:py-16 bg-[var(--bg)] border-b border-[var(--border)]"
-    >
-      <div className="editorial-container">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* Interactive Testimonials Carousel */}
-          <div className="lg:col-span-5 space-y-5">
-            <div>
-              <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block mb-1.5">
-                Client Feedback
-              </span>
-              <h2 className="text-2xl font-heading font-bold text-[var(--text)] tracking-tight">
-                Verified Client Testimonials
-              </h2>
-            </div>
-
-            {activeTestimonial && (
-              <div className="p-6 sm:p-7 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-5">
-                <div className="flex items-center justify-between gap-2 text-xs font-mono text-[var(--gold)]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Quote className="w-4 h-4 shrink-0" />
-                    <span>{activeTestimonial.engagement}</span>
-                  </span>
-                  <span className="tabular-nums font-semibold">{activeTestimonial.rating}</span>
-                </div>
-
-                <blockquote className="text-sm sm:text-base text-[var(--text)] leading-relaxed">
-                  &ldquo;{activeTestimonial.quote}&rdquo;
-                </blockquote>
-
-                <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold text-[var(--text)]">
-                      {activeTestimonial.author}
-                    </p>
-                    <p className="text-[11px] font-mono text-[var(--text-muted)]">
-                      {activeTestimonial.role}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handlePrev}
-                      aria-label="Previous testimonial"
-                      className="p-2 rounded-lg bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)] cursor-pointer transition-colors"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <span className="px-2 text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-                      {activeTestimonialIndex + 1}/{totalTestimonials}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleNext}
-                      aria-label="Next testimonial"
-                      className="p-2 rounded-lg bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)] cursor-pointer transition-colors"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
+    <>
+      {/* 1. Verified Client Testimonials Carousel (3 desktop, 2 tablet, 1 mobile, equal height) */}
+      <section
+        id="testimonials"
+        aria-label="Verified Client Testimonials"
+        className="w-full py-16 sm:py-24 lg:py-32 bg-[var(--bg-elevated)] border-b border-[var(--border)] scroll-mt-16 lg:scroll-mt-[72px]"
+      >
+        <Container>
+          <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
+            <span className="text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-[0.08em] block">
+              Client Feedback
+            </span>
+            <h2 className="font-heading font-bold text-[var(--text)] tracking-tight">
+              Verified Client Testimonials
+            </h2>
           </div>
 
-          {/* Accessible FAQ Accordion */}
-          <div className="lg:col-span-7 space-y-5">
-            <div>
-              <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block mb-1.5">
-                Common Questions
-              </span>
-              <h2 className="text-2xl font-heading font-bold text-[var(--text)] tracking-tight">
-                Frequently Asked Questions
-              </h2>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
+            {visibleTestimonials.map((item) => (
+              <article
+                key={`${item.id}-${activeTestimonialIndex}`}
+                className="p-5 sm:p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex flex-col gap-4 min-w-0"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs font-mono text-[var(--gold)]">
+                  <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                    <Quote className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.engagement}</span>
+                  </span>
+                  <span className="tabular-nums font-semibold shrink-0">{item.rating}</span>
+                </div>
 
-            <div className="rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] divide-y divide-[var(--border)] overflow-hidden">
-              {GENERAL_FAQS.map((faq, idx) => {
-                const isOpen = openFaqIndex === idx;
+                <blockquote className="text-base text-[var(--text)] leading-[1.65] flex-1">
+                  &ldquo;{item.quote}&rdquo;
+                </blockquote>
+
+                <div className="mt-auto pt-4 border-t border-[var(--border-subtle)] min-w-0">
+                  <p className="text-sm font-semibold text-[var(--text)] truncate">
+                    {item.author}
+                  </p>
+                  <p className="text-xs font-mono text-[var(--text-muted)] truncate mt-0.5">
+                    {item.role}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {/* Centered Dots & Arrow Controls (24px gap above) */}
+          <div className="mt-6 flex items-center justify-center gap-6">
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label="Previous testimonial"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)] flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-2" role="tablist" aria-label="Select testimonial">
+              {TESTIMONIALS_LIST.map((item, idx) => {
+                const isActive = idx === activeTestimonialIndex;
                 return (
-                  <div key={faq.question}>
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                      className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-[var(--panel-raised)]/60 cursor-pointer transition-colors"
-                    >
-                      <span className="text-sm font-heading font-semibold text-[var(--text)]">
-                        {faq.question}
-                      </span>
-                      {isOpen ? (
-                        <ChevronUp className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
-                      )}
-                    </button>
-                    {isOpen && (
-                      <div className="px-6 pb-5 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                        {faq.answer}
-                      </div>
-                    )}
-                  </div>
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Show testimonial ${idx + 1}`}
+                    onClick={() => setActiveTestimonialIndex(idx)}
+                    className="min-w-[32px] min-h-[44px] flex items-center justify-center cursor-pointer"
+                  >
+                    <span
+                      className={`block rounded-full transition-all duration-200 ${
+                        isActive
+                          ? 'w-6 h-2.5 bg-[var(--gold)]'
+                          : 'w-2.5 h-2.5 bg-[var(--border-strong)] hover:bg-[var(--gold)]/70'
+                      }`}
+                    />
+                  </button>
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label="Next testimonial"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)] flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
           </div>
-        </div>
-      </div>
-    </section>
+        </Container>
+      </section>
+
+      {/* 2. Accessible FAQ Accordion (Single Column, Centered max-w-800px, 64px min rows) */}
+      <section
+        id="testimonials-faq"
+        aria-label="Frequently Asked Questions"
+        className="w-full py-16 sm:py-24 lg:py-32 bg-[var(--bg)] border-b border-[var(--border)] scroll-mt-16 lg:scroll-mt-[72px]"
+      >
+        <Container>
+          <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
+            <span className="text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-[0.08em] block">
+              Common Questions
+            </span>
+            <h2 className="font-heading font-bold text-[var(--text)] tracking-tight">
+              Frequently Asked Questions
+            </h2>
+          </div>
+
+          <div className="max-w-[800px] mx-auto rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] divide-y divide-[var(--border)] overflow-hidden">
+            {GENERAL_FAQS.map((faq, idx) => {
+              const isOpen = openFaqIndex === idx;
+              return (
+                <div key={faq.question}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    className="w-full min-h-[64px] px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-[var(--panel-raised)]/60 cursor-pointer transition-colors"
+                  >
+                    <span className="text-base font-heading font-semibold text-[var(--text)] min-w-0">
+                      {faq.question}
+                    </span>
+                    <ChevronDown
+                      className={`w-5 h-5 shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-[var(--gold)]' : 'text-[var(--text-muted)]'
+                      }`}
+                    />
+                  </button>
+
+                  <div
+                    className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                      isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <p className="px-5 sm:px-6 pb-5 text-base text-[var(--text-secondary)] leading-[1.65] max-w-prose">
+                        {faq.answer}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Container>
+      </section>
+    </>
   );
 };

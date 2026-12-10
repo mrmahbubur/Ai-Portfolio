@@ -93,10 +93,8 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
         payload.uid = auth.currentUser.uid;
       }
 
-      // Deterministic ID prevents duplicate anonymous documents in Firestore
       await setDoc(doc(db, 'subscribers', subscriberId), payload).catch(() => {});
 
-      // Also sync with backend mailing registry
       await fetch('/api/subscribers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -120,25 +118,25 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
   return (
     <article className="space-y-8">
       {/* Intro & Subscribe Strip */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        <div className="lg:col-span-7 space-y-2.5">
-          <div className="flex items-center gap-2 text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-wider">
+      <div className="p-5 sm:p-6 lg:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+        <div className="lg:col-span-7 space-y-3 min-w-0">
+          <div className="flex items-center gap-2 text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-[0.08em]">
             <FlaskConical className="w-4 h-4 shrink-0" />
             <span>Lab: New Inventions and Updates</span>
           </div>
-          <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-base text-[var(--text-secondary)] leading-[1.65] max-w-prose">
             Follow new digital inventions, platform releases, workflow updates, and ongoing experiments maintained by Mahbubur Rahman Shahin. Entries published in the last 30 days are marked <strong>Latest</strong>.
           </p>
         </div>
 
-        <form onSubmit={handleSubscribe} className="lg:col-span-5 space-y-2.5">
+        <form onSubmit={handleSubscribe} className="lg:col-span-5 space-y-3 min-w-0">
           <label
             htmlFor="lab-subscribe-email"
-            className="text-xs font-mono font-semibold text-[var(--text)] block"
+            className="text-xs font-mono font-semibold text-[var(--text)] block uppercase tracking-[0.08em]"
           >
             Subscribe for Lab Updates
           </label>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col sm:flex-row gap-3">
             <input
               id="lab-subscribe-email"
               type="email"
@@ -146,31 +144,31 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
               value={subEmail}
               onChange={(e) => setSubEmail(e.target.value)}
               placeholder="you@company.com"
-              className="flex-1 px-3.5 py-2.5 rounded-xl bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 text-sm text-[var(--text)]"
+              className="flex-1 min-w-0 h-12 px-4 rounded-xl bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 text-base text-[var(--text)]"
             />
             <button
               type="submit"
               disabled={subStatus === 'submitting'}
-              className="px-4 py-2.5 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+              className="h-12 px-6 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors w-full sm:w-auto"
             >
               {subStatus === 'submitting' ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                <RefreshCw className="w-5 h-5 animate-spin shrink-0" />
               ) : (
-                <Mail className="w-3.5 h-3.5" />
+                <Mail className="w-5 h-5 shrink-0" />
               )}
               <span>Subscribe</span>
             </button>
           </div>
           {subMessage && (
             <p
-              className={`text-xs font-mono flex items-center gap-1.5 ${
+              className={`text-xs font-mono flex items-center gap-2 ${
                 subStatus === 'error' ? 'text-[var(--danger-text)]' : 'text-[var(--success-text)]'
               }`}
             >
               {subStatus === 'error' ? (
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <AlertCircle className="w-4 h-4 shrink-0" />
               ) : (
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
               )}
               <span>{subMessage}</span>
             </p>
@@ -178,9 +176,13 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
         </form>
       </div>
 
-      {/* Filter Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--border)]">
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter Lab by category">
+      {/* Sticky Filter Bar Under Sticky Header */}
+      <div className="sticky top-16 lg:top-[72px] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-[var(--bg)]/95 backdrop-blur-md border-y border-[var(--border)] flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div
+          className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0"
+          role="tablist"
+          aria-label="Filter Lab by category"
+        >
           {CATEGORY_FILTERS.map((cat) => {
             const active = selectedCategory === cat;
             return (
@@ -190,7 +192,7 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                className={`min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-[var(--gold)] text-[var(--gold-ink)] font-semibold'
                     : 'bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'
@@ -202,7 +204,11 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter Lab by status">
+        <div
+          className="flex items-center gap-2 overflow-x-auto no-scrollbar"
+          role="tablist"
+          aria-label="Filter Lab by status"
+        >
           {STATUS_FILTERS.map((st) => {
             const active = selectedStatus === st;
             return (
@@ -212,10 +218,10 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedStatus(st)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition-colors ${
+                className={`min-h-[44px] px-3.5 rounded-xl text-xs font-mono cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-[var(--panel-raised)] border border-[var(--gold)] text-[var(--gold)] font-semibold'
-                    : 'bg-transparent border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]'
+                    : 'bg-[var(--panel)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]'
                 }`}
               >
                 {st}
@@ -225,14 +231,14 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
         </div>
       </div>
 
-      {/* Updates Grid */}
+      {/* Vertical Timeline Feed (Date & status on left, content card on right) */}
       {loading && updates.length === 0 ? (
-        <div className="p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] text-center text-xs font-mono text-[var(--text-muted)]">
+        <div className="p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] text-center text-sm font-mono text-[var(--text-muted)]">
           Loading Lab inventions and updates...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] text-center space-y-2">
-          <p className="text-sm font-medium text-[var(--text)]">
+        <div className="p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] text-center space-y-3">
+          <p className="text-base font-medium text-[var(--text)]">
             No Lab items match the selected filter combination.
           </p>
           <button
@@ -241,76 +247,100 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
               setSelectedCategory('All');
               setSelectedStatus('All');
             }}
-            className="text-xs font-mono text-[var(--gold)] hover:underline cursor-pointer"
+            className="min-h-[44px] px-5 rounded-xl bg-[var(--gold)] text-[var(--gold-ink)] text-sm font-semibold cursor-pointer"
           >
             Reset filters
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((item) => {
-            const isLatest = isWithinLastDays(item.date || item.createdAt, 30);
-            const safeLink = item.link ? sanitizeSafeHref(item.link) : '';
-            const safeImage = item.imageUrl ? sanitizeSafeHref(item.imageUrl) : '';
+        <div className="relative max-w-[960px] mx-auto">
+          <div
+            aria-hidden="true"
+            className="absolute left-[7px] top-3 bottom-3 w-px bg-[var(--border)]"
+          />
 
-            return (
-              <article
-                key={item.id}
-                className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] flex flex-col justify-between gap-4 transition-colors"
-              >
-                <div className="space-y-3">
-                  {safeImage && (
-                    <div className="aspect-video w-full rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--border)]">
-                      <img
-                        src={safeImage}
-                        alt={item.title}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
+          <div className="space-y-8">
+            {filtered.map((item) => {
+              const isLatest = isWithinLastDays(item.date || item.createdAt, 30);
+              const safeLink = item.link ? sanitizeSafeHref(item.link) : '';
+              const safeImage = item.imageUrl ? sanitizeSafeHref(item.imageUrl) : '';
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)]">
-                    <span className="text-[var(--gold)] font-semibold uppercase tracking-wider">
-                      {item.category}
-                    </span>
-                    <div className="flex items-center gap-2">
+              return (
+                <article
+                  key={item.id}
+                  className="relative pl-8 sm:pl-10 flex flex-col md:flex-row md:items-start gap-3 md:gap-6 min-w-0"
+                >
+                  {/* Node Dot */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-1.5 w-3.5 h-3.5 rounded-full bg-[var(--panel)] border-2 border-[var(--gold)]"
+                  />
+
+                  {/* Left Column (Desktop 180px): Date + Status + Category */}
+                  <div className="md:w-[180px] shrink-0 space-y-2 pt-0.5">
+                    <div className="flex flex-wrap md:flex-col items-center md:items-start gap-2">
+                      <time
+                        dateTime={item.date}
+                        className="font-mono text-xs sm:text-sm font-semibold text-[var(--text)] tabular-nums"
+                      >
+                        {item.date}
+                      </time>
                       {isLatest && (
-                        <span className="text-[var(--success-text)] font-bold uppercase tracking-wider">
+                        <span className="text-xs font-mono text-[var(--success-text)] font-bold uppercase tracking-[0.08em]">
                           Latest
                         </span>
                       )}
-                      <time dateTime={item.date}>{item.date}</time>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-xs font-mono">
+                      <span className="px-2.5 py-1 rounded-full bg-[var(--gold-tint)] text-[var(--gold)] font-semibold uppercase tracking-[0.08em]">
+                        {item.category}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-full bg-[var(--panel)] border border-[var(--border)] text-[var(--text-muted)]">
+                        {item.status}
+                      </span>
                     </div>
                   </div>
 
-                  <h2 className="text-lg font-heading font-bold text-[var(--text)] leading-snug">
-                    {item.title}
-                  </h2>
+                  {/* Right Column: Content Card */}
+                  <div className="flex-1 min-w-0 p-5 sm:p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] flex flex-col gap-4 transition-colors">
+                    {safeImage && (
+                      <div className="aspect-video w-full rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--border)]">
+                        <img
+                          src={safeImage}
+                          alt={item.title}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
 
-                  <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                    {item.description}
-                  </p>
-                </div>
+                    <h2 className="font-heading font-bold text-[var(--text)] leading-[1.3]">
+                      {item.title}
+                    </h2>
 
-                <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs font-mono">
-                  <span className="text-[var(--text-muted)]">{item.status}</span>
-                  {safeLink && (
-                    <a
-                      href={safeLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[var(--gold)] hover:underline font-semibold"
-                    >
-                      <span>Open Release</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+                    <p className="text-base text-[var(--text-secondary)] leading-[1.65] max-w-prose">
+                      {item.description}
+                    </p>
+
+                    {safeLink && (
+                      <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-end">
+                        <a
+                          href={safeLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 text-sm font-mono font-semibold text-[var(--gold)] hover:underline min-h-[44px] whitespace-nowrap"
+                        >
+                          <span>Open Release</span>
+                          <ExternalLink className="w-4 h-4 shrink-0" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
       )}
     </article>

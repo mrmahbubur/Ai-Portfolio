@@ -92,7 +92,7 @@ export const SitePoliciesModal: React.FC<SitePoliciesModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-md animate-fade-in"
     >
       <div
         className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-[var(--bg)] text-[var(--text)] shadow-[var(--shadow-panel)] overflow-hidden transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] animate-scaleUp"

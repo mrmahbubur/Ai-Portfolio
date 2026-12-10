@@ -122,7 +122,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   const isBusy = avatarState === 'thinking';
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[70] flex justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="w-full max-w-md bg-[var(--bg)] h-full flex flex-col animate-in slide-in-from-right duration-300 shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 bg-[var(--panel)]">

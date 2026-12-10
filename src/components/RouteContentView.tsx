@@ -37,6 +37,7 @@ import {
 } from '../utils/inputSanitization';
 import { WebsiteThumbnail } from './WebsiteThumbnail';
 import { AdSlot } from './AdSlot';
+import { Container } from './Container';
 import { LabPage } from '../pages/LabPage';
 import { DataDeletionPage } from '../pages/DataDeletionPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
@@ -87,6 +88,11 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
   const [contactMessage, setContactMessage] = useState('');
   const [contactStatus, setContactStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [contactError, setContactError] = useState<string | null>(null);
+  const [contactFieldErrors, setContactFieldErrors] = useState<{
+    name?: string;
+    email?: string;
+    message?: string;
+  }>({});
 
   const recipientEmail = isValidEmailAddress(profile.socials?.email || '')
     ? sanitizeEmailInput(profile.socials?.email)
@@ -99,16 +105,20 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
     const email = sanitizeEmailInput(contactEmail, INPUT_LIMITS.EMAIL_MAX);
     const message = sanitizeMultilineText(contactMessage, INPUT_LIMITS.MESSAGE_MAX);
 
+    const nextErrors: { name?: string; email?: string; message?: string } = {};
     if (!name) {
-      setContactError('Please enter your name.');
-      return;
+      nextErrors.name = 'Please enter your name.';
     }
     if (!isValidEmailAddress(email)) {
-      setContactError('Please provide a valid email address.');
-      return;
+      nextErrors.email = 'Please provide a valid email address.';
     }
     if (!message) {
-      setContactError('Please enter your message or IT support details.');
+      nextErrors.message = 'Please enter your message or IT support details.';
+    }
+
+    setContactFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      setContactError(Object.values(nextErrors)[0] || null);
       return;
     }
 
@@ -123,6 +133,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
     setContactName('');
     setContactEmail('');
     setContactMessage('');
+    setContactFieldErrors({});
   };
 
   const servicesList = profile.whatICanHelpWith || [];
@@ -170,12 +181,12 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
     <div className="w-full min-h-[75vh] bg-[var(--bg)] text-[var(--text)]">
       {/* Unified Architectural Subpage Header Band */}
       <header className="w-full architectural-grid bg-[var(--bg-elevated)] border-b border-[var(--border)]">
-        <div className="editorial-container py-8 sm:py-11 space-y-6">
+        <Container className="py-10 sm:py-12 space-y-6">
           {/* Top Breadcrumb & Home Return */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
             <nav
               aria-label="Breadcrumb"
-              className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-muted)]"
+              className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-muted)] min-w-0"
             >
               {routeMeta.breadcrumbs.map((crumb, idx) => {
                 const isLast = idx === routeMeta.breadcrumbs.length - 1;
@@ -185,7 +196,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                     {isLast ? (
                       <span className="text-[var(--text)] font-medium">{crumb.name}</span>
                     ) : (
-                      <a href={crumb.path} className="text-[var(--gold)] hover:underline">
+                      <a href={crumb.path} className="text-[var(--gold)] hover:underline min-h-[44px] inline-flex items-center">
                         {crumb.name}
                       </a>
                     )}
@@ -196,9 +207,9 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
 
             <a
               href="/"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--gold)] transition-colors shadow-[var(--shadow-card)]"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--gold)] transition-colors shadow-[var(--shadow-card)] whitespace-nowrap"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-4 h-4 shrink-0" />
               <span>Interactive Portfolio Home</span>
             </a>
           </div>
@@ -259,11 +270,11 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               )}
             </div>
           </div>
-        </div>
+        </Container>
       </header>
 
       {/* Main Subpage Content */}
-      <div className="editorial-container py-10 sm:py-12 space-y-10">
+      <Container className="py-12 sm:py-16 space-y-12">
         {/* ABOUT PAGE */}
         {routeMeta.pageType === 'about' && (
           <article className="space-y-8">
@@ -446,16 +457,16 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               Browse all {projectsList.length} live platforms maintained by M R S across IT services, high-definition streaming, software utilities, encrypted collaboration, e-commerce, charity, tech publishing, and AI tools. Select any platform to read its dedicated overview, comparison metadata, and FAQ.
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
               {projectsList.map((proj) => {
                 const slug = getPlatformSlug(proj);
                 const liveUrl = sanitizeSafeHref(proj.link) || 'https://gravatar.com/mrxshahin';
                 return (
                   <div
                     key={proj.id}
-                    className="p-5 rounded-2xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] flex flex-col justify-between space-y-4 transition-colors"
+                    className="p-5 sm:p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] flex flex-col gap-4 transition-colors min-w-0"
                   >
-                    <div className="space-y-3">
+                    <div className="space-y-3 min-w-0">
                       <WebsiteThumbnail
                         url={liveUrl}
                         title={proj.title}
@@ -463,10 +474,10 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                         customImage={proj.customThumbnail}
                         className="rounded-xl overflow-hidden"
                       />
-                      <span className="text-[11px] font-mono text-[var(--gold)] block">
+                      <span className="text-xs font-mono text-[var(--gold)] uppercase tracking-[0.08em] block">
                         {proj.category}
                       </span>
-                      <h2 className="text-lg font-heading font-bold text-[var(--text)]">
+                      <h2 className="text-lg font-heading font-bold text-[var(--text)] leading-[1.3] line-clamp-2">
                         <a
                           href={`/platforms/${slug}`}
                           className="hover:text-[var(--gold)] transition-colors"
@@ -474,14 +485,14 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                           {proj.title}
                         </a>
                       </h2>
-                      <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                      <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-[1.65] line-clamp-3">
                         {proj.description}
                       </p>
                     </div>
-                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--border)]/60">
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-4 border-t border-[var(--border)]/60">
                       <a
                         href={`/platforms/${slug}`}
-                        className="text-xs font-semibold text-[var(--gold)] hover:underline"
+                        className="min-h-[44px] inline-flex items-center text-sm font-semibold text-[var(--gold)] hover:underline whitespace-nowrap"
                       >
                         Details &amp; FAQ
                       </a>
@@ -489,10 +500,10 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                         href={liveUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs font-semibold transition-colors"
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs font-semibold transition-colors whitespace-nowrap"
                       >
                         <span>Visit Live</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
+                        <ArrowUpRight className="w-4 h-4 shrink-0" />
                       </a>
                     </div>
                   </div>
@@ -518,11 +529,11 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
           <article className="space-y-8">
             <ProjectDetailPage project={routeMeta.platform} onSectionClick={onSectionClick} />
 
-            <section className="p-6 sm:p-7 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3">
+            <section className="p-5 sm:p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3 overflow-x-auto min-w-0">
               <h2 className="text-lg font-heading font-bold text-[var(--text)]">
                 Who It Is For &amp; Specifications
               </h2>
-              <p className="text-sm text-[var(--text-secondary)]">
+              <p className="text-sm text-[var(--text-secondary)] max-w-prose">
                 Recommended for visitors exploring {routeMeta.platform.tags.join(', ')}.
               </p>
               <table className="w-full text-left text-xs sm:text-sm border-collapse mt-3">
@@ -590,13 +601,13 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
         {/* GUIDES INDEX PAGE */}
         {routeMeta.pageType === 'guides' && (
           <article className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
               {GUIDES_CATALOG.map((guide) => (
                 <article
                   key={guide.slug}
-                  className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] flex flex-col justify-between space-y-4 transition-colors"
+                  className="p-5 sm:p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] flex flex-col gap-4 transition-colors min-w-0"
                 >
-                  <div className="space-y-2.5">
+                  <div className="space-y-3 min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)]">
                       <span className="text-[var(--gold)]">
                         {guide.isTemplate ? 'Reusable Template' : 'Practical Guide'}
@@ -605,7 +616,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                         Updated <time dateTime={guide.updatedDate}>{guide.updatedDate}</time>
                       </span>
                     </div>
-                    <h2 className="text-xl font-heading font-bold text-[var(--text)]">
+                    <h2 className="text-xl font-heading font-bold text-[var(--text)] leading-[1.3]">
                       <a
                         href={`/guides/${guide.slug}`}
                         className="hover:text-[var(--gold)] transition-colors"
@@ -613,16 +624,16 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                         {guide.title}
                       </a>
                     </h2>
-                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                    <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-[1.65] line-clamp-3">
                       {guide.directAnswer}
                     </p>
                   </div>
-                  <div className="pt-3 border-t border-[var(--border-subtle)]">
+                  <div className="mt-auto pt-4 border-t border-[var(--border-subtle)]">
                     <a
                       href={`/guides/${guide.slug}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--gold)] hover:underline"
+                      className="min-h-[44px] inline-flex items-center gap-2 text-sm font-semibold text-[var(--gold)] hover:underline whitespace-nowrap"
                     >
-                      <BookOpen className="w-3.5 h-3.5" />
+                      <BookOpen className="w-4 h-4 shrink-0" />
                       <span>Read Full Guide</span>
                     </a>
                   </div>
@@ -719,95 +730,161 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
         {/* CONTACT PAGE */}
         {routeMeta.pageType === 'contact' && (
           <article className="space-y-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-5 p-6 sm:p-7 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-5">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+              {/* Desktop Cols 8-12 (Mobile First): Direct Channels */}
+              <div className="order-1 lg:order-2 lg:col-span-5 lg:col-start-8 p-5 sm:p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-5 min-w-0">
                 <h2 className="text-lg font-heading font-bold text-[var(--text)]">Direct Channels</h2>
                 <ul className="divide-y divide-[var(--border-subtle)] text-sm text-[var(--text-secondary)]">
-                  <li className="flex items-center gap-3 py-3 first:pt-0">
-                    <Mail className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                  <li className="flex items-center gap-3 py-3 first:pt-0 min-w-0">
+                    <Mail className="w-5 h-5 text-[var(--gold)] shrink-0" />
                     <a
                       href={sanitizeMailtoHref(recipientEmail)}
-                      className="text-[var(--gold)] hover:underline font-mono"
+                      className="text-[var(--gold)] hover:underline font-mono break-all min-w-0"
                     >
                       {recipientEmail}
                     </a>
                   </li>
-                  <li className="flex items-center gap-3 py-3">
-                    <Phone className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                  <li className="flex items-center gap-3 py-3 min-w-0">
+                    <Phone className="w-5 h-5 text-[var(--gold)] shrink-0" />
                     <a
                       href={`tel:${sanitizePhoneHref(SITE_CONTACT_PHONE)}`}
-                      className="hover:text-[var(--gold)] font-mono"
+                      className="hover:text-[var(--gold)] font-mono tabular-nums"
                     >
                       {SITE_CONTACT_PHONE}
                     </a>
                   </li>
-                  <li className="flex items-center gap-3 py-3">
-                    <Calendar className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                  <li className="flex items-center gap-3 py-3 min-w-0">
+                    <Calendar className="w-5 h-5 text-[var(--gold)] shrink-0" />
                     <a
                       href={sanitizeSafeHref(profile.socials.calendlyUrl) || 'https://calendly.com/mrxshahin'}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[var(--gold)] hover:underline"
+                      className="text-[var(--gold)] hover:underline min-h-[44px] inline-flex items-center"
                     >
                       Schedule via Calendly
                     </a>
                   </li>
-                  <li className="flex items-center gap-3 py-3 last:pb-0">
-                    <Globe className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                  <li className="flex items-center gap-3 py-3 last:pb-0 min-w-0">
+                    <Globe className="w-5 h-5 text-[var(--gold)] shrink-0" />
                     <span>{profile.location || 'Global / Remote Availability'}</span>
                   </li>
                 </ul>
               </div>
 
+              {/* Desktop Cols 1-7 (Mobile Second): Full-Width Direct Message Form */}
               <form
+                noValidate
                 onSubmit={handleContactSubmit}
-                className="lg:col-span-7 p-6 sm:p-7 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4"
+                className="order-2 lg:order-1 lg:col-span-7 lg:col-start-1 p-5 sm:p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4 min-w-0"
               >
                 <h2 className="text-lg font-heading font-bold text-[var(--text)]">
                   Send Direct Message
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                <div className="space-y-1.5">
+                  <label htmlFor="route-contact-name" className="block text-sm font-medium text-[var(--text-secondary)]">
+                    Your Name
+                  </label>
                   <input
+                    id="route-contact-name"
                     type="text"
                     required
                     value={contactName}
-                    onChange={(e) => setContactName(e.target.value)}
-                    placeholder="Your Name"
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 text-sm text-[var(--text)]"
+                    onChange={(e) => {
+                      setContactName(e.target.value);
+                      if (contactFieldErrors.name) setContactFieldErrors((prev) => ({ ...prev, name: undefined }));
+                      if (contactError) setContactError(null);
+                    }}
+                    placeholder="Alex Smith"
+                    className={`w-full h-12 px-4 rounded-xl bg-[var(--bg)] border focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 text-base text-[var(--text)] ${
+                      contactFieldErrors.name
+                        ? 'border-rose-500 focus:border-rose-500'
+                        : 'border-[var(--border)] focus:border-[var(--gold)]'
+                    }`}
                   />
+                  {contactFieldErrors.name && (
+                    <p role="alert" className="text-xs text-[var(--danger-text)] pt-1">
+                      {contactFieldErrors.name}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="route-contact-email" className="block text-sm font-medium text-[var(--text-secondary)]">
+                    Your Email Address
+                  </label>
                   <input
+                    id="route-contact-email"
                     type="email"
                     required
                     value={contactEmail}
-                    onChange={(e) => setContactEmail(e.target.value)}
-                    placeholder="Your Email"
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 text-sm text-[var(--text)]"
+                    onChange={(e) => {
+                      setContactEmail(e.target.value);
+                      if (contactFieldErrors.email) setContactFieldErrors((prev) => ({ ...prev, email: undefined }));
+                      if (contactError) setContactError(null);
+                    }}
+                    placeholder="alex@company.com"
+                    className={`w-full h-12 px-4 rounded-xl bg-[var(--bg)] border focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 text-base text-[var(--text)] ${
+                      contactFieldErrors.email
+                        ? 'border-rose-500 focus:border-rose-500'
+                        : 'border-[var(--border)] focus:border-[var(--gold)]'
+                    }`}
                   />
+                  {contactFieldErrors.email && (
+                    <p role="alert" className="text-xs text-[var(--danger-text)] pt-1">
+                      {contactFieldErrors.email}
+                    </p>
+                  )}
                 </div>
-                <textarea
-                  rows={4}
-                  required
-                  value={contactMessage}
-                  onChange={(e) => setContactMessage(e.target.value)}
-                  placeholder="How can M R S help with your IT, remote admin, or web system?"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 text-sm text-[var(--text)]"
-                />
-                {contactError && <p className="text-xs text-[var(--danger-text)]">{contactError}</p>}
+
+                <div className="space-y-1.5">
+                  <label htmlFor="route-contact-message" className="block text-sm font-medium text-[var(--text-secondary)]">
+                    Project Brief or Support Inquiry
+                  </label>
+                  <textarea
+                    id="route-contact-message"
+                    rows={4}
+                    required
+                    value={contactMessage}
+                    onChange={(e) => {
+                      setContactMessage(e.target.value);
+                      if (contactFieldErrors.message) setContactFieldErrors((prev) => ({ ...prev, message: undefined }));
+                      if (contactError) setContactError(null);
+                    }}
+                    placeholder="How can M R S help with your IT, remote admin, or web system?"
+                    className={`w-full p-4 rounded-xl bg-[var(--bg)] border focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 text-base text-[var(--text)] min-h-[120px] ${
+                      contactFieldErrors.message
+                        ? 'border-rose-500 focus:border-rose-500'
+                        : 'border-[var(--border)] focus:border-[var(--gold)]'
+                    }`}
+                  />
+                  {contactFieldErrors.message && (
+                    <p role="alert" className="text-xs text-[var(--danger-text)] pt-1">
+                      {contactFieldErrors.message}
+                    </p>
+                  )}
+                </div>
+
+                {contactError && !contactFieldErrors.name && !contactFieldErrors.email && !contactFieldErrors.message && (
+                  <p role="alert" className="text-xs text-[var(--danger-text)]">{contactError}</p>
+                )}
+
                 {contactStatus === 'sent' && (
-                  <p className="text-xs text-[var(--success-text)] flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4" />
+                  <p className="text-sm text-[var(--success-text)] flex items-center gap-2">
+                    <CheckCircle2 className="w-5 h-5 shrink-0" />
                     <span>Inquiry logged cleanly for {recipientEmail}.</span>
                   </p>
                 )}
+
                 <button
                   type="submit"
                   disabled={contactStatus === 'sending'}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  className="w-full sm:w-auto h-12 px-6 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
                 >
                   {contactStatus === 'sending' ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <RefreshCw className="w-5 h-5 animate-spin shrink-0" />
                   ) : (
-                    <Send className="w-4 h-4" />
+                    <Send className="w-5 h-5 shrink-0" />
                   )}
                   <span>Send Direct Message</span>
                 </button>
@@ -936,54 +1013,61 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
         )}
 
         {/* Shared Trust Footer */}
-        <footer className="pt-8 border-t border-[var(--border)] text-center text-xs text-[var(--text-muted)] space-y-3">
-          <div className="flex flex-wrap justify-center gap-3 sm:gap-4 text-[var(--text-secondary)]">
-            <a href="/" className="hover:text-[var(--gold)]">
-              Home
-            </a>
-            <a href="/about" className="hover:text-[var(--gold)]">
-              About
-            </a>
-            <a href="/services" className="hover:text-[var(--gold)]">
-              Services
-            </a>
-            <a href="/platforms" className="hover:text-[var(--gold)]">
-              Platforms
-            </a>
-            <a href="/updates" className="hover:text-[var(--gold)]">
-              Lab
-            </a>
-            <a href="/guides" className="hover:text-[var(--gold)]">
-              Guides
-            </a>
-            <a href="/contact" className="hover:text-[var(--gold)]">
-              Contact
-            </a>
-            <a href="/privacy" className="hover:text-[var(--gold)]">
-              Privacy Policy
-            </a>
-            <a href="/terms" className="hover:text-[var(--gold)]">
-              Terms of Service
-            </a>
-            <a href="/data-deletion" className="hover:text-[var(--gold)]">
-              Data Deletion
-            </a>
-            <a href="/disclosure" className="hover:text-[var(--gold)]">
-              Partner Disclosure
-            </a>
+        <footer className="pt-12 border-t border-[var(--border)] text-xs text-[var(--text-muted)] space-y-8">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 text-left">
+            <div className="space-y-2">
+              <h3 className="font-mono uppercase tracking-[0.08em] text-[var(--gold)] font-semibold">
+                Explore
+              </h3>
+              <div className="flex flex-col gap-1 text-sm text-[var(--text-secondary)]">
+                <a href="/" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)]">Home</a>
+                <a href="/about" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)]">About</a>
+                <a href="/services" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)]">Services</a>
+                <a href="/platforms" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)]">Platforms</a>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-mono uppercase tracking-[0.08em] text-[var(--gold)] font-semibold">
+                Resources
+              </h3>
+              <div className="flex flex-col gap-1 text-sm text-[var(--text-secondary)]">
+                <a href="/updates" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)]">Lab</a>
+                <a href="/guides" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)]">Guides</a>
+                <a href="/contact" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)]">Contact</a>
+                <a href="/disclosure" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)]">Partner Disclosure</a>
+              </div>
+            </div>
+            <div className="col-span-2 sm:col-span-1 space-y-2">
+              <h3 className="font-mono uppercase tracking-[0.08em] text-[var(--gold)] font-semibold">
+                Direct Desk
+              </h3>
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                <a href={sanitizeMailtoHref(recipientEmail)} className="text-[var(--gold)] hover:underline break-all">
+                  {recipientEmail}
+                </a>
+              </p>
+            </div>
           </div>
-          <p>
-            Last updated:{' '}
-            <time dateTime={routeMeta.lastUpdated}>{SITE_LAST_UPDATED_HUMAN}</time> · Direct:{' '}
-            <a
-              href={sanitizeMailtoHref(recipientEmail)}
-              className="text-[var(--gold)] hover:underline"
-            >
-              {recipientEmail}
-            </a>
-          </p>
+
+          <div className="pt-6 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+            <p>
+              Last updated:{' '}
+              <time dateTime={routeMeta.lastUpdated}>{SITE_LAST_UPDATED_HUMAN}</time> · {SITE_OWNER_NAME}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-4 text-[var(--text-secondary)]">
+              <a href="/privacy" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)]">
+                Privacy Policy
+              </a>
+              <a href="/terms" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)]">
+                Terms of Service
+              </a>
+              <a href="/data-deletion" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)]">
+                Data Deletion
+              </a>
+            </div>
+          </div>
         </footer>
-      </div>
+      </Container>
     </div>
   );
 };

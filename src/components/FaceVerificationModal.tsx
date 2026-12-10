@@ -993,7 +993,7 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="biometric-verification-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-5 bg-black/80 backdrop-blur-md animate-fadeIn no-speak"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-5 bg-black/80 backdrop-blur-md animate-fadeIn no-speak"
     >
       <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
 

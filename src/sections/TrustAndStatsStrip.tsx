@@ -1,5 +1,6 @@
 import React from 'react';
-import { Award, CheckCircle2, Clock, Globe, Layers } from 'lucide-react';
+import { Globe } from 'lucide-react';
+import { Container } from '../components/Container';
 import {
   PORTFOLIO_OWNER,
   SiteSettingsData,
@@ -10,98 +11,79 @@ interface TrustAndStatsStripProps {
   settings: SiteSettingsData;
 }
 
+const TRUST_NETWORKS = [
+  ...TRUST_STRIP_ITEMS,
+  {
+    platform: 'GitHub Code & Portals',
+    metric: '@mrmahbubur',
+    detail: 'Web portals & documentation repos',
+    href: 'https://github.com/mrmahbubur',
+  },
+  {
+    platform: 'Gravatar Identity Hub',
+    metric: '@mrxshahin',
+    detail: 'Verified executive profile sync',
+    href: 'https://gravatar.com/mrxshahin',
+  },
+];
+
 export const TrustAndStatsStrip: React.FC<TrustAndStatsStripProps> = ({ settings }) => {
   return (
     <section
-      aria-label="Key Metrics and Platform Trust"
-      className="w-full bg-[var(--panel)] border-b border-[var(--border)]"
+      id="trust-strip"
+      aria-label="Trusted Platforms and Availability"
+      className="w-full py-12 sm:py-16 bg-[var(--panel)] border-b border-[var(--border)]"
     >
-      <div className="editorial-container">
-        {/* Live Metrics Ledger */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border)]">
-          <div className="py-5 sm:pr-6">
-            <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider flex items-center gap-1.5">
-              <Award className="w-3.5 h-3.5 shrink-0" />
-              <span>Experience</span>
-            </span>
-            <p className="text-xl sm:text-2xl font-heading font-bold text-[var(--text)] mt-1 tabular-nums">
-              {settings.yearsExperience}
-            </p>
-            <span className="text-xs text-[var(--text-muted)]">Since 2018 · Remote IT &amp; Web</span>
-          </div>
+      <Container className="space-y-6">
+        <p className="text-xs font-mono font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)] text-center">
+          Trusted on
+        </p>
 
-          <div className="py-5 sm:px-6">
-            <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 shrink-0" />
-              <span>Delivered</span>
-            </span>
-            <p className="text-xl sm:text-2xl font-heading font-bold text-[var(--text)] mt-1 tabular-nums">
-              {settings.tasksCompleted}
-            </p>
-            <span className="text-xs text-[var(--text-muted)]">Tasks, diagnostics &amp; workflows</span>
-          </div>
-
-          <div className="py-5 sm:px-6">
-            <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-              <span>Client Rating</span>
-            </span>
-            <p className="text-xl sm:text-2xl font-heading font-bold text-[var(--text)] mt-1 tabular-nums">
-              {settings.clientSatisfaction}
-            </p>
-            <span className="text-xs text-[var(--text-muted)]">Consistent reliability across teams</span>
-          </div>
-
-          <div className="py-5 sm:pl-6">
-            <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              <span>Response SLA</span>
-            </span>
-            <p className="text-xl sm:text-2xl font-heading font-bold text-[var(--text)] mt-1 tabular-nums">
-              {settings.responseTime}
-            </p>
-            <span className="text-xs text-[var(--text-muted)]">{PORTFOLIO_OWNER.timezone}</span>
-          </div>
-        </div>
-
-        {/* Platform Trust Strip */}
-        <div className="py-4 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-          {TRUST_STRIP_ITEMS.map((item) => (
-            <div key={item.platform} className="flex items-start gap-2.5">
-              <Globe className="w-3.5 h-3.5 text-[var(--gold)] shrink-0 mt-0.5" />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 font-semibold text-[var(--text)]">
-                  {item.href ? (
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-[var(--gold)] transition-colors"
-                    >
-                      {item.platform}
-                    </a>
-                  ) : (
-                    <span>{item.platform}</span>
-                  )}
-                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                  <span className="font-mono text-[var(--gold)]">{item.metric}</span>
+        {/* Horizontal row on desktop (6 equal columns), wraps cleanly to 2 rows of 3 on mobile */}
+        <div className="grid grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6 items-stretch">
+          {TRUST_NETWORKS.map((item) => {
+            const inner = (
+              <div className="h-full min-w-0 px-3 py-3 rounded-xl flex flex-col items-center justify-center text-center gap-1 grayscale opacity-80 hover:grayscale-0 hover:opacity-100 transition-all duration-200 border border-[var(--border-subtle)] hover:border-[var(--border)] bg-[var(--bg)]/45">
+                <div className="flex items-center justify-center gap-1.5 min-w-0 max-w-full">
+                  <Globe className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                  <span className="text-xs sm:text-sm font-semibold text-[var(--text)] truncate">
+                    {item.platform}
+                  </span>
                 </div>
-                <p className="text-[11px] text-[var(--text-muted)] truncate">{item.detail}</p>
+                <span className="text-[11px] font-mono text-[var(--gold)] truncate max-w-full">
+                  {item.metric}
+                </span>
               </div>
-            </div>
-          ))}
+            );
+
+            return item.href ? (
+              <a
+                key={item.platform}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-w-0 min-h-[44px] flex"
+                title={item.detail}
+              >
+                {inner}
+              </a>
+            ) : (
+              <div key={item.platform} className="min-w-0 flex" title={item.detail}>
+                {inner}
+              </div>
+            );
+          })}
         </div>
 
-        {/* Live Availability Statement */}
-        <div className="py-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-secondary)]">
-          <span>
+        <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono text-[var(--text-secondary)]">
+          <span className="min-w-0">
             <strong className="text-[var(--text)]">Status:</strong> {settings.availabilityText}
           </span>
-          <span className="text-[var(--text-muted)]">
+          <span className="text-[var(--text-muted)] min-w-0">
             {PORTFOLIO_OWNER.location} · {PORTFOLIO_OWNER.languagesSummary}
           </span>
         </div>
-      </div>
+      </Container>
     </section>
   );
 };

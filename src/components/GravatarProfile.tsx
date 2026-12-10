@@ -12,8 +12,10 @@ import { ServicesAndSkillsSection } from '../sections/ServicesAndSkillsSection';
 import { ExperienceTimelineSection } from '../sections/ExperienceTimelineSection';
 import { WhatsNewLabStrip } from '../sections/WhatsNewLabStrip';
 import { TestimonialsFaqSection } from '../sections/TestimonialsFaqSection';
+import { Container } from './Container';
 import {
   DEFAULT_SITE_SETTINGS,
+  PORTFOLIO_OWNER,
   type LabUpdateEntry,
   type SiteSettingsData,
 } from '../data/portfolioConfig';
@@ -164,6 +166,11 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
   const [inquiryEmail, setInquiryEmail] = useState('');
   const [inquiryNote, setInquiryNote] = useState('');
   const [inquiryError, setInquiryError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string;
+    email?: string;
+    note?: string;
+  }>({});
   const [inquiryStatus, setInquiryStatus] = useState<'idle' | 'sending' | 'smtp_success' | 'direct_ready'>('idle');
   const [lastDirectUrls, setLastDirectUrls] = useState<{ gmailUrl: string; mailtoUrl: string } | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -215,16 +222,20 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
     const cleanedEmail = sanitizeEmailInput(inquiryEmail, INPUT_LIMITS.EMAIL_MAX);
     const trimmedMessage = sanitizeMultilineText(inquiryNote, INPUT_LIMITS.MESSAGE_MAX);
 
+    const nextFieldErrors: { name?: string; email?: string; note?: string } = {};
     if (!trimmedName) {
-      setInquiryError('Please enter your name before sending an inquiry.');
-      return;
+      nextFieldErrors.name = 'Please enter your name before sending an inquiry.';
     }
     if (!isValidEmailAddress(cleanedEmail)) {
-      setInquiryError('Please enter a valid reply-to email address (e.g. alex@company.com).');
-      return;
+      nextFieldErrors.email = 'Please enter a valid reply-to email address (e.g. alex@company.com).';
     }
     if (!trimmedMessage) {
-      setInquiryError('Please enter your inquiry or support request details.');
+      nextFieldErrors.note = 'Please enter your inquiry or support request details.';
+    }
+
+    setFieldErrors(nextFieldErrors);
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setInquiryError(Object.values(nextFieldErrors)[0] || null);
       return;
     }
 
@@ -424,7 +435,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
 
   return (
     <div className="w-full selection:bg-[var(--gold)]/25">
-      {/* 1. Architectural Editorial Split Hero + Typographic Ledger Bar */}
+      {/* 1. Architectural Editorial Split Hero */}
       <motion.header
         id="profile-header"
         data-explain="header"
@@ -438,226 +449,171 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             onSectionClick?.('header');
           }
         }}
-        className={`relative w-full overflow-hidden bg-[var(--bg)] architectural-grid border-b border-[var(--border)] transition-all duration-200 group cursor-pointer ${
+        className={`relative w-full lg:min-h-[calc(100vh-72px)] flex flex-col justify-center bg-[var(--bg)] architectural-grid border-b border-[var(--border)] transition-all duration-200 group cursor-pointer scroll-mt-16 lg:scroll-mt-[72px] ${
           isHighlighted('header') ? 'ring-1 ring-inset ring-[var(--gold)]/60' : ''
         }`}
       >
-        {/* Top Asymmetric Split Hero Canvas */}
-        <div className="editorial-container py-10 sm:py-14 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-            {/* Left Column: High-Clarity Executive Positioning & Action Tiers */}
-            <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
-              <div className="space-y-6">
-                {/* Unboxed Credential Eyebrow (Zero-Pill Discipline) */}
-                <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-muted)]">
-                  <span className="inline-flex items-center gap-1.5 text-[var(--gold)] font-semibold">
-                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                    <span>Verified Executive Portfolio</span>
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{profile.location || 'Global / Remote'}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>@{gravatarHandle}</span>
-                </div>
-
-                {/* Bold Architectural Display Headline */}
-                <div className="space-y-3">
-                  <h1
-                    className="text-4xl sm:text-5xl lg:text-6xl font-heading font-extrabold tracking-tight text-[var(--text)]"
-                    style={{ textWrap: 'balance' }}
-                  >
-                    {profile.ownerName || 'M R S'}
-                  </h1>
-                  <p
-                    className="text-lg sm:text-xl lg:text-2xl font-heading font-semibold text-[var(--gold)] leading-snug max-w-2xl"
-                    style={{ textWrap: 'balance' }}
-                  >
-                    {profile.roleTitle}
-                  </p>
-                </div>
-
-                {/* Clear Summary Explaining Scope at First Glance */}
-                <p className="text-[15px] sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-[64ch]">
-                  Practical remote IT support, structured documentation, Microsoft 365 administration, and multi-platform web operations — built so founders, distributed teams, and everyday users stay fast and trouble-free across time zones.
-                </p>
-
-                {/* Instant Clarity 3-Pillar Breakdown */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[var(--border-subtle)]">
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-mono font-semibold text-[var(--gold)] tabular-nums block">
-                      01 · Support
-                    </span>
-                    <p className="text-xs font-semibold text-[var(--text)]">Windows, Android &amp; Network</p>
-                    <p className="text-xs text-[var(--text-muted)]">Troubleshooting &amp; diagnostics</p>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-mono font-semibold text-[var(--gold)] tabular-nums block">
-                      02 · Administration
-                    </span>
-                    <p className="text-xs font-semibold text-[var(--text)]">Microsoft 365 &amp; Docs</p>
-                    <p className="text-xs text-[var(--text-muted)]">Workflows &amp; structured QA</p>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-mono font-semibold text-[var(--gold)] tabular-nums block">
-                      03 · Platforms
-                    </span>
-                    <p className="text-xs font-semibold text-[var(--text)]">WordPress, Web &amp; Media</p>
-                    <p className="text-xs text-[var(--text-muted)]">Publishing &amp; live portals</p>
-                  </div>
-                </div>
+        <Container className="py-12 sm:py-16 lg:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Columns 1 to 7 (Desktop Row 1): Eyebrow, H1 + Role, 2-line Value Statement, Action Buttons */}
+            <div className="lg:col-span-7 lg:row-start-1 min-w-0 space-y-6">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                <span className="inline-flex items-center gap-1.5 text-[var(--gold)] font-semibold">
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>{(siteSettings || DEFAULT_SITE_SETTINGS).availabilityText ? 'Available · Verified Portfolio' : 'Verified Executive Portfolio'}</span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{profile.location || 'Global / Remote'}</span>
+                <span aria-hidden="true">·</span>
+                <span>@{gravatarHandle}</span>
               </div>
 
-              {/* Primary CTA & Utility Strip */}
-              <div className="pt-6 border-t border-[var(--border)] space-y-4">
-                <div className="flex flex-wrap items-center gap-3">
-                  <a
-                    href="/contact"
-                    className="px-6 py-3 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs sm:text-sm font-semibold transition-all duration-150 inline-flex items-center gap-2 whitespace-nowrap shrink-0 min-h-[44px] shadow-sm"
-                  >
-                    <Mail className="w-4 h-4 shrink-0" />
-                    <span>Start a Project / Contact</span>
-                  </a>
+              <div className="space-y-4">
+                <h1 className="font-heading font-bold tracking-tight text-[var(--text)]">
+                  {profile.ownerName || 'M R S'}
+                </h1>
+                <p className="text-lg sm:text-xl lg:text-2xl font-heading font-semibold text-[var(--gold)] leading-snug max-w-2xl">
+                  {profile.roleTitle}
+                </p>
+              </div>
 
-                  <a
-                    href="#cv-download-bar"
-                    className="px-5 py-3 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)] hover:text-[var(--gold)] text-xs sm:text-sm font-medium transition-all duration-150 inline-flex items-center gap-2 whitespace-nowrap shrink-0 min-h-[44px]"
-                  >
-                    <Download className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                    <span>Download CV (PDF)</span>
-                  </a>
+              <p className="text-base text-[var(--text-secondary)] leading-[1.65] max-w-[55ch]">
+                Practical remote IT support, structured documentation, Microsoft 365 administration, and multi-platform web operations across global time zones.
+              </p>
 
-                  <a
-                    href={sanitizeSafeHref(profile.socials?.calendlyUrl) || 'https://calendly.com/mrxshahin'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-allow-navigation="true"
-                    className="px-4 py-3 rounded-xl bg-transparent hover:bg-[var(--panel)] border border-transparent hover:border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)] text-xs sm:text-sm font-medium transition-all duration-150 inline-flex items-center gap-2 whitespace-nowrap shrink-0 min-h-[44px]"
-                  >
-                    <Calendar className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                    <span>Book Consultation</span>
-                  </a>
-                </div>
+              {/* Primary Button Group: Row on desktop with 16px gap, stacked full-width on mobile */}
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-4 pt-2">
+                <a
+                  href={sanitizeSafeHref(profile.socials?.calendlyUrl) || 'https://calendly.com/mrxshahin'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-allow-navigation="true"
+                  className="w-full sm:w-auto h-12 px-6 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-sm font-semibold transition-all duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 shadow-sm"
+                >
+                  <Calendar className="w-5 h-5 shrink-0" />
+                  <span>Book a Call</span>
+                </a>
 
-                <div className="flex flex-wrap items-center gap-5 text-xs text-[var(--text-secondary)]">
-                  {onOpenLiveVoice && (
-                    <button
-                      type="button"
-                      onClick={onOpenLiveVoice}
-                      className="inline-flex items-center gap-1.5 font-semibold text-[var(--gold)] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap py-1"
-                    >
-                      <Radio className="w-3.5 h-3.5 shrink-0" />
-                      <span>Live Voice AI</span>
-                    </button>
-                  )}
+                <a
+                  href="#cv-download-bar"
+                  className="w-full sm:w-auto h-12 px-6 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)] hover:text-[var(--gold)] text-sm font-semibold transition-all duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+                >
+                  <Download className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                  <span>Download CV</span>
+                </a>
+              </div>
 
-                  {onOpenSearch && (
-                    <button
-                      type="button"
-                      onClick={onOpenSearch}
-                      title="Semantic Search across Projects, Services & Guides (Ctrl+K)"
-                      className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--gold)] cursor-pointer whitespace-nowrap py-1"
-                    >
-                      <Search className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
-                      <span>Search Site</span>
-                      <kbd className="hidden sm:inline font-mono text-[10px] text-[var(--text-muted)] px-1.5 py-0.5 rounded bg-[var(--panel)] border border-[var(--border)]">
-                        ⌘K
-                      </kbd>
-                    </button>
-                  )}
+              {/* Compact Secondary Utility Links */}
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[var(--text-secondary)] pt-1">
+                <a
+                  href="/contact"
+                  className="min-h-[44px] inline-flex items-center gap-2 font-medium text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors whitespace-nowrap"
+                >
+                  <Mail className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                  <span>Start a Project</span>
+                </a>
 
+                {onOpenLiveVoice && (
                   <button
                     type="button"
-                    onClick={handleCopyProfileUrl}
-                    className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--gold)] cursor-pointer whitespace-nowrap py-1"
+                    onClick={onOpenLiveVoice}
+                    className="min-h-[44px] inline-flex items-center gap-2 font-semibold text-[var(--gold)] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
                   >
-                    {copiedLink ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-[var(--success-text)] shrink-0" />
-                        <span className="text-[var(--success-text)]">Link Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Share2 className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
-                        <span>Share Portfolio</span>
-                      </>
-                    )}
+                    <Radio className="w-4 h-4 shrink-0" />
+                    <span>Live Voice AI</span>
                   </button>
-                </div>
+                )}
+
+                {onOpenSearch && (
+                  <button
+                    type="button"
+                    onClick={onOpenSearch}
+                    title="Semantic Search across Projects, Services & Guides (Ctrl+K)"
+                    className="min-h-[44px] inline-flex items-center gap-2 font-medium text-[var(--text-secondary)] hover:text-[var(--gold)] cursor-pointer whitespace-nowrap"
+                  >
+                    <Search className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                    <span>Search Site</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleCopyProfileUrl}
+                  className="min-h-[44px] inline-flex items-center gap-2 font-medium text-[var(--text-secondary)] hover:text-[var(--gold)] cursor-pointer whitespace-nowrap"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="w-4 h-4 text-[var(--success-text)] shrink-0" />
+                      <span className="text-[var(--success-text)]">Link Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                      <span>Share Portfolio</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
 
-            {/* Right Column: Framed Editorial Portrait & Voice Studio Card */}
-            <div className="lg:col-span-5 flex">
-              <div className="w-full rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-panel)] overflow-hidden flex flex-col justify-between">
-                {/* Frame Header Bar */}
-                <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
-                  {verifiedPersonaPass ? (
-                    <span className="inline-flex items-center gap-1.5 text-[var(--success-text)] font-semibold">
-                      <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
-                      <span>Face Pass · {verifiedPersonaPass.confidence}%</span>
-                    </span>
-                  ) : (
-                    <span className="text-[var(--text-secondary)] font-medium">Executive Portrait</span>
-                  )}
-                  <span className="text-[var(--gold)]">Live Gravatar Sync</span>
-                </div>
+            {/* Columns 8 to 12 (Desktop spans rows 1-2): 4:5 Portrait Card (Mobile max-w-320px centered) */}
+            <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 min-w-0 flex justify-center">
+              <div className="w-full max-w-[320px] lg:max-w-[380px] mx-auto rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-panel)] overflow-hidden flex flex-col">
+                <div className="relative aspect-[4/5] w-full bg-[var(--bg-elevated)] overflow-hidden">
+                  <img
+                    src={avatarImageSrc}
+                    alt={profile.displayName || profile.ownerName || 'M R S'}
+                    width={400}
+                    height={500}
+                    loading="eager"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const img = e.target as HTMLImageElement;
+                      if (
+                        img.src !== window.location.origin + '/mrs_profile_avatar.webp' &&
+                        !img.src.endsWith('/mrs_profile_avatar.webp') &&
+                        !img.src.endsWith('/mrs_profile_avatar.jpg')
+                      ) {
+                        img.src = '/mrs_profile_avatar.webp';
+                      } else if (!img.src.endsWith('/mrs_profile_avatar.jpg')) {
+                        img.src = '/mrs_profile_avatar.jpg';
+                      }
+                    }}
+                    className="w-full h-full object-cover"
+                  />
+                  {/* Scrim overlay before bottom label/badge */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none"
+                  />
 
-                {/* Studio Portrait Stage with Crisp Architectural Corner Brackets */}
-                <div className="relative flex-1 min-h-[250px] p-6 sm:p-8 flex items-center justify-center bg-[var(--bg-elevated)]/55">
-                  <div className="relative p-3">
-                    <span aria-hidden="true" className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[var(--gold)]/70 rounded-tl-sm" />
-                    <span aria-hidden="true" className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[var(--gold)]/70 rounded-tr-sm" />
-                    <span aria-hidden="true" className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[var(--gold)]/70 rounded-bl-sm" />
-                    <span aria-hidden="true" className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[var(--gold)]/70 rounded-br-sm" />
+                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-xs font-mono">
+                    {verifiedPersonaPass ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/65 text-emerald-300 font-semibold backdrop-blur-xs">
+                        <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
+                        <span>Face Pass · {verifiedPersonaPass.confidence}%</span>
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-1 rounded-full bg-black/65 text-white/90 font-medium backdrop-blur-xs">
+                        Live Gravatar Sync
+                      </span>
+                    )}
 
-                    <div
-                      className={`w-44 h-44 sm:w-52 sm:h-52 rounded-2xl bg-[var(--panel)] overflow-hidden border-2 shadow-[var(--shadow-panel)] group-hover:scale-[1.015] transition-transform duration-200 ${
-                        verifiedPersonaPass ? 'border-emerald-500/80' : 'border-[var(--gold)]/75'
-                      }`}
-                    >
-                      <img
-                        src={avatarImageSrc}
-                        alt={profile.displayName || profile.ownerName || 'M R S'}
-                        width={208}
-                        height={208}
-                        loading="eager"
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          const img = e.target as HTMLImageElement;
-                          if (
-                            img.src !== window.location.origin + '/mrs_profile_avatar.webp' &&
-                            !img.src.endsWith('/mrs_profile_avatar.webp') &&
-                            !img.src.endsWith('/mrs_profile_avatar.jpg')
-                          ) {
-                            img.src = '/mrs_profile_avatar.webp';
-                          } else if (!img.src.endsWith('/mrs_profile_avatar.jpg')) {
-                            img.src = '/mrs_profile_avatar.jpg';
-                          }
-                        }}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-
-                    <div
-                      className={`absolute bottom-5 right-5 px-2.5 py-1 rounded-lg shadow-md flex items-center gap-1 text-[11px] font-mono font-semibold ${
+                    <span
+                      className={`px-2.5 py-1 rounded-full shadow-xs flex items-center gap-1 font-semibold ${
                         verifiedPersonaPass
                           ? 'bg-emerald-600 text-white'
                           : 'bg-[var(--gold)] text-[var(--gold-ink)]'
                       }`}
-                      title={
-                        verifiedPersonaPass
-                          ? `Biometric Face Pass Active (${verifiedPersonaPass.verificationId || 'Verified'})`
-                          : 'Verified Executive Identity'
-                      }
                     >
                       <Check className="w-3 h-3 stroke-[3]" />
                       <span>Verified</span>
-                    </div>
+                    </span>
                   </div>
                 </div>
 
                 {/* Integrated Bottom Voice & Verification Controls */}
-                <div className="p-5 border-t border-[var(--border)] bg-[var(--panel)] space-y-2.5 text-left">
+                <div className="p-5 bg-[var(--panel)] space-y-3 text-left border-t border-[var(--border)]">
                   <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     Click any card or section to hear <strong className="text-[var(--text)]">{profile.personaName || 'Camellia'}</strong> narrate details in your language.
                   </p>
@@ -667,9 +623,9 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                       e.stopPropagation();
                       onSectionClick?.('header');
                     }}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--gold)] text-xs font-semibold transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="w-full h-12 px-4 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--gold)] text-sm font-semibold transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                   >
-                    <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                    <Volume2 className="w-5 h-5 shrink-0" />
                     <span>Play Executive Audio Intro</span>
                   </button>
 
@@ -681,7 +637,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                         e.stopPropagation();
                         onOpenPersonaVerify();
                       }}
-                      className={`w-full py-2 px-3 rounded-xl text-xs font-medium transition-colors duration-150 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                      className={`w-full min-h-[44px] px-4 rounded-xl text-xs font-medium transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
                         verifiedPersonaPass
                           ? 'bg-emerald-500/12 hover:bg-emerald-500/20 text-[var(--success-text)]'
                           : 'text-[var(--text-secondary)] hover:text-[var(--gold)] hover:bg-[var(--bg-elevated)]'
@@ -689,15 +645,14 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                     >
                       {verifiedPersonaPass ? (
                         <>
-                          <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
-                          <span>
+                          <BadgeCheck className="w-4 h-4 shrink-0" />
+                          <span className="truncate">
                             Face Verified · {verifiedPersonaPass.confidence}%
-                            {verifiedPersonaPass.verificationId ? ` (${verifiedPersonaPass.verificationId})` : ''}
                           </span>
                         </>
                       ) : (
                         <>
-                          <ScanFace className="w-3.5 h-3.5 shrink-0 text-[var(--gold)]" />
+                          <ScanFace className="w-4 h-4 shrink-0 text-[var(--gold)]" />
                           <span>Verify Visitor Face with {profile.personaName || 'Camellia'}</span>
                         </>
                       )}
@@ -706,22 +661,63 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                 </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* Dynamic Proof & Stats Trust Strip Below Hero */}
-        <TrustAndStatsStrip settings={siteSettings || DEFAULT_SITE_SETTINGS} />
+            {/* Columns 1 to 7 (Desktop Row 2; Mobile After Portrait in 2x2 Grid): 4 Stats Row */}
+            <div className="lg:col-span-7 lg:row-start-2 min-w-0 pt-4">
+              <div className="grid grid-cols-2 lg:grid-cols-4 border-t border-[var(--border)] pt-6 [&>*:nth-child(odd)]:border-r [&>*:nth-child(n+3)]:border-t lg:[&>*:nth-child(n+3)]:border-t-0 lg:[&>*:not(:last-child)]:border-r border-[var(--border)]">
+                <div className="text-center px-3 py-3 lg:py-1 min-w-0">
+                  <p className="text-[2rem] lg:text-[2.25rem] xl:text-[2.5rem] leading-tight font-heading font-bold text-[var(--text)] tabular-nums">
+                    {(siteSettings || DEFAULT_SITE_SETTINGS).yearsExperience}
+                  </p>
+                  <span className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] block mt-1">
+                    Experience
+                  </span>
+                </div>
+
+                <div className="text-center px-3 py-3 lg:py-1 min-w-0">
+                  <p className="text-[2rem] lg:text-[2.25rem] xl:text-[2.5rem] leading-tight font-heading font-bold text-[var(--text)] tabular-nums">
+                    {(siteSettings || DEFAULT_SITE_SETTINGS).tasksCompleted}
+                  </p>
+                  <span className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] block mt-1">
+                    Delivered
+                  </span>
+                </div>
+
+                <div className="text-center px-3 py-3 lg:py-1 min-w-0">
+                  <p className="text-[2rem] lg:text-[2.25rem] xl:text-[2.5rem] leading-tight font-heading font-bold text-[var(--text)] tabular-nums">
+                    {(siteSettings || DEFAULT_SITE_SETTINGS).clientSatisfaction}
+                  </p>
+                  <span className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] block mt-1">
+                    Client Rating
+                  </span>
+                </div>
+
+                <div className="text-center px-3 py-3 lg:py-1 min-w-0">
+                  <p className="text-[2rem] lg:text-[2.25rem] xl:text-[2.5rem] leading-tight font-heading font-bold text-[var(--text)] tabular-nums">
+                    {(siteSettings || DEFAULT_SITE_SETTINGS).responseTime}
+                  </p>
+                  <span className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] block mt-1">
+                    Response SLA
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Container>
       </motion.header>
 
+      {/* Dynamic Proof & Trusted Platforms Strip Below Hero */}
+      <TrustAndStatsStrip settings={siteSettings || DEFAULT_SITE_SETTINGS} />
+
       {/* Contextual Cloud & Remote Ops Sponsor Banner */}
-      <div className="editorial-container py-5">
+      <Container className="py-6">
         <AdSlot
           format="468x60"
           contextZone="hero-cloud"
           initialIndex={0}
           label="Cloud & Remote IT Partner"
         />
-      </div>
+      </Container>
 
       {/* What's New & Lab Highlights Strip */}
       <WhatsNewLabStrip updates={labUpdates} loading={labLoading} />
@@ -740,233 +736,62 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             onSectionClick?.('bio');
           }
         }}
-        className={`w-full py-14 sm:py-16 bg-[var(--bg-elevated)] border-y border-[var(--border)] transition-all duration-200 cursor-pointer ${
+        className={`w-full py-16 sm:py-24 lg:py-32 bg-[var(--bg-elevated)] border-y border-[var(--border)] transition-all duration-200 cursor-pointer scroll-mt-16 lg:scroll-mt-[72px] ${
           isHighlighted('bio') ? 'ring-1 ring-inset ring-[var(--gold)]/60' : ''
         }`}
       >
-        <div className="editorial-container">
-          {/* Section Header */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-9 pb-5 border-b border-[var(--border)]">
+        <Container>
+          {/* Centered Section Header */}
+          <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
+            <span className="text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-[0.08em] block">
+              Section 01 · Official Dossier
+            </span>
+            <h2 className="font-heading font-bold tracking-tight text-[var(--text)]">
+              About &amp; Executive Capabilities
+            </h2>
             <div>
-              <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block mb-1.5">
-                Section 01 · Official Dossier
-              </span>
-              <h2
-                className="text-2xl sm:text-3xl font-heading font-bold tracking-tight text-[var(--text)]"
-                style={{ textWrap: 'balance' }}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSectionClick?.('bio');
+                }}
+                className="min-h-[44px] px-5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] text-sm font-medium text-[var(--gold)] transition-colors duration-150 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               >
-                About &amp; Executive Capabilities
-              </h2>
+                <Volume2 className="w-5 h-5 shrink-0" />
+                <span>Narrate Biography</span>
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSectionClick?.('bio');
-              }}
-              className="self-start sm:self-auto px-4 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] text-xs font-medium text-[var(--gold)] transition-colors duration-150 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Volume2 className="w-3.5 h-3.5 shrink-0" />
-              <span>Narrate Biography</span>
-            </button>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            {/* Left Column: Editorial Bio Narrative */}
-            <div className="lg:col-span-7 space-y-4 font-body leading-relaxed text-[var(--text)]">
-              {profile.gravatarBio ? (
-                (() => {
-                  const renderInlineMarkdown = (raw: string) => {
-                    const parts = raw.split(/(\*\*[^*]+\*\*)/g);
-                    return parts.map((part, i) => {
-                      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-                        return (
-                          <strong key={i} className="text-[var(--text)] font-semibold">
-                            {part.slice(2, -2)}
-                          </strong>
-                        );
-                      }
-                      return <React.Fragment key={i}>{part.replace(/\*/g, '')}</React.Fragment>;
-                    });
-                  };
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            {/* Desktop Columns 1 to 5 (Mobile Second): Visual Portrait + Services Dossier */}
+            <div className="order-2 lg:order-1 lg:col-span-5 min-w-0 space-y-6">
+              <div className="w-full max-w-[320px] lg:max-w-none mx-auto aspect-[4/5] rounded-2xl overflow-hidden bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)]">
+                <img
+                  src="/mrs_profile_avatar.webp"
+                  alt={`${profile.ownerName || 'M R S'} executive portrait`}
+                  width={480}
+                  height={600}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
 
-                  const allBlocks = cleanSiteBioNarrative(profile.gravatarBio)
-                    .split(/\r?\n\r?\n/)
-                    .map((b) => b.trim())
-                    .filter(Boolean);
-                  const visibleBlocks = isAboutExpanded ? allBlocks : allBlocks.slice(0, 4);
-
-                  return (
-                    <>
-                      {visibleBlocks.map((block, idx) => {
-                        const trimmed = block.trim();
-                        if (!trimmed) return null;
-
-                        if (/^#{1,4}\s+/.test(trimmed) && !trimmed.includes('\n')) {
-                          const headingText = trimmed.replace(/^#{1,4}\s+/, '').replace(/\*\*/g, '').trim();
-                          return (
-                            <h3
-                              key={idx}
-                              className="text-base sm:text-lg font-heading font-semibold text-[var(--gold)] pt-3 pb-1 tracking-tight"
-                            >
-                              {headingText}
-                            </h3>
-                          );
-                        }
-
-                        if (
-                          (trimmed.startsWith('**') && trimmed.endsWith('**')) ||
-                          (trimmed.endsWith(':') && !trimmed.includes('\n')) ||
-                          (/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\s*\*\*[^*]+\*\*$/u.test(trimmed) && !trimmed.includes('\n'))
-                        ) {
-                          const headingText = trimmed.replace(/\*\*/g, '').trim();
-                          return (
-                            <h3
-                              key={idx}
-                              className="text-base sm:text-lg font-heading font-semibold text-[var(--gold)] pt-3 pb-1 tracking-tight"
-                            >
-                              {headingText}
-                            </h3>
-                          );
-                        }
-
-                        if (trimmed.startsWith('*') && trimmed.endsWith('*') && !trimmed.startsWith('**') && !trimmed.includes('\n')) {
-                          const italicText = trimmed.replace(/^\*|\*$/g, '').trim();
-                          return (
-                            <p
-                              key={idx}
-                              className="text-sm sm:text-base font-heading italic text-[var(--gold)] font-medium pb-1"
-                            >
-                              {italicText}
-                            </p>
-                          );
-                        }
-
-                        const lines = trimmed.split(/\r?\n/);
-                        const hasListItems = lines.some((l) => {
-                          const t = l.trim();
-                          return (
-                            t.startsWith('- ') ||
-                            t.startsWith('* ') ||
-                            /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(t)
-                          );
-                        });
-
-                        if (hasListItems && lines.length > 1) {
-                          const introLines: string[] = [];
-                          const listItems: string[] = [];
-
-                          lines.forEach((line, lineIdx) => {
-                            const lTrim = line.trim();
-                            if (lTrim.startsWith('- ') || lTrim.startsWith('* ')) {
-                              listItems.push(lTrim.replace(/^[-*]\s+/, ''));
-                            } else if (
-                              /^#{1,4}\s+/.test(lTrim) ||
-                              (lineIdx === 0 && /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\s*\*\*/u.test(lTrim))
-                            ) {
-                              introLines.push(lTrim.replace(/^#{1,4}\s+/, ''));
-                            } else if (/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(lTrim)) {
-                              listItems.push(lTrim);
-                            } else if (lTrim) {
-                              introLines.push(lTrim);
-                            }
-                          });
-
-                          return (
-                            <div key={idx} className="space-y-2.5">
-                              {introLines.length > 0 && (
-                                <h3 className="text-sm sm:text-base font-heading text-[var(--gold)] font-semibold leading-relaxed pt-1">
-                                  {renderInlineMarkdown(introLines.join(' '))}
-                                </h3>
-                              )}
-                              {listItems.length > 0 && (
-                                <ul className="space-y-2 pl-1">
-                                  {listItems.map((item, itemIdx) => {
-                                    const boldMatch = item.match(/^\*\*([^*]+)\*\*(.*)/);
-                                    if (boldMatch) {
-                                      return (
-                                        <li
-                                          key={itemIdx}
-                                          className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed flex items-start gap-2.5"
-                                        >
-                                          <span className="text-[var(--gold)] font-mono select-none">·</span>
-                                          <span>
-                                            <strong className="text-[var(--text)] font-semibold">
-                                              {boldMatch[1]}
-                                            </strong>
-                                            {renderInlineMarkdown(boldMatch[2])}
-                                          </span>
-                                        </li>
-                                      );
-                                    }
-                                    return (
-                                      <li
-                                        key={itemIdx}
-                                        className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed flex items-start gap-2.5"
-                                      >
-                                        <span className="text-[var(--gold)] font-mono select-none">·</span>
-                                        <span>{renderInlineMarkdown(item)}</span>
-                                      </li>
-                                    );
-                                  })}
-                                </ul>
-                              )}
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <p
-                            key={idx}
-                            className="text-sm sm:text-base text-[var(--text-secondary)] font-normal leading-relaxed max-w-[66ch]"
-                          >
-                            {renderInlineMarkdown(trimmed)}
-                          </p>
-                        );
-                      })}
-
-                      {allBlocks.length > 4 && (
-                        <div className="pt-3">
-                          <button
-                            type="button"
-                            id="toggle-about-details-btn"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setIsAboutExpanded(!isAboutExpanded);
-                            }}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--gold)] text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
-                          >
-                            <span>{isAboutExpanded ? 'Show Concise Summary' : 'Read Full Executive Narrative'}</span>
-                            {isAboutExpanded ? (
-                              <ChevronUp className="w-3.5 h-3.5 text-[var(--gold)]" />
-                            ) : (
-                              <ChevronDown className="w-3.5 h-3.5 text-[var(--gold)]" />
-                            )}
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  );
-                })()
-              ) : (
-                <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-                  {profile.aboutDetails}
-                </p>
-              )}
-            </div>
-
-            {/* Right Column: Unified Crisp Dossier Ledger (Avoids Nested Box Stack) */}
-            <div className="lg:col-span-5">
               <div className="rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] divide-y divide-[var(--border)] overflow-hidden">
                 {profile.whatICanHelpWith && profile.whatICanHelpWith.length > 0 && (
-                  <div className="p-6 space-y-3.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-sm font-heading font-bold text-[var(--text)]">
-                        <Briefcase className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                  <div className="p-5 sm:p-6 space-y-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-base font-heading font-bold text-[var(--text)]">
+                        <Briefcase className="w-5 h-5 text-[var(--gold)] shrink-0" />
                         <span>Remote Services &amp; Solutions</span>
                       </div>
-                      <a href="/services" onClick={(e) => e.stopPropagation()} className="text-[11px] font-mono text-[var(--gold)] hover:underline">
+                      <a
+                        href="/services"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-xs font-mono text-[var(--gold)] hover:underline whitespace-nowrap shrink-0"
+                      >
                         Full Scope →
                       </a>
                     </div>
@@ -974,59 +799,255 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                       {profile.whatICanHelpWith.map((service, idx) => (
                         <li
                           key={idx}
-                          className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed flex items-start gap-2.5"
+                          className="text-sm text-[var(--text-secondary)] leading-relaxed flex items-start gap-2.5"
                         >
                           <span className="font-mono text-[var(--gold)] font-semibold tabular-nums shrink-0">
                             0{idx + 1}.
                           </span>
-                          <span>{service}</span>
+                          <span className="min-w-0">{service}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
                 )}
 
-                {profile.languages && profile.languages.length > 0 && (
-                  <div className="p-6 space-y-3">
-                    <div className="flex items-center gap-2 text-sm font-heading font-bold text-[var(--text)]">
-                      <Globe className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                      <span>Working Languages</span>
-                    </div>
-                    <div className="divide-y divide-[var(--border-subtle)]">
-                      {profile.languages.map((lang, idx) => (
-                        <div key={idx} className="py-2 first:pt-0.5 last:pb-0 flex items-center justify-between gap-3">
-                          <span className="text-xs sm:text-sm font-semibold text-[var(--text)]">
-                            {lang.name}
-                          </span>
-                          <span className="text-xs font-mono text-[var(--gold)]">
-                            {lang.level}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
                 <div className="p-5 bg-[var(--bg-elevated)]/50 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[var(--text)]">
+                    <p className="text-sm font-semibold text-[var(--text)]">
                       Full Executive Resume (PDF)
                     </p>
-                    <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
                       Certificates &amp; education inside downloadable CV
                     </p>
                   </div>
                   <a
                     href="#cv-download-bar"
-                    className="px-3.5 py-2 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                    className="min-h-[44px] px-4 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-colors"
                   >
                     Open CV
                   </a>
                 </div>
               </div>
             </div>
+
+            {/* Desktop Columns 7 to 12 (Mobile First): Narrative Text + 3 Fact Tiles Row */}
+            <div className="order-1 lg:order-2 lg:col-start-7 lg:col-span-6 min-w-0 space-y-6 font-body leading-[1.65] text-[var(--text)]">
+              <div className="space-y-4">
+                {profile.gravatarBio ? (
+                  (() => {
+                    const renderInlineMarkdown = (raw: string) => {
+                      const parts = raw.split(/(\*\*[^*]+\*\*)/g);
+                      return parts.map((part, i) => {
+                        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+                          return (
+                            <strong key={i} className="text-[var(--text)] font-semibold">
+                              {part.slice(2, -2)}
+                            </strong>
+                          );
+                        }
+                        return <React.Fragment key={i}>{part.replace(/\*/g, '')}</React.Fragment>;
+                      });
+                    };
+
+                    const allBlocks = cleanSiteBioNarrative(profile.gravatarBio)
+                      .split(/\r?\n\r?\n/)
+                      .map((b) => b.trim())
+                      .filter(Boolean);
+                    const visibleBlocks = isAboutExpanded ? allBlocks : allBlocks.slice(0, 4);
+
+                    return (
+                      <>
+                        {visibleBlocks.map((block, idx) => {
+                          const trimmed = block.trim();
+                          if (!trimmed) return null;
+
+                          if (/^#{1,4}\s+/.test(trimmed) && !trimmed.includes('\n')) {
+                            const headingText = trimmed.replace(/^#{1,4}\s+/, '').replace(/\*\*/g, '').trim();
+                            return (
+                              <h3
+                                key={idx}
+                                className="font-heading font-semibold text-[var(--gold)] pt-3 pb-1 tracking-tight"
+                              >
+                                {headingText}
+                              </h3>
+                            );
+                          }
+
+                          if (
+                            (trimmed.startsWith('**') && trimmed.endsWith('**')) ||
+                            (trimmed.endsWith(':') && !trimmed.includes('\n')) ||
+                            (/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\s*\*\*[^*]+\*\*$/u.test(trimmed) && !trimmed.includes('\n'))
+                          ) {
+                            const headingText = trimmed.replace(/\*\*/g, '').trim();
+                            return (
+                              <h3
+                                key={idx}
+                                className="font-heading font-semibold text-[var(--gold)] pt-3 pb-1 tracking-tight"
+                              >
+                                {headingText}
+                              </h3>
+                            );
+                          }
+
+                          if (trimmed.startsWith('*') && trimmed.endsWith('*') && !trimmed.startsWith('**') && !trimmed.includes('\n')) {
+                            const italicText = trimmed.replace(/^\*|\*$/g, '').trim();
+                            return (
+                              <p
+                                key={idx}
+                                className="text-base font-heading italic text-[var(--gold)] font-medium pb-1 max-w-prose"
+                              >
+                                {italicText}
+                              </p>
+                            );
+                          }
+
+                          const lines = trimmed.split(/\r?\n/);
+                          const hasListItems = lines.some((l) => {
+                            const t = l.trim();
+                            return (
+                              t.startsWith('- ') ||
+                              t.startsWith('* ') ||
+                              /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(t)
+                            );
+                          });
+
+                          if (hasListItems && lines.length > 1) {
+                            const introLines: string[] = [];
+                            const listItems: string[] = [];
+
+                            lines.forEach((line, lineIdx) => {
+                              const lTrim = line.trim();
+                              if (lTrim.startsWith('- ') || lTrim.startsWith('* ')) {
+                                listItems.push(lTrim.replace(/^[-*]\s+/, ''));
+                              } else if (
+                                /^#{1,4}\s+/.test(lTrim) ||
+                                (lineIdx === 0 && /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\s*\*\*/u.test(lTrim))
+                              ) {
+                                introLines.push(lTrim.replace(/^#{1,4}\s+/, ''));
+                              } else if (/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(lTrim)) {
+                                listItems.push(lTrim);
+                              } else if (lTrim) {
+                                introLines.push(lTrim);
+                              }
+                            });
+
+                            return (
+                              <div key={idx} className="space-y-3 max-w-prose">
+                                {introLines.length > 0 && (
+                                  <h3 className="font-heading text-[var(--gold)] font-semibold leading-relaxed pt-1">
+                                    {renderInlineMarkdown(introLines.join(' '))}
+                                  </h3>
+                                )}
+                                {listItems.length > 0 && (
+                                  <ul className="space-y-2 pl-1">
+                                    {listItems.map((item, itemIdx) => {
+                                      const boldMatch = item.match(/^\*\*([^*]+)\*\*(.*)/);
+                                      if (boldMatch) {
+                                        return (
+                                          <li
+                                            key={itemIdx}
+                                            className="text-base text-[var(--text-secondary)] leading-[1.65] flex items-start gap-2.5"
+                                          >
+                                            <span className="text-[var(--gold)] font-mono select-none">·</span>
+                                            <span>
+                                              <strong className="text-[var(--text)] font-semibold">
+                                                {boldMatch[1]}
+                                              </strong>
+                                              {renderInlineMarkdown(boldMatch[2])}
+                                            </span>
+                                          </li>
+                                        );
+                                      }
+                                      return (
+                                        <li
+                                          key={itemIdx}
+                                          className="text-base text-[var(--text-secondary)] leading-[1.65] flex items-start gap-2.5"
+                                        >
+                                          <span className="text-[var(--gold)] font-mono select-none">·</span>
+                                          <span>{renderInlineMarkdown(item)}</span>
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                )}
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <p
+                              key={idx}
+                              className="text-base text-[var(--text-secondary)] font-normal leading-[1.65] max-w-prose"
+                            >
+                              {renderInlineMarkdown(trimmed)}
+                            </p>
+                          );
+                        })}
+
+                        {allBlocks.length > 4 && (
+                          <div className="pt-4">
+                            <button
+                              type="button"
+                              id="toggle-about-details-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setIsAboutExpanded(!isAboutExpanded);
+                              }}
+                              className="inline-flex items-center gap-2 h-12 px-5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--gold)] text-sm font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                            >
+                              <span>{isAboutExpanded ? 'Show Concise Summary' : 'Read Full Executive Narrative'}</span>
+                              {isAboutExpanded ? (
+                                <ChevronUp className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                              ) : (
+                                <ChevronDown className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()
+                ) : (
+                  <p className="font-body text-base text-[var(--text-secondary)] leading-[1.65] max-w-prose">
+                    {profile.aboutDetails}
+                  </p>
+                )}
+              </div>
+
+              {/* 3 Small Fact Tiles Below the Text (Row on desktop/tablet, 1 column stacked on mobile) */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch pt-4">
+                <div className="p-4 sm:p-5 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex flex-col justify-between gap-1.5 min-w-0">
+                  <span className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--gold)] font-semibold">
+                    Time Zone
+                  </span>
+                  <p className="text-sm font-semibold text-[var(--text)] leading-snug">
+                    {PORTFOLIO_OWNER.timezone}
+                  </p>
+                </div>
+
+                <div className="p-4 sm:p-5 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex flex-col justify-between gap-1.5 min-w-0">
+                  <span className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--gold)] font-semibold">
+                    Languages
+                  </span>
+                  <p className="text-sm font-semibold text-[var(--text)] leading-snug">
+                    {profile.languages && profile.languages.length > 0
+                      ? profile.languages.map((l) => l.name).join(', ')
+                      : PORTFOLIO_OWNER.languagesSummary}
+                  </p>
+                </div>
+
+                <div className="p-4 sm:p-5 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex flex-col justify-between gap-1.5 min-w-0">
+                  <span className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--gold)] font-semibold">
+                    Availability
+                  </span>
+                  <p className="text-sm font-semibold text-[var(--text)] leading-snug">
+                    Remote Global · &lt; 2h Reply
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        </Container>
       </motion.section>
 
       {/* Executive Services & Categorized Skills Directory */}
@@ -1036,7 +1057,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
       <ExperienceTimelineSection />
 
       {/* Contextual Productivity & M365 Banner */}
-      <div className="editorial-container py-5">
+      <Container className="py-6">
         <div className="hidden md:block">
           <AdSlot
             format="728x90"
@@ -1053,9 +1074,9 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             label="Featured Partner · MS 365 & Cloud Workspaces"
           />
         </div>
-      </div>
+      </Container>
 
-      {/* 3. Featured Platforms & Projects — Asymmetric Flagship Bento + 3-Col Directory */}
+      {/* 3. Featured Platforms & Projects — Equal-Height 3-Col Bento Grid */}
       <motion.section
         id="links"
         data-explain="links"
@@ -1069,46 +1090,31 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             onSectionClick?.('links');
           }
         }}
-        className={`w-full py-14 sm:py-16 bg-[var(--bg)] border-b border-[var(--border)] transition-all duration-200 cursor-pointer ${
+        className={`w-full py-16 sm:py-24 lg:py-32 bg-[var(--bg)] border-b border-[var(--border)] transition-all duration-200 cursor-pointer scroll-mt-16 lg:scroll-mt-[72px] ${
           isHighlighted('links') ? 'ring-1 ring-inset ring-[var(--gold)]/60' : ''
         }`}
       >
-        <div className="editorial-container">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-9 pb-5 border-b border-[var(--border)]">
-            <div>
-              <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block mb-1.5">
-                Section 02 · Live Ventures
-              </span>
-              <h2
-                className="text-2xl sm:text-3xl font-heading font-bold text-[var(--text)] tracking-tight"
-                style={{ textWrap: 'balance' }}
-              >
-                Featured Platforms &amp; Live Systems
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)] mt-1">
-                Explore interactive architecture overviews, read platform guides, or launch directly
-              </p>
-            </div>
+        <Container>
+          {/* Centered Section Header */}
+          <div className="text-center max-w-2xl mx-auto mb-8 space-y-4">
+            <span className="text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-[0.08em] block">
+              Section 02 · Live Ventures
+            </span>
+            <h2 className="font-heading font-bold text-[var(--text)] tracking-tight">
+              Featured Platforms &amp; Live Systems
+            </h2>
+            <p className="text-base text-[var(--text-secondary)] leading-[1.65] max-w-prose mx-auto">
+              Explore interactive architecture overviews, read platform guides, or launch directly
+            </p>
+          </div>
 
-            {/* Search Input + Interactive Segmented Category Filter Controls */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 no-speak">
-              <div className="relative min-w-[200px] sm:w-56">
-                <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="search"
-                  value={projectSearchQuery}
-                  onChange={(e) => setProjectSearchQuery(e.target.value)}
-                  placeholder="Search projects..."
-                  aria-label="Filter projects by keyword"
-                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] focus:border-[var(--gold)] outline-none text-xs text-[var(--text)] placeholder:text-[var(--text-muted)] shadow-[var(--shadow-card)]"
-                />
-              </div>
-
-              <div
-                className="flex items-center gap-1 p-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] overflow-x-auto"
-                role="tablist"
-                aria-label="Filter projects by category"
-              >
+          {/* Search Input + Interactive Category Filter Tabs on One Row (Stacks on Mobile) */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-12 no-speak">
+            <div
+              className="flex items-center gap-1 p-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] overflow-x-auto no-scrollbar max-w-full"
+              role="tablist"
+              aria-label="Filter projects by category"
+            >
               {(
                 [
                   { id: 'all', label: `All (${(profile.projects || []).length})` },
@@ -1134,7 +1140,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                         setProjectFilter(tab.id);
                       }
                     }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.96] cursor-pointer whitespace-nowrap shrink-0 touch-manipulation ${
+                    className={`min-h-[44px] px-4 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 touch-manipulation ${
                       active
                         ? 'bg-[var(--gold)] text-[var(--gold-ink)] font-semibold shadow-xs'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel-hover)]'
@@ -1144,13 +1150,24 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                   </button>
                 );
               })}
-              </div>
+            </div>
+
+            <div className="relative w-full lg:w-72 shrink-0">
+              <Search className="w-5 h-5 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={projectSearchQuery}
+                onChange={(e) => setProjectSearchQuery(e.target.value)}
+                placeholder="Search projects..."
+                aria-label="Filter projects by keyword"
+                className="w-full h-12 pl-11 pr-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] focus:border-[var(--gold)] outline-none text-base sm:text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] shadow-[var(--shadow-card)]"
+              />
             </div>
           </div>
 
           {filteredProjects.length === 0 && (
-            <div className="p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] text-center space-y-3 mb-6 no-speak">
-              <p className="text-sm font-medium text-[var(--text)]">
+            <div className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] text-center space-y-4 mb-8 no-speak">
+              <p className="text-base font-medium text-[var(--text)]">
                 No projects match &ldquo;{projectSearchQuery}&rdquo; under the selected filter.
               </p>
               <button
@@ -1159,140 +1176,22 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                   setProjectFilter('all');
                   setProjectSearchQuery('');
                 }}
-                className="px-4 py-2 rounded-lg bg-[var(--gold)] text-[var(--gold-ink)] text-xs font-semibold cursor-pointer"
+                className="h-12 px-6 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-sm font-semibold cursor-pointer"
               >
                 Reset Project Filters
               </button>
             </div>
           )}
 
-          {/* Flagship Feature Bento Card (First Item in Filter) */}
-          {filteredProjects.length > 0 && (() => {
-            const lead = filteredProjects[0];
-            const leadActive =
-              isHighlighted(lead.id) || isHighlighted(lead.id.replace('proj-', ''));
-            const leadTitle = cleanProjectTitle(lead.title);
-            const leadUrl = sanitizeSafeHref(lead.link) || 'https://gravatar.com/mrxshahin';
-            const leadDomain = (() => {
-              try {
-                return new URL(leadUrl).hostname.replace(/^www\./, '');
-              } catch {
-                return 'live-platform';
-              }
-            })();
-
-            return (
-              <div
-                data-explain={lead.id}
-                onClick={() => onSectionClick?.(lead.id)}
-                className={`mb-7 rounded-2xl bg-[var(--panel)] border shadow-[var(--shadow-panel)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch cursor-pointer transition-all duration-200 group ${
-                  leadActive
-                    ? 'border-[var(--gold)] ring-1 ring-[var(--gold)]/60'
-                    : 'border-[var(--border)] hover:border-[var(--border-strong)]'
-                }`}
-              >
-                <div className="lg:col-span-6 p-4 sm:p-5 bg-[var(--bg-elevated)]/60 flex items-center">
-                  <WebsiteThumbnail
-                    url={leadUrl}
-                    title={leadTitle}
-                    badge={lead.badge || lead.category}
-                    customImage={lead.customThumbnail}
-                    className="w-full rounded-xl overflow-hidden border border-[var(--border)]"
-                  />
-                </div>
-
-                <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between space-y-5">
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-muted)]">
-                      <span className="text-[var(--gold)] font-semibold uppercase tracking-wider">
-                        Featured Flagship
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{lead.badge || lead.category || 'Platform'}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="truncate">{leadDomain}</span>
-                    </div>
-
-                    <h3 className="text-2xl sm:text-3xl font-heading font-bold text-[var(--text)] group-hover:text-[var(--gold)] transition-colors">
-                      <a
-                        href={`/platforms/${getPlatformSlug(lead)}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="hover:text-[var(--gold)]"
-                      >
-                        {leadTitle}
-                      </a>
-                    </h3>
-
-                    <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-                      {lead.description}
-                    </p>
-                  </div>
-
-                  <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSectionClick?.(lead.id);
-                        }}
-                        className="px-3 py-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Volume2 className="w-3.5 h-3.5 text-[var(--gold)]" />
-                        <span>Narrate</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setInspectedProject(lead);
-                          onSectionClick?.(lead.id);
-                        }}
-                        className="px-3 py-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text)] flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5 text-[var(--gold)]" />
-                        <span>Preview</span>
-                      </button>
-
-                      <a
-                        href={`/projects/${getPlatformSlug(lead)}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="px-3 py-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-mono text-[var(--gold)] hover:underline"
-                      >
-                        Case Study
-                      </a>
-                    </div>
-
-                    <a
-                      href={leadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-allow-navigation="true"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSectionClick?.(lead.id);
-                      }}
-                      className="px-4 py-2 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs sm:text-sm font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
-                    >
-                      <span>Open Platform</span>
-                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* Spacious 3-Column Bento Grid for Remaining Platforms */}
+          {/* Uniform 3-Col Desktop / 2-Col Tablet / 1-Col Mobile Grid with Equal Heights */}
           <motion.div
             variants={activeContainerVariants}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.05 }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch"
           >
-            {filteredProjects.slice(1).map((proj, idx) => {
+            {filteredProjects.map((proj, idx) => {
               const isProjActive =
                 isHighlighted(proj.id) || isHighlighted(proj.id.replace('proj-', ''));
               const cleanTitle = cleanProjectTitle(proj.title);
@@ -1349,49 +1248,51 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                   onClick={() => {
                     onSectionClick?.(proj.id);
                   }}
-                  className={`link-card futuristic-card-glow w-full p-5 rounded-2xl transition-all duration-200 group flex flex-col justify-between cursor-pointer ${
+                  className={`link-card futuristic-card-glow w-full p-5 sm:p-6 rounded-2xl transition-all duration-200 group flex flex-col gap-4 cursor-pointer min-w-0 ${
                     isProjActive
                       ? 'bg-[var(--panel-raised)] ring-1 ring-[var(--gold)]/70 shadow-[var(--shadow-panel)]'
                       : ''
                   }`}
                 >
-                  <div>
-                    {/* Live Website Screenshot Thumbnail */}
-                    <WebsiteThumbnail
-                      url={projectUrl}
-                      title={cleanTitle}
-                      badge={proj.badge || proj.category}
-                      customImage={proj.customThumbnail}
-                      className="mb-4 rounded-xl overflow-hidden border border-[var(--border-subtle)]"
-                    />
+                  {/* 1. Image (16:9 fixed aspect ratio) */}
+                  <WebsiteThumbnail
+                    url={projectUrl}
+                    title={cleanTitle}
+                    badge={proj.badge || proj.category}
+                    customImage={proj.customThumbnail}
+                    className="rounded-xl overflow-hidden border border-[var(--border-subtle)]"
+                  />
 
-                    {/* Unboxed Metadata Line (Zero-Pill Discipline) */}
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)] mb-1.5">
-                      <span className="inline-flex items-center gap-1.5 text-[var(--gold)] truncate max-w-[170px]">
-                        {faviconUrl ? (
-                          <img
-                            src={faviconUrl}
-                            alt=""
-                            aria-hidden="true"
-                            width={14}
-                            height={14}
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              (e.target as HTMLElement).style.display = 'none';
-                            }}
-                            className="w-3.5 h-3.5 object-contain shrink-0"
-                          />
-                        ) : (
-                          projectIcon
-                        )}
-                        <span className="truncate">{domain}</span>
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="truncate">{proj.badge || proj.category || 'Platform'}</span>
-                    </div>
+                  {/* 2. Category Pill */}
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <span className="px-3 py-1 rounded-full bg-[var(--gold-tint)] text-[var(--gold)] text-xs font-mono font-semibold uppercase tracking-[0.08em] truncate">
+                      {proj.badge || proj.category || 'Platform'}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--text-muted)] truncate min-w-0">
+                      {faviconUrl ? (
+                        <img
+                          src={faviconUrl}
+                          alt=""
+                          aria-hidden="true"
+                          width={14}
+                          height={14}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            (e.target as HTMLElement).style.display = 'none';
+                          }}
+                          className="w-3.5 h-3.5 object-contain shrink-0"
+                        />
+                      ) : (
+                        projectIcon
+                      )}
+                      <span className="truncate">{domain}</span>
+                    </span>
+                  </div>
 
-                    <h3 className="text-base sm:text-lg font-heading font-semibold text-[var(--text)] group-hover:text-[var(--gold)] transition-colors duration-150 line-clamp-1">
+                  {/* 3. Title (max 2 lines) & 4. Description (max 3 lines) */}
+                  <div className="space-y-3 min-w-0">
+                    <h3 className="font-heading font-bold text-[var(--text)] group-hover:text-[var(--gold)] transition-colors duration-150 leading-[1.3] line-clamp-2">
                       <a
                         href={`/platforms/${getPlatformSlug(proj)}`}
                         onClick={(e) => e.stopPropagation()}
@@ -1400,14 +1301,38 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                         {cleanTitle}
                       </a>
                     </h3>
-                    <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1.5 leading-relaxed font-normal line-clamp-2">
+                    <p className="text-base text-[var(--text-secondary)] leading-[1.65] font-normal line-clamp-3">
                       {proj.description}
                     </p>
                   </div>
 
-                  {/* Card Footer Actions */}
-                  <div className="flex items-center justify-between gap-2 pt-3.5 mt-4 border-t border-[var(--border-subtle)]">
-                    <div className="flex items-center gap-1.5">
+                  {/* 5. Tags Row */}
+                  {Array.isArray(proj.tags) && proj.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {proj.tags.slice(0, 4).map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-2.5 py-1 rounded-full bg-[var(--bg)] border border-[var(--border)] text-xs font-mono text-[var(--text-muted)]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* 6. Card Footer Actions Pinned to Bottom */}
+                  <div className="mt-auto pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
+                    <a
+                      href={`/projects/${getPlatformSlug(proj)}`}
+                      onClick={(e) => e.stopPropagation()}
+                      title={`View case study for ${cleanTitle}`}
+                      className="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--gold)] hover:underline whitespace-nowrap"
+                    >
+                      <span>View</span>
+                      <ExternalLink className="w-4 h-4 shrink-0" />
+                    </a>
+
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -1415,10 +1340,11 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                           onSectionClick?.(proj.id);
                         }}
                         title="Listen to Camellia explain this platform"
-                        className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        aria-label={`Narrate ${cleanTitle}`}
+                        className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
-                        <Volume2 className="w-3 h-3 text-[var(--gold)] shrink-0" />
-                        <span>Narrate</span>
+                        <Volume2 className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                        <span className="hidden sm:inline">Narrate</span>
                       </button>
 
                       <button
@@ -1429,46 +1355,38 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                           onSectionClick?.(proj.id);
                         }}
                         title="Inspect full platform overview"
-                        className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--text)] transition-colors duration-150 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        aria-label={`Preview ${cleanTitle}`}
+                        className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text)] transition-colors duration-150 inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
-                        <Eye className="w-3 h-3 text-[var(--gold)] shrink-0" />
-                        <span>Preview</span>
+                        <Eye className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                        <span className="hidden sm:inline">Preview</span>
                       </button>
 
                       <a
-                        href={`/projects/${getPlatformSlug(proj)}`}
-                        onClick={(e) => e.stopPropagation()}
-                        title={`Read case study & FAQ for ${cleanTitle}`}
-                        className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-[11px] font-mono text-[var(--gold)] hover:underline transition-colors duration-150 whitespace-nowrap"
+                        href={projectUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-allow-navigation="true"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSectionClick?.(proj.id);
+                        }}
+                        className="min-h-[44px] px-3.5 rounded-xl bg-[var(--gold)]/15 hover:bg-[var(--gold)] border border-[var(--gold)]/30 text-[var(--gold)] hover:text-[var(--gold-ink)] text-xs font-semibold transition-colors duration-150 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                       >
-                        Case Study
+                        <span>Open</span>
+                        <ExternalLink className="w-4 h-4 shrink-0" />
                       </a>
                     </div>
-
-                    <a
-                      href={projectUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-allow-navigation="true"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSectionClick?.(proj.id);
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-[var(--gold)]/15 hover:bg-[var(--gold)] border border-[var(--gold)]/30 text-[var(--gold)] hover:text-[var(--gold-ink)] text-xs font-medium transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                    >
-                      <span>Open</span>
-                      <ExternalLink className="w-3 h-3 shrink-0" />
-                    </a>
                   </div>
                 </motion.div>
               );
             })}
           </motion.div>
-        </div>
+        </Container>
       </motion.section>
 
-      {/* Contextual Media, Streaming & Dev Banner (Paired with Live Ventures & IPTV Platforms) */}
-      <div className="editorial-container py-5">
+      {/* Contextual Media, Streaming & Dev Banner */}
+      <Container className="py-6">
         <div className="hidden md:block">
           <AdSlot
             format="728x90"
@@ -1485,7 +1403,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             label="Partner Spotlight · Streaming & Apps"
           />
         </div>
-      </div>
+      </Container>
 
       {/* 4. Interests & Core Competencies — Divided Horizontal Index Matrix */}
       <motion.section
@@ -1501,25 +1419,19 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             onSectionClick?.('interests');
           }
         }}
-        className={`w-full py-14 sm:py-16 bg-[var(--bg-elevated)] border-y border-[var(--border)] transition-all duration-200 group cursor-pointer ${
+        className={`w-full py-16 sm:py-24 lg:py-32 bg-[var(--bg-elevated)] border-y border-[var(--border)] transition-all duration-200 group cursor-pointer scroll-mt-16 lg:scroll-mt-[72px] ${
           isHighlighted('interests') ? 'ring-1 ring-inset ring-[var(--gold)]/60' : ''
         }`}
       >
-        <div className="editorial-container">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-9 pb-5 border-b border-[var(--border)]">
-            <div>
-              <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block mb-1.5">
-                Section 03 · Capabilities Matrix
-              </span>
-              <h2
-                className="text-2xl sm:text-3xl font-heading font-bold text-[var(--text)] tracking-tight"
-                style={{ textWrap: 'balance' }}
-              >
-                Core Competencies &amp; Technical Focus
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--gold)]">
+        <Container>
+          <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
+            <span className="text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-[0.08em] block">
+              Section 03 · Capabilities Matrix
+            </span>
+            <h2 className="font-heading font-bold text-[var(--text)] tracking-tight">
+              Core Competencies &amp; Technical Focus
+            </h2>
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-mono text-[var(--gold)]">
               {(profile.interests || []).map((interest, idx) => (
                 <React.Fragment key={interest}>
                   {idx > 0 && <span className="text-[var(--text-muted)]">·</span>}
@@ -1540,26 +1452,26 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               <motion.div
                 variants={activeItemVariants}
                 key={idx}
-                className="p-6 hover:bg-[var(--panel-raised)]/55 transition-colors duration-150 flex flex-col justify-between space-y-4"
+                className="p-5 sm:p-6 hover:bg-[var(--panel-raised)]/55 transition-colors duration-150 flex flex-col justify-between space-y-4 min-w-0"
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--border-subtle)]">
-                    <h3 className="font-heading text-base font-bold text-[var(--text)]">
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[var(--border-subtle)]">
+                    <h3 className="font-heading font-bold text-[var(--text)] min-w-0 truncate">
                       <span className="font-mono text-[var(--gold)] mr-2 tabular-nums">
                         0{idx + 1}.
                       </span>
                       {group.category}
                     </h3>
-                    <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums shrink-0">
+                    <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums shrink-0">
                       {(group.skills || []).length}
                     </span>
                   </div>
 
-                  <ul className="space-y-2 text-xs sm:text-sm text-[var(--text-secondary)]">
+                  <ul className="space-y-2.5 text-sm sm:text-base text-[var(--text-secondary)] leading-[1.65]">
                     {(group.skills || []).map((skill) => (
-                      <li key={skill} className="flex items-start gap-2">
+                      <li key={skill} className="flex items-start gap-2 min-w-0">
                         <span className="text-[var(--gold)] font-mono shrink-0" aria-hidden="true">·</span>
-                        <span className="text-[var(--text)] font-medium">{skill}</span>
+                        <span className="text-[var(--text)] font-medium min-w-0">{skill}</span>
                       </li>
                     ))}
                   </ul>
@@ -1567,11 +1479,11 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               </motion.div>
             ))}
           </motion.div>
-        </div>
+        </Container>
       </motion.section>
 
       {/* Contextual Cybersecurity & Zero-Trust Banner */}
-      <div className="editorial-container py-5">
+      <Container className="py-6">
         <div className="hidden md:block">
           <AdSlot
             format="728x90"
@@ -1588,7 +1500,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             label="Verified Security Partner"
           />
         </div>
-      </div>
+      </Container>
 
       {/* 5. Official Profiles & Verified Networks Section */}
       <motion.section
@@ -1604,312 +1516,308 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             onSectionClick?.('verified');
           }
         }}
-        className={`w-full py-14 sm:py-16 bg-[var(--bg)] border-b border-[var(--border)] transition-all duration-200 group cursor-pointer ${
+        className={`w-full py-16 sm:py-24 lg:py-32 bg-[var(--bg)] border-b border-[var(--border)] transition-all duration-200 group cursor-pointer scroll-mt-16 lg:scroll-mt-[72px] ${
           isHighlighted('verified') ? 'ring-1 ring-inset ring-[var(--gold)]/60' : ''
         }`}
       >
-        <div className="editorial-container">
-          <div className="flex items-end justify-between gap-3 mb-9 pb-5 border-b border-[var(--border)]">
-            <div>
-              <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block mb-1.5">
-                Section 04 · Verified Identity Links
-              </span>
-              <h2
-                className="text-2xl sm:text-3xl font-heading font-bold text-[var(--text)] tracking-tight"
-                style={{ textWrap: 'balance' }}
-              >
-                Official Profiles &amp; Verified Networks
-              </h2>
-            </div>
+        <Container>
+          <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
+            <span className="text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-[0.08em] block">
+              Section 04 · Verified Identity Links
+            </span>
+            <h2 className="font-heading font-bold text-[var(--text)] tracking-tight">
+              Official Profiles &amp; Verified Networks
+            </h2>
           </div>
 
-        <motion.div
-          variants={activeContainerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.05 }}
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5"
-        >
-          {/* Gravatar Hub */}
-          <motion.a
-            variants={activeItemVariants}
-            href={sanitizeSafeHref(profile.socials.gravatarUrl) || 'https://gravatar.com/mrxshahin'}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
+          <motion.div
+            variants={activeContainerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.05 }}
+            className="grid grid-cols-1 min-[440px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-stretch"
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <ShieldCheck className="w-4 h-4 text-[var(--gold)] shrink-0" />
-              <div className="truncate">
-                <span className="text-xs font-semibold text-[var(--text)] block truncate">
-                  Executive Profile Hub
-                </span>
-                <span className="text-[10px] font-mono text-[var(--text-muted)] block truncate">
-                  @{gravatarHandle}
-                </span>
-              </div>
-            </div>
-            <ExternalLink className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
-          </motion.a>
-
-          {/* WordPress */}
-          <motion.a
-            variants={activeItemVariants}
-            href={sanitizeSafeHref(profile.socials.wordpressUrl) || 'https://mrxshahin.wordpress.com'}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <BookOpen className="w-4 h-4 text-[var(--gold)] shrink-0" />
-              <div className="truncate">
-                <span className="text-xs font-semibold text-[var(--text)] block truncate">
-                  WordPress
-                </span>
-                <span className="text-[10px] font-mono text-[var(--text-muted)] block truncate">
-                  Official Site
-                </span>
-              </div>
-            </div>
-            <ExternalLink className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
-          </motion.a>
-
-          {/* LinkedIn */}
-          <motion.a
-            variants={activeItemVariants}
-            href={sanitizeSafeHref(profile.socials.linkedinUrl) || 'https://www.linkedin.com/in/mrmahbubur'}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Linkedin className="w-4 h-4 text-[var(--gold)] shrink-0" />
-              <div className="truncate">
-                <span className="text-xs font-semibold text-[var(--text)] block truncate">
-                  LinkedIn
-                </span>
-                <span className="text-[10px] font-mono text-[var(--text-muted)] block truncate">
-                  /in/mrmahbubur
-                </span>
-              </div>
-            </div>
-            <ExternalLink className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
-          </motion.a>
-
-          {/* GitHub */}
-          <motion.a
-            variants={activeItemVariants}
-            href={sanitizeSafeHref(profile.socials.githubUrl) || 'https://github.com/mrmahbubur'}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Github className="w-4 h-4 text-[var(--gold)] shrink-0" />
-              <div className="truncate">
-                <span className="text-xs font-semibold text-[var(--text)] block truncate">
-                  GitHub
-                </span>
-                <span className="text-[10px] font-mono text-[var(--text-muted)] block truncate">
-                  @mrmahbubur
-                </span>
-              </div>
-            </div>
-            <ExternalLink className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
-          </motion.a>
-
-          {/* X */}
-          <motion.a
-            variants={activeItemVariants}
-            href={sanitizeSafeHref(profile.socials.xUrl) || 'https://x.com/Mrshahinx'}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Twitter className="w-4 h-4 text-[var(--gold)] shrink-0" />
-              <div className="truncate">
-                <span className="text-xs font-semibold text-[var(--text)] block truncate">
-                  X (Twitter)
-                </span>
-                <span className="text-[10px] font-mono text-[var(--text-muted)] block truncate">
-                  @Mrshahinx
-                </span>
-              </div>
-            </div>
-            <ExternalLink className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
-          </motion.a>
-
-          {/* Bluesky */}
-          <motion.a
-            variants={activeItemVariants}
-            href={sanitizeSafeHref(profile.socials.blueskyUrl) || 'https://bsky.app/profile/mrxshahin.bsky.social'}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Globe className="w-4 h-4 text-[var(--gold)] shrink-0" />
-              <div className="truncate">
-                <span className="text-xs font-semibold text-[var(--text)] block truncate">
-                  Bluesky
-                </span>
-                <span className="text-[10px] font-mono text-[var(--text-muted)] block truncate">
-                  mrxshahin.bsky
-                </span>
-              </div>
-            </div>
-            <ExternalLink className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
-          </motion.a>
-
-          {/* Calendly */}
-          <motion.a
-            variants={activeItemVariants}
-            href={sanitizeSafeHref(profile.socials.calendlyUrl) || 'https://calendly.com/mrxshahin'}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-allow-navigation="true"
-            className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Calendar className="w-4 h-4 text-[var(--gold)] shrink-0" />
-              <div className="truncate">
-                <span className="text-xs font-semibold text-[var(--text)] block truncate">
-                  Calendly
-                </span>
-                <span className="text-[10px] font-mono text-[var(--text-muted)] block truncate">
-                  Book Meeting
-                </span>
-              </div>
-            </div>
-            <ExternalLink className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
-          </motion.a>
-
-          {/* Cloud / Admin Web Portal */}
-          {(() => {
-            const adminProj = (profile.projects || []).find((p) => /cloud|admin/i.test(`${p.id} ${p.title}`));
-            const portalUrl =
-              sanitizeSafeHref(adminProj?.link) ||
-              sanitizeSafeHref(profile.socials.contactForm) ||
-              'https://mrmahbubur.github.io/Admin/';
-            let portalHost = 'mrmahbubur.github.io';
-            try {
-              portalHost = new URL(portalUrl).hostname.replace(/^www\./, '');
-            } catch {}
-            return (
-              <motion.a
-                variants={activeItemVariants}
-                href={portalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-allow-navigation="true"
-                className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Globe className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                  <div className="truncate">
-                    <span className="text-xs font-semibold text-[var(--text)] block truncate">
-                      Cloud Admin Portal
-                    </span>
-                    <span className="text-[10px] font-mono text-[var(--text-muted)] block truncate">
-                      {portalHost}
-                    </span>
-                  </div>
-                </div>
-                <ExternalLink className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
-              </motion.a>
-            );
-          })()}
-
-          {/* Optional Goodreads if present in Gravatar */}
-          {(profile.socials.goodreadsUrl ||
-            (profile.verifiedAccounts || []).some((acc) => /goodreads/i.test(acc.name || acc.shortname || ''))) && (
+            {/* Gravatar Hub */}
             <motion.a
               variants={activeItemVariants}
-              href={
-                sanitizeSafeHref(
-                  profile.socials.goodreadsUrl ||
-                    (profile.verifiedAccounts || []).find((acc) =>
-                      /goodreads/i.test(acc.name || acc.shortname || '')
-                    )?.url
-                ) || 'https://www.goodreads.com/mrxshahin'
-              }
+              href={sanitizeSafeHref(profile.socials.gravatarUrl) || 'https://gravatar.com/mrxshahin'}
               target="_blank"
               rel="noopener noreferrer"
               data-allow-navigation="true"
-              className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item"
+              className="futuristic-card-glow flex items-center justify-between gap-2 p-4 rounded-2xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item min-h-[56px] min-w-0"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <BookOpen className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                <div className="truncate">
-                  <span className="text-xs font-semibold text-[var(--text)] block truncate">
-                    Goodreads
+              <div className="flex items-center gap-3 min-w-0">
+                <ShieldCheck className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                <div className="min-w-0">
+                  <span className="text-sm font-semibold text-[var(--text)] block truncate">
+                    Executive Profile Hub
                   </span>
-                  <span className="text-[10px] font-mono text-[var(--text-muted)] block truncate">
-                    Reading List
+                  <span className="text-xs font-mono text-[var(--text-muted)] block truncate">
+                    @{gravatarHandle}
                   </span>
                 </div>
               </div>
-              <ExternalLink className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
+              <ExternalLink className="w-4 h-4 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
             </motion.a>
-          )}
-        </motion.div>
 
-        {/* Verified Crypto Wallets */}
-        {Array.isArray(profile.cryptoWallets) && profile.cryptoWallets.length > 0 && (
-          <div className="mt-8 pt-6 border-t border-[var(--border-subtle)]">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-              <span className="font-mono text-xs text-[var(--text-secondary)] font-medium">
-                Verified Decentralized Wallet Addresses
-              </span>
-            </div>
+            {/* WordPress */}
+            <motion.a
+              variants={activeItemVariants}
+              href={sanitizeSafeHref(profile.socials.wordpressUrl) || 'https://mrxshahin.wordpress.com'}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-allow-navigation="true"
+              className="futuristic-card-glow flex items-center justify-between gap-2 p-4 rounded-2xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item min-h-[56px] min-w-0"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <BookOpen className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                <div className="min-w-0">
+                  <span className="text-sm font-semibold text-[var(--text)] block truncate">
+                    WordPress
+                  </span>
+                  <span className="text-xs font-mono text-[var(--text-muted)] block truncate">
+                    Official Site
+                  </span>
+                </div>
+              </div>
+              <ExternalLink className="w-4 h-4 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
+            </motion.a>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {profile.cryptoWallets.map((wallet, idx) => (
-                <div
-                  key={idx}
-                  className="futuristic-card-glow flex items-center justify-between p-3.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] text-xs font-mono"
+            {/* LinkedIn */}
+            <motion.a
+              variants={activeItemVariants}
+              href={sanitizeSafeHref(profile.socials.linkedinUrl) || 'https://www.linkedin.com/in/mrmahbubur'}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-allow-navigation="true"
+              className="futuristic-card-glow flex items-center justify-between gap-2 p-4 rounded-2xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item min-h-[56px] min-w-0"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Linkedin className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                <div className="min-w-0">
+                  <span className="text-sm font-semibold text-[var(--text)] block truncate">
+                    LinkedIn
+                  </span>
+                  <span className="text-xs font-mono text-[var(--text-muted)] block truncate">
+                    /in/mrmahbubur
+                  </span>
+                </div>
+              </div>
+              <ExternalLink className="w-4 h-4 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
+            </motion.a>
+
+            {/* GitHub */}
+            <motion.a
+              variants={activeItemVariants}
+              href={sanitizeSafeHref(profile.socials.githubUrl) || 'https://github.com/mrmahbubur'}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-allow-navigation="true"
+              className="futuristic-card-glow flex items-center justify-between gap-2 p-4 rounded-2xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item min-h-[56px] min-w-0"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Github className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                <div className="min-w-0">
+                  <span className="text-sm font-semibold text-[var(--text)] block truncate">
+                    GitHub
+                  </span>
+                  <span className="text-xs font-mono text-[var(--text-muted)] block truncate">
+                    @mrmahbubur
+                  </span>
+                </div>
+              </div>
+              <ExternalLink className="w-4 h-4 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
+            </motion.a>
+
+            {/* X */}
+            <motion.a
+              variants={activeItemVariants}
+              href={sanitizeSafeHref(profile.socials.xUrl) || 'https://x.com/Mrshahinx'}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-allow-navigation="true"
+              className="futuristic-card-glow flex items-center justify-between gap-2 p-4 rounded-2xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item min-h-[56px] min-w-0"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Twitter className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                <div className="min-w-0">
+                  <span className="text-sm font-semibold text-[var(--text)] block truncate">
+                    X (Twitter)
+                  </span>
+                  <span className="text-xs font-mono text-[var(--text-muted)] block truncate">
+                    @Mrshahinx
+                  </span>
+                </div>
+              </div>
+              <ExternalLink className="w-4 h-4 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
+            </motion.a>
+
+            {/* Bluesky */}
+            <motion.a
+              variants={activeItemVariants}
+              href={sanitizeSafeHref(profile.socials.blueskyUrl) || 'https://bsky.app/profile/mrxshahin.bsky.social'}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-allow-navigation="true"
+              className="futuristic-card-glow flex items-center justify-between gap-2 p-4 rounded-2xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item min-h-[56px] min-w-0"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Globe className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                <div className="min-w-0">
+                  <span className="text-sm font-semibold text-[var(--text)] block truncate">
+                    Bluesky
+                  </span>
+                  <span className="text-xs font-mono text-[var(--text-muted)] block truncate">
+                    mrxshahin.bsky
+                  </span>
+                </div>
+              </div>
+              <ExternalLink className="w-4 h-4 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
+            </motion.a>
+
+            {/* Calendly */}
+            <motion.a
+              variants={activeItemVariants}
+              href={sanitizeSafeHref(profile.socials.calendlyUrl) || 'https://calendly.com/mrxshahin'}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-allow-navigation="true"
+              className="futuristic-card-glow flex items-center justify-between gap-2 p-4 rounded-2xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item min-h-[56px] min-w-0"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Calendar className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                <div className="min-w-0">
+                  <span className="text-sm font-semibold text-[var(--text)] block truncate">
+                    Calendly
+                  </span>
+                  <span className="text-xs font-mono text-[var(--text-muted)] block truncate">
+                    Book Meeting
+                  </span>
+                </div>
+              </div>
+              <ExternalLink className="w-4 h-4 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
+            </motion.a>
+
+            {/* Cloud / Admin Web Portal */}
+            {(() => {
+              const adminProj = (profile.projects || []).find((p) => /cloud|admin/i.test(`${p.id} ${p.title}`));
+              const portalUrl =
+                sanitizeSafeHref(adminProj?.link) ||
+                sanitizeSafeHref(profile.socials.contactForm) ||
+                'https://mrmahbubur.github.io/Admin/';
+              let portalHost = 'mrmahbubur.github.io';
+              try {
+                portalHost = new URL(portalUrl).hostname.replace(/^www\./, '');
+              } catch {}
+              return (
+                <motion.a
+                  variants={activeItemVariants}
+                  href={portalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-allow-navigation="true"
+                  className="futuristic-card-glow flex items-center justify-between gap-2 p-4 rounded-2xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item min-h-[56px] min-w-0"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                    <span className="text-[var(--gold)] font-bold uppercase shrink-0">
-                      {wallet.type}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Globe className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                    <div className="min-w-0">
+                      <span className="text-sm font-semibold text-[var(--text)] block truncate">
+                        Cloud Admin Portal
+                      </span>
+                      <span className="text-xs font-mono text-[var(--text-muted)] block truncate">
+                        {portalHost}
+                      </span>
+                    </div>
+                  </div>
+                  <ExternalLink className="w-4 h-4 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
+                </motion.a>
+              );
+            })()}
+
+            {/* Optional Goodreads if present in Gravatar */}
+            {(profile.socials.goodreadsUrl ||
+              (profile.verifiedAccounts || []).some((acc) => /goodreads/i.test(acc.name || acc.shortname || ''))) && (
+              <motion.a
+                variants={activeItemVariants}
+                href={
+                  sanitizeSafeHref(
+                    profile.socials.goodreadsUrl ||
+                      (profile.verifiedAccounts || []).find((acc) =>
+                        /goodreads/i.test(acc.name || acc.shortname || '')
+                      )?.url
+                  ) || 'https://www.goodreads.com/mrxshahin'
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                data-allow-navigation="true"
+                className="futuristic-card-glow flex items-center justify-between gap-2 p-4 rounded-2xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] transition-colors duration-150 group/item min-h-[56px] min-w-0"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <BookOpen className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                  <div className="min-w-0">
+                    <span className="text-sm font-semibold text-[var(--text)] block truncate">
+                      Goodreads
                     </span>
-                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                    <span className="truncate text-[var(--text-secondary)] text-[11px]" title={wallet.address}>
-                      {wallet.address}
+                    <span className="text-xs font-mono text-[var(--text-muted)] block truncate">
+                      Reading List
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleCopyWallet(wallet.address, idx);
-                    }}
-                    title={`Copy ${wallet.type} address`}
-                    className="p-1.5 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors shrink-0 cursor-pointer"
-                  >
-                    {copiedWalletIndex === idx ? (
-                      <Check className="w-3.5 h-3.5 text-[var(--success-text)]" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
                 </div>
-              ))}
+                <ExternalLink className="w-4 h-4 text-[var(--text-muted)] group-hover/item:text-[var(--gold)] shrink-0" />
+              </motion.a>
+            )}
+          </motion.div>
+
+          {/* Verified Crypto Wallets */}
+          {Array.isArray(profile.cryptoWallets) && profile.cryptoWallets.length > 0 && (
+            <div className="mt-12 pt-8 border-t border-[var(--border-subtle)]">
+              <div className="mb-4">
+                <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--text-secondary)] font-medium">
+                  Verified Decentralized Wallet Addresses
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                {profile.cryptoWallets.map((wallet, idx) => (
+                  <div
+                    key={idx}
+                    className="futuristic-card-glow flex items-center justify-between gap-3 p-4 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] text-xs font-mono min-w-0"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-[var(--gold)] font-bold uppercase shrink-0">
+                        {wallet.type}
+                      </span>
+                      <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                      <span className="truncate text-[var(--text-secondary)] text-xs" title={wallet.address}>
+                        {wallet.address}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCopyWallet(wallet.address, idx);
+                      }}
+                      title={`Copy ${wallet.type} address`}
+                      aria-label={`Copy ${wallet.type} address`}
+                      className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors shrink-0 inline-flex items-center justify-center cursor-pointer"
+                    >
+                      {copiedWalletIndex === idx ? (
+                        <Check className="w-4 h-4 text-[var(--success-text)]" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-        </div>
+          )}
+        </Container>
       </motion.section>
 
       {/* Contextual Web Hosting & Global CDN Banner */}
-      <div className="editorial-container py-5">
+      <Container className="py-6">
         <div className="hidden md:block">
           <AdSlot
             format="728x90"
@@ -1926,7 +1834,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             label="Network Partner · Edge Hosting"
           />
         </div>
-      </div>
+      </Container>
 
       {/* Testimonials & Verified Collaborator Notes + Executive FAQs */}
       <TestimonialsFaqSection />
@@ -1945,263 +1853,302 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
             onSectionClick?.('contact');
           }
         }}
-        className={`w-full py-14 sm:py-16 bg-[var(--bg-elevated)] border-y border-[var(--border)] transition-all duration-200 cursor-pointer ${
+        className={`w-full py-16 sm:py-24 lg:py-32 bg-[var(--bg-elevated)] border-y border-[var(--border)] transition-all duration-200 cursor-pointer scroll-mt-16 lg:scroll-mt-[72px] ${
           isHighlighted('contact') ? 'ring-1 ring-inset ring-[var(--gold)]/60' : ''
         }`}
       >
-        <div className="editorial-container">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-9 pb-5 border-b border-[var(--border)]">
-            <div>
-              <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block mb-1.5">
-                Section 05 · Direct Desk
-              </span>
-              <h2
-                className="text-2xl sm:text-3xl font-heading font-bold text-[var(--text)] tracking-tight"
-                style={{ textWrap: 'balance' }}
-              >
-                Direct Contact &amp; Consultation Dispatch
-              </h2>
-            </div>
+        <Container>
+          {/* Centered Section Header */}
+          <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
+            <span className="text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-[0.08em] block">
+              Section 05 · Direct Desk
+            </span>
+            <h2 className="font-heading font-bold text-[var(--text)] tracking-tight">
+              Direct Contact &amp; Consultation Dispatch
+            </h2>
             <p className="text-xs font-mono text-[var(--text-muted)]">
               Recipient: {recipientEmail}
             </p>
           </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
-          {/* Left Column: Verified Contact Details & 1-Click Direct Compose Actions */}
-          <div className="lg:col-span-5 space-y-4 flex flex-col justify-between">
-            <div className="futuristic-card-glow p-5 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4">
-              <div>
-                <span className="font-mono text-[11px] text-[var(--text-muted)] block mb-1">
-                  Verified Target Recipient
-                </span>
-                <div className="flex items-center justify-between gap-2">
-                  <a
-                    href={sanitizeMailtoHref(recipientEmail)}
-                    className="font-mono text-sm sm:text-base text-[var(--gold)] hover:underline flex items-center gap-2 break-all font-semibold"
-                  >
-                    <Mail className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                    <span>{recipientEmail}</span>
-                  </a>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            {/* Desktop Columns 8 to 12 (Mobile First): Verified Contact Details & Booking Card */}
+            <div className="order-1 lg:order-2 lg:col-span-5 lg:col-start-8 space-y-4 sm:space-y-6 min-w-0">
+              <div className="futuristic-card-glow p-5 sm:p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-4 min-w-0">
+                <div className="min-w-0">
+                  <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--text-muted)] block mb-2">
+                    Verified Target Recipient
+                  </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                    <a
+                      href={sanitizeMailtoHref(recipientEmail)}
+                      className="font-mono text-sm sm:text-base text-[var(--gold)] hover:underline inline-flex items-center gap-2 break-all font-semibold min-w-0"
+                    >
+                      <Mail className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                      <span className="break-all">{recipientEmail}</span>
+                    </a>
 
-                  <button
-                    type="button"
-                    onClick={handleCopyEmail}
-                    title="Copy Email Address"
-                    className="px-2.5 py-1.5 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
-                  >
-                    {copiedEmail ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-[var(--success-text)]" />
-                        <span className="text-[var(--success-text)]">Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      title="Copy Email Address"
+                      className="min-h-[44px] px-3.5 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {copiedEmail ? (
+                        <>
+                          <Check className="w-4 h-4 text-[var(--success-text)] shrink-0" />
+                          <span className="text-[var(--success-text)]">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-4 h-4 shrink-0" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3 text-sm font-mono">
+                  <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
+                    <span className="text-[var(--text-muted)]">Direct Phone:</span>
+                    <a
+                      href={`tel:${sanitizePhoneHref(profile.socials?.phone)}`}
+                      className="hover:text-[var(--gold)] transition-colors tabular-nums truncate"
+                    >
+                      {profile.socials?.phone || '+8809611056361'}
+                    </a>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
+                    <span className="text-[var(--text-muted)]">Operating Base:</span>
+                    <span className="truncate text-right">{profile.location || 'Global / Remote'}</span>
+                  </div>
+                </div>
+
+                {/* Direct 1-Click Compose Buttons on Contact Card (Rule 5) */}
+                <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
+                  <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--text-muted)] block">
+                    1-Click Direct Compose
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <a
+                      href={getDirectComposeUrls().gmailUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-allow-navigation="true"
+                      className="h-12 px-4 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    >
+                      <Mail className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                      <span>Open Gmail Web</span>
+                    </a>
+
+                    <a
+                      href={getDirectComposeUrls().mailtoUrl}
+                      data-allow-navigation="true"
+                      className="h-12 px-4 rounded-xl bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    >
+                      <ExternalLink className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                      <span>Default Mail App</span>
+                    </a>
+                  </div>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5 text-xs font-mono">
-                <div className="flex items-center justify-between text-[var(--text-secondary)]">
-                  <span className="text-[var(--text-muted)]">Direct Phone:</span>
-                  <a
-                    href={`tel:${sanitizePhoneHref(profile.socials?.phone)}`}
-                    className="hover:text-[var(--gold)] transition-colors tabular-nums"
-                  >
-                    {profile.socials?.phone || '+8809611056361'}
-                  </a>
+              <div className="futuristic-card-glow p-5 sm:p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--text-muted)] block">
+                    Live Calendar Scheduling
+                  </span>
+                  <p className="text-base font-semibold text-[var(--text)] mt-1">
+                    Book a 1-on-1 IT Consultation
+                  </p>
                 </div>
-                <div className="flex items-center justify-between text-[var(--text-secondary)]">
-                  <span className="text-[var(--text-muted)]">Operating Base:</span>
-                  <span>{profile.location || 'Global / Remote'}</span>
-                </div>
-              </div>
-
-              {/* Direct 1-Click Compose Buttons on Contact Card (Rule 5) */}
-              <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
-                <span className="font-mono text-[11px] text-[var(--text-muted)] block">
-                  1-Click Direct Compose
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <a
-                    href={getDirectComposeUrls().gmailUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-allow-navigation="true"
-                    className="px-3 py-2 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    <Mail className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
-                    <span>Open Gmail Web</span>
-                  </a>
-
-                  <a
-                    href={getDirectComposeUrls().mailtoUrl}
-                    data-allow-navigation="true"
-                    className="px-3 py-2 rounded-lg bg-[var(--panel-raised)] hover:bg-[var(--panel-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
-                    <span>Default Mail App</span>
-                  </a>
-                </div>
+                <a
+                  href={sanitizeSafeHref(profile.socials.calendlyUrl) || 'https://calendly.com/mrxshahin'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-allow-navigation="true"
+                  className="w-full sm:w-auto h-12 px-6 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+                >
+                  <Calendar className="w-5 h-5 shrink-0" />
+                  <span>Calendly</span>
+                </a>
               </div>
             </div>
 
-            <div className="futuristic-card-glow p-5 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex items-center justify-between gap-4">
-              <div>
-                <span className="font-mono text-[11px] text-[var(--text-muted)] block">
-                  Live Calendar Scheduling
-                </span>
-                <p className="text-xs sm:text-sm font-semibold text-[var(--text)] mt-0.5">
-                  Book a 1-on-1 IT Consultation
-                </p>
-              </div>
-              <a
-                href={sanitizeSafeHref(profile.socials.calendlyUrl) || 'https://calendly.com/mrxshahin'}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-allow-navigation="true"
-                className="px-3.5 py-2 rounded-lg bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              >
-                <Calendar className="w-3.5 h-3.5 shrink-0" />
-                <span>Calendly</span>
-              </a>
-            </div>
-          </div>
-
-          {/* Right Column: Direct Message Form with Automatic 1-Click Fallback */}
-          <form
-            onSubmit={handleFormSubmit}
-            className="futuristic-card-glow lg:col-span-7 space-y-4 p-5 sm:p-6 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)]"
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+            {/* Desktop Columns 1 to 7 (Mobile Second): Full-Width Direct Message Form */}
+            <form
+              noValidate
+              onSubmit={handleFormSubmit}
+              className="order-2 lg:order-1 lg:col-span-7 lg:col-start-1 futuristic-card-glow space-y-4 p-5 sm:p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] min-w-0"
+            >
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="home-contact-name"
+                  className="block text-sm font-medium text-[var(--text-secondary)]"
+                >
                   Your Name
                 </label>
                 <input
+                  id="home-contact-name"
                   type="text"
                   required
                   maxLength={INPUT_LIMITS.NAME_MAX}
                   value={inquiryName}
                   onChange={(e) => {
                     setInquiryName(e.target.value.slice(0, INPUT_LIMITS.NAME_MAX));
+                    if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: undefined }));
                     if (inquiryError) setInquiryError(null);
                   }}
                   placeholder="Alex Smith"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 transition-all duration-150"
+                  className={`w-full h-12 px-4 rounded-xl bg-[var(--bg)] border text-base text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 transition-all duration-150 ${
+                    fieldErrors.name
+                      ? 'border-rose-500 focus:border-rose-500'
+                      : 'border-[var(--border)] focus:border-[var(--gold)]'
+                  }`}
                 />
+                {fieldErrors.name && (
+                  <p role="alert" className="text-xs text-[var(--danger-text)] pt-1">
+                    {fieldErrors.name}
+                  </p>
+                )}
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="home-contact-email"
+                  className="block text-sm font-medium text-[var(--text-secondary)]"
+                >
                   Your Email Address
                 </label>
                 <input
+                  id="home-contact-email"
                   type="email"
                   required
                   maxLength={INPUT_LIMITS.EMAIL_MAX}
                   value={inquiryEmail}
                   onChange={(e) => {
                     setInquiryEmail(e.target.value.slice(0, INPUT_LIMITS.EMAIL_MAX));
+                    if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
                     if (inquiryError) setInquiryError(null);
                   }}
                   placeholder="alex@company.com"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 transition-all duration-150"
+                  className={`w-full h-12 px-4 rounded-xl bg-[var(--bg)] border text-base text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 transition-all duration-150 ${
+                    fieldErrors.email
+                      ? 'border-rose-500 focus:border-rose-500'
+                      : 'border-[var(--border)] focus:border-[var(--gold)]'
+                  }`}
                 />
+                {fieldErrors.email && (
+                  <p role="alert" className="text-xs text-[var(--danger-text)] pt-1">
+                    {fieldErrors.email}
+                  </p>
+                )}
               </div>
-            </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                  Project Brief, IT Support Ticket, or Inquiry
-                </label>
-                <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                  {inquiryNote.length} / {INPUT_LIMITS.MESSAGE_MAX}
-                </span>
-              </div>
-              <textarea
-                required
-                rows={4}
-                maxLength={INPUT_LIMITS.MESSAGE_MAX}
-                value={inquiryNote}
-                onChange={(e) => {
-                  setInquiryNote(e.target.value.slice(0, INPUT_LIMITS.MESSAGE_MAX));
-                  if (inquiryError) setInquiryError(null);
-                }}
-                placeholder="Describe your IT support requirement, remote administration task, or web project..."
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] focus:border-[var(--gold)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 transition-all duration-150 resize-none"
-              />
-            </div>
-
-            {inquiryError && (
-              <div role="alert" className="p-3 rounded-lg bg-rose-500/12 border border-rose-500/30 text-[var(--danger-text)] text-xs font-medium">
-                {inquiryError}
-              </div>
-            )}
-
-            {inquiryStatus === 'direct_ready' && (
-              <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border)] space-y-3">
-                <div className="flex items-center gap-2 text-xs text-[var(--success-text)] font-medium">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>
-                    Inquiry logged and pre-addressed for <strong>{recipientEmail}</strong>. Choose a 1-click dispatch option below if you also wish to send directly from your email client:
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="home-contact-note"
+                    className="block text-sm font-medium text-[var(--text-secondary)]"
+                  >
+                    Project Brief, IT Support Ticket, or Inquiry
+                  </label>
+                  <span className="font-mono text-xs text-[var(--text-muted)] shrink-0 tabular-nums">
+                    {inquiryNote.length} / {INPUT_LIMITS.MESSAGE_MAX}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <a
-                    href={getDirectComposeUrls().gmailUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-allow-navigation="true"
-                    className="px-3.5 py-2 rounded-lg bg-[var(--gold)] hover:bg-[var(--gold-hover)] active:scale-[0.97] text-[var(--gold-ink)] text-xs font-semibold transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] flex items-center gap-1.5 cursor-pointer whitespace-nowrap touch-manipulation shadow-xs hover:shadow-sm"
-                  >
-                    <Mail className="w-3.5 h-3.5 shrink-0" />
-                    <span>Open Gmail Web (Pre-Filled)</span>
-                  </a>
-                  <a
-                    href={getDirectComposeUrls().mailtoUrl}
-                    data-allow-navigation="true"
-                    className="px-3.5 py-2 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] flex items-center gap-1.5 cursor-pointer whitespace-nowrap touch-manipulation"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
-                    <span>Open Default Mail Client</span>
-                  </a>
+                <textarea
+                  id="home-contact-note"
+                  required
+                  rows={4}
+                  maxLength={INPUT_LIMITS.MESSAGE_MAX}
+                  value={inquiryNote}
+                  onChange={(e) => {
+                    setInquiryNote(e.target.value.slice(0, INPUT_LIMITS.MESSAGE_MAX));
+                    if (fieldErrors.note) setFieldErrors((prev) => ({ ...prev, note: undefined }));
+                    if (inquiryError) setInquiryError(null);
+                  }}
+                  placeholder="Describe your IT support requirement, remote administration task, or web project..."
+                  className={`w-full p-4 rounded-xl bg-[var(--bg)] border text-base text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/30 transition-all duration-150 resize-y min-h-[120px] ${
+                    fieldErrors.note
+                      ? 'border-rose-500 focus:border-rose-500'
+                      : 'border-[var(--border)] focus:border-[var(--gold)]'
+                  }`}
+                />
+                {fieldErrors.note && (
+                  <p role="alert" className="text-xs text-[var(--danger-text)] pt-1">
+                    {fieldErrors.note}
+                  </p>
+                )}
+              </div>
+
+              {inquiryError && !fieldErrors.name && !fieldErrors.email && !fieldErrors.note && (
+                <div role="alert" className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-[var(--danger-text)] text-xs font-medium">
+                  {inquiryError}
                 </div>
-              </div>
-            )}
-
-            {inquiryStatus === 'smtp_success' && (
-              <div className="p-3.5 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-[var(--success-text)] text-xs font-medium flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Message transmitted directly to {recipientEmail} via Gmail SMTP!</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={inquiryStatus === 'sending'}
-              className="w-full py-3 px-5 rounded-lg bg-[var(--gold)] hover:bg-[var(--gold-hover)] active:scale-[0.985] disabled:opacity-50 text-[var(--gold-ink)] text-xs sm:text-sm font-semibold transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] flex items-center justify-center gap-2 cursor-pointer shadow-xs hover:shadow-md min-h-[44px] touch-manipulation"
-            >
-              {inquiryStatus === 'sending' ? (
-                <>
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Dispatching Inquiry to {recipientEmail}...</span>
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4" />
-                  <span>Send Direct Message to M R S</span>
-                </>
               )}
-            </button>
-          </form>
-        </div>
-        </div>
+
+              {inquiryStatus === 'direct_ready' && (
+                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border)] space-y-3">
+                  <div className="flex items-start gap-2 text-xs text-[var(--success-text)] font-medium">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>
+                      Inquiry logged and pre-addressed for <strong>{recipientEmail}</strong>. Choose a 1-click dispatch option below if you also wish to send directly from your email client:
+                    </span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+                    <a
+                      href={getDirectComposeUrls().gmailUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-allow-navigation="true"
+                      className="h-12 px-5 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap touch-manipulation shadow-xs"
+                    >
+                      <Mail className="w-4 h-4 shrink-0" />
+                      <span>Open Gmail Web (Pre-Filled)</span>
+                    </a>
+                    <a
+                      href={getDirectComposeUrls().mailtoUrl}
+                      data-allow-navigation="true"
+                      className="h-12 px-5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-sm font-medium text-[var(--text)] hover:text-[var(--gold)] transition-all inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap touch-manipulation"
+                    >
+                      <ExternalLink className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                      <span>Open Default Mail Client</span>
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {inquiryStatus === 'smtp_success' && (
+                <div className="p-4 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-[var(--success-text)] text-sm font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5 shrink-0" />
+                  <span>Message transmitted directly to {recipientEmail} via Gmail SMTP!</span>
+                </div>
+              )}
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={inquiryStatus === 'sending'}
+                  className="w-full sm:w-auto h-12 px-6 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] disabled:opacity-50 text-[var(--gold-ink)] text-sm font-semibold transition-all duration-200 inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs whitespace-nowrap touch-manipulation"
+                >
+                  {inquiryStatus === 'sending' ? (
+                    <>
+                      <RefreshCw className="w-5 h-5 animate-spin shrink-0" />
+                      <span>Dispatching Inquiry to {recipientEmail}...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-5 h-5 shrink-0" />
+                      <span>Send Direct Message to M R S</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </Container>
       </motion.section>
 
       {/* Download M R S CV Bar with Biometric Face Verification */}
@@ -2225,199 +2172,241 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
       {/* Technical Guides & Resources Strip */}
       <section
         aria-labelledby="home-guides-strip-heading"
-        className="w-full py-14 sm:py-16 bg-[var(--bg-elevated)] border-y border-[var(--border)]"
+        className="w-full py-16 sm:py-24 lg:py-32 bg-[var(--bg-elevated)] border-y border-[var(--border)] scroll-mt-16 lg:scroll-mt-[72px]"
       >
-        <div className="editorial-container">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 pb-5 border-b border-[var(--border)]">
+        <Container>
+          <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
+            <span className="text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-[0.08em] block">
+              Knowledge Base · {SITE_COUNTS.guides} Guides
+            </span>
+            <h2 id="home-guides-strip-heading" className="font-heading font-bold text-[var(--text)] tracking-tight">
+              Technical Guides &amp; Resources
+            </h2>
+            <p className="text-base text-[var(--text-secondary)] leading-[1.65] max-w-prose mx-auto">
+              Structured troubleshooting checklists, Microsoft 365 workflows, and our reusable guide template
+            </p>
             <div>
-              <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block mb-1.5">
-                Knowledge Base · {SITE_COUNTS.guides} Guides
-              </span>
-              <h2 id="home-guides-strip-heading" className="text-2xl sm:text-3xl font-heading font-bold text-[var(--text)] tracking-tight">
-                Technical Guides &amp; Resources
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)] mt-1">
-                Structured troubleshooting checklists, Microsoft 365 workflows, and our reusable guide template
-              </p>
+              <a
+                href="/guides"
+                className="inline-flex items-center justify-center gap-2 text-sm font-mono font-semibold text-[var(--gold)] hover:underline whitespace-nowrap min-h-[44px] px-2"
+              >
+                <span>Explore All {SITE_COUNTS.guides} Guides &rarr;</span>
+              </a>
             </div>
-            <a
-              href="/guides"
-              className="self-start sm:self-auto px-4 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--gold)] transition-colors whitespace-nowrap"
-            >
-              Explore All {SITE_COUNTS.guides} Guides &rarr;
-            </a>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-stretch">
             {GUIDES_CATALOG.map((guide) => (
-              <article key={guide.slug} className="p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] flex flex-col justify-between space-y-4 transition-colors">
-                <div className="space-y-2">
-                  <span className="text-[11px] font-mono text-[var(--gold)] block">
-                    {guide.isTemplate ? 'Reusable Template' : 'Practical Guide'} &middot;{' '}
-                    <time dateTime={guide.updatedDate}>{guide.updatedDate}</time>
-                  </span>
-                  <h3 className="text-base sm:text-lg font-heading font-semibold text-[var(--text)]">
+              <article
+                key={guide.slug}
+                className="p-5 sm:p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--border-strong)] shadow-[var(--shadow-card)] flex flex-col gap-4 transition-colors min-w-0"
+              >
+                <span className="text-xs font-mono text-[var(--gold)] uppercase tracking-[0.08em] block">
+                  {guide.isTemplate ? 'Reusable Template' : 'Practical Guide'} &middot;{' '}
+                  <time dateTime={guide.updatedDate}>{guide.updatedDate}</time>
+                </span>
+                <div className="space-y-3 min-w-0">
+                  <h3 className="font-heading font-bold text-[var(--text)] leading-[1.3]">
                     <a href={`/guides/${guide.slug}`} className="hover:text-[var(--gold)] transition-colors">
                       {guide.title}
                     </a>
                   </h3>
-                  <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed line-clamp-3">
+                  <p className="text-base text-[var(--text-secondary)] leading-[1.65] line-clamp-3">
                     {guide.directAnswer}
                   </p>
                 </div>
-                <a
-                  href={`/guides/${guide.slug}`}
-                  className="text-xs font-semibold text-[var(--gold)] hover:underline pt-3 border-t border-[var(--border-subtle)] inline-flex items-center gap-1.5"
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span>Open Guide</span>
-                </a>
+                <div className="mt-auto pt-4 border-t border-[var(--border-subtle)]">
+                  <a
+                    href={`/guides/${guide.slug}`}
+                    className="min-h-[44px] text-sm font-semibold text-[var(--gold)] hover:underline inline-flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <BookOpen className="w-4 h-4 shrink-0" />
+                    <span>Open Guide</span>
+                  </a>
+                </div>
               </article>
             ))}
           </div>
-        </div>
+        </Container>
       </section>
 
       {/* Sponsored Directory & Pre-Footer Banner Showcase */}
       {renderBeforeFooter}
 
-      {/* 7. Clean Editorial Footer */}
+      {/* 7. Clean Structured 12-Col Editorial Footer */}
       <motion.footer
         variants={activeSectionVariants}
         initial="hidden"
         whileInView="visible"
         viewport={{ once: true, amount: 0.1 }}
         custom={0}
-        className="w-full pt-12 pb-24 sm:pb-16 text-center text-xs text-[var(--text-muted)] bg-[var(--bg)] border-t border-[var(--border)]"
+        className="w-full pt-16 pb-24 sm:pb-16 text-sm text-[var(--text-muted)] bg-[var(--bg-elevated)] border-t border-[var(--border)]"
       >
-        <div className="editorial-container space-y-4">
-        <div className="max-w-2xl mx-auto text-center text-xs text-[var(--text-secondary)] leading-relaxed px-4">
-          <p>
-            To receive official email briefings when new platforms launch, click{' '}
-            <button
-              type="button"
-              className="text-[var(--gold)] font-semibold cursor-pointer hover:underline"
-              onClick={() => onOpenAuthModal?.('signup')}
-            >
-              Sign In
-            </button>{' '}
-            in the navigation bar.
-          </p>
-        </div>
+        <Container>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 border-b border-[var(--border)]">
+            {/* Brand + Newsletter Briefing Block (4 cols desktop) */}
+            <div className="lg:col-span-4 space-y-4 min-w-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[var(--gold)] text-[var(--gold-ink)] flex items-center justify-center font-heading font-bold text-sm shrink-0">
+                  MRS
+                </div>
+                <div className="min-w-0">
+                  <p className="font-heading font-bold text-base text-[var(--text)] truncate">
+                    {PORTFOLIO_OWNER.fullName}
+                  </p>
+                  <p className="text-xs font-mono text-[var(--text-muted)] truncate">
+                    {PORTFOLIO_OWNER.brandName} · IT &amp; Web Management
+                  </p>
+                </div>
+              </div>
 
-        <nav aria-label="Footer Site Map" className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 text-xs text-[var(--text-secondary)]">
-          <a href="/about" className="hover:text-[var(--gold)] transition-colors">
-            About
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="/services" className="hover:text-[var(--gold)] transition-colors">
-            Services ({(profile.whatICanHelpWith || []).length})
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="/platforms" className="hover:text-[var(--gold)] transition-colors">
-            Platforms ({(profile.projects || []).length})
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="/updates" className="hover:text-[var(--gold)] transition-colors">
-            Lab Updates
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="/guides" className="hover:text-[var(--gold)] transition-colors">
-            Guides ({SITE_COUNTS.guides})
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="/contact" className="hover:text-[var(--gold)] transition-colors">
-            Contact
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="/disclosure" className="hover:text-[var(--gold)] transition-colors">
-            Sponsored Partners
-          </a>
-        </nav>
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-prose">
+                To receive official email briefings when new platforms launch, click{' '}
+                <button
+                  type="button"
+                  className="text-[var(--gold)] font-semibold cursor-pointer hover:underline"
+                  onClick={() => onOpenAuthModal?.('signup')}
+                >
+                  Sign In
+                </button>{' '}
+                in the navigation bar or subscribe below.
+              </p>
 
-        {/* Real Semantic Trust Pages + Interactive Governance Modals */}
-        <nav aria-label="Trust &amp; Policies" className="flex flex-wrap items-center justify-center gap-2 sm:gap-3.5 text-[11px] sm:text-xs text-[var(--text-muted)] pt-1">
-          <a href="/privacy" className="hover:text-[var(--gold)] transition-colors">
-            Privacy Policy
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="/terms" className="hover:text-[var(--gold)] transition-colors">
-            Terms of Service
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="/data-deletion" className="hover:text-[var(--gold)] transition-colors">
-            Data Deletion
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="/disclosure" className="hover:text-[var(--gold)] transition-colors">
-            Advertising &amp; Partner Disclosure
-          </a>
-          <span aria-hidden="true">·</span>
-          <button
-            type="button"
-            onClick={() => {
-              setActivePolicyTab('verification-policy');
-              setShowPoliciesModal(true);
-            }}
-            className="hover:text-[var(--gold)] transition-colors cursor-pointer"
-          >
-            Biometric Standards
-          </button>
-          <span aria-hidden="true">·</span>
-          <button
-            type="button"
-            onClick={() => {
-              setActivePolicyTab('ai-ethics-policy');
-              setShowPoliciesModal(true);
-            }}
-            className="hover:text-[var(--gold)] transition-colors cursor-pointer"
-          >
-            AI Ethics
-          </button>
-          <PWAInstallButton variant="footer" />
-        </nav>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onOpenAuthModal?.('signup')}
+                  className="h-12 px-5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-sm font-semibold text-[var(--gold)] inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap transition-colors"
+                >
+                  <Mail className="w-4 h-4 shrink-0" />
+                  <span>Subscribe to Briefings</span>
+                </button>
+                <PWAInstallButton variant="footer" />
+              </div>
+            </div>
 
-        {/* Verified Public Social Profiles (matching Organization.sameAs) */}
-        <nav aria-label="Verified Public Social Profiles" className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-[var(--text-muted)]">
-          <a href={sanitizeSafeHref(profile.socials.gravatarUrl) || 'https://gravatar.com/mrxshahin'} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--gold)]">
-            Gravatar
-          </a>
-          <a href={sanitizeSafeHref(profile.socials.linkedinUrl) || 'https://www.linkedin.com/in/mrmahbubur'} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--gold)]">
-            LinkedIn
-          </a>
-          <a href={sanitizeSafeHref(profile.socials.githubUrl) || 'https://github.com/mrmahbubur'} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--gold)]">
-            GitHub
-          </a>
-          <a href={sanitizeSafeHref(profile.socials.xUrl) || 'https://x.com/Mrshahinx'} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--gold)]">
-            X
-          </a>
-          <a href={sanitizeSafeHref(profile.socials.blueskyUrl) || 'https://bsky.app/profile/mrxshahin.bsky.social'} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--gold)]">
-            Bluesky
-          </a>
-          <a href={sanitizeSafeHref(profile.socials.wordpressUrl) || 'https://mrxshahin.wordpress.com'} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--gold)]">
-            WordPress
-          </a>
-          <a href="https://mrxshahin.blogspot.com/" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--gold)]">
-            Blogger
-          </a>
-        </nav>
+            {/* 3 Link Columns (8 cols desktop, 2 cols on mobile) */}
+            <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-6 lg:gap-8 min-w-0">
+              <div className="space-y-3 min-w-0">
+                <h3 className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--gold)] font-semibold">
+                  Portfolio
+                </h3>
+                <nav aria-label="Footer Site Map" className="flex flex-col gap-1 text-sm text-[var(--text-secondary)]">
+                  <a href="/about" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    About
+                  </a>
+                  <a href="/services" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    Services ({(profile.whatICanHelpWith || []).length})
+                  </a>
+                  <a href="/platforms" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    Platforms ({(profile.projects || []).length})
+                  </a>
+                  <a href="/updates" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    Lab Updates
+                  </a>
+                  <a href="/guides" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    Guides ({SITE_COUNTS.guides})
+                  </a>
+                  <a href="/contact" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    Contact
+                  </a>
+                </nav>
+              </div>
 
-        <p className="text-xs text-[var(--text-muted)] pt-1">
-          {backendPolicies?.copyrightText ||
-            `© 2024–${new Date().getFullYear()} M R S · IT Support Professional & Web Manager`}
-          {' · '}
-          Last updated:{' '}
-          <time dateTime={SITE_LAST_UPDATED_ISO}>{SITE_LAST_UPDATED_HUMAN}</time>
-        </p>
-        </div>
+              <div className="space-y-3 min-w-0">
+                <h3 className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--gold)] font-semibold">
+                  Verified Profiles
+                </h3>
+                <nav aria-label="Verified Public Social Profiles" className="flex flex-col gap-1 text-sm text-[var(--text-secondary)]">
+                  <a href={sanitizeSafeHref(profile.socials.gravatarUrl) || 'https://gravatar.com/mrxshahin'} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    Gravatar
+                  </a>
+                  <a href={sanitizeSafeHref(profile.socials.linkedinUrl) || 'https://www.linkedin.com/in/mrmahbubur'} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    LinkedIn
+                  </a>
+                  <a href={sanitizeSafeHref(profile.socials.githubUrl) || 'https://github.com/mrmahbubur'} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    GitHub
+                  </a>
+                  <a href={sanitizeSafeHref(profile.socials.xUrl) || 'https://x.com/Mrshahinx'} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    X
+                  </a>
+                  <a href={sanitizeSafeHref(profile.socials.blueskyUrl) || 'https://bsky.app/profile/mrxshahin.bsky.social'} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    Bluesky
+                  </a>
+                  <a href={sanitizeSafeHref(profile.socials.wordpressUrl) || 'https://mrxshahin.wordpress.com'} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    WordPress
+                  </a>
+                  <a href="https://mrxshahin.blogspot.com/" target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    Blogger
+                  </a>
+                </nav>
+              </div>
+
+              <div className="col-span-2 sm:col-span-1 space-y-3 min-w-0">
+                <h3 className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--gold)] font-semibold">
+                  Trust &amp; Standards
+                </h3>
+                <nav aria-label="Trust &amp; Policies" className="flex flex-col gap-1 text-sm text-[var(--text-secondary)]">
+                  <a href="/disclosure" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                    Advertising &amp; Partner Disclosure
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActivePolicyTab('verification-policy');
+                      setShowPoliciesModal(true);
+                    }}
+                    className="min-h-[44px] inline-flex items-center text-left hover:text-[var(--gold)] transition-colors cursor-pointer"
+                  >
+                    Biometric Standards
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActivePolicyTab('ai-ethics-policy');
+                      setShowPoliciesModal(true);
+                    }}
+                    className="min-h-[44px] inline-flex items-center text-left hover:text-[var(--gold)] transition-colors cursor-pointer"
+                  >
+                    AI Ethics
+                  </button>
+                </nav>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Bar: Copyright Left, Privacy / Terms / Data Deletion Right (Stacked & Centered on Mobile) */}
+          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left text-xs text-[var(--text-muted)]">
+            <p>
+              {backendPolicies?.copyrightText ||
+                `© 2024–${new Date().getFullYear()} M R S · IT Support Professional & Web Manager`}
+              {' · '}
+              Last updated:{' '}
+              <time dateTime={SITE_LAST_UPDATED_ISO}>{SITE_LAST_UPDATED_HUMAN}</time>
+            </p>
+
+            <nav aria-label="Legal Links" className="flex flex-wrap items-center justify-center gap-4 text-xs text-[var(--text-secondary)]">
+              <a href="/privacy" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                Privacy Policy
+              </a>
+              <a href="/terms" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                Terms of Service
+              </a>
+              <a href="/data-deletion" className="min-h-[44px] inline-flex items-center hover:text-[var(--gold)] transition-colors">
+                Data Deletion
+              </a>
+            </nav>
+          </div>
+        </Container>
       </motion.footer>
 
-      {/* Project Lightbox / Full Preview Modal */}
+      {/* Project Lightbox / Full Preview Modal (z-[70]) */}
       {inspectedProject && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="project-lightbox-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
           onClick={(e) => {
             if (e.target === e.currentTarget) setInspectedProject(null);
           }}
@@ -2425,7 +2414,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
           <div className="relative w-full max-w-2xl rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-panel)] overflow-hidden animate-scaleUp">
             <div className="flex items-center justify-between px-6 py-4 bg-[var(--bg-elevated)] border-b border-[var(--border)]">
               <div className="min-w-0 pr-4">
-                <span className="text-[11px] font-mono text-[var(--gold)] block">
+                <span className="text-xs font-mono text-[var(--gold)] block">
                   {inspectedProject.badge || inspectedProject.category || 'Verified Platform'}
                 </span>
                 <h3
@@ -2439,7 +2428,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                 type="button"
                 onClick={() => setInspectedProject(null)}
                 aria-label="Close project preview"
-                className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors inline-flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2456,10 +2445,10 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                  <h4 className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--text-muted)]">
                     Platform Overview &amp; Architecture
                   </h4>
-                  <span className="text-[11px] font-mono text-[var(--gold)] truncate">
+                  <span className="text-xs font-mono text-[var(--gold)] truncate">
                     {(() => {
                       try {
                         return new URL(sanitizeSafeHref(inspectedProject.link) || 'https://gravatar.com/mrxshahin').hostname.replace(/^www\./, '');
@@ -2469,19 +2458,19 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                     })()}
                   </span>
                 </div>
-                <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+                <p className="text-base text-[var(--text-secondary)] leading-[1.65] max-w-prose">
                   {inspectedProject.description}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-4 border-t border-[var(--border-subtle)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[var(--border-subtle)]">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onSectionClick?.(inspectedProject.id)}
-                    className="px-3.5 py-2 rounded-lg bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-medium text-[var(--gold)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] px-4 rounded-xl bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-medium text-[var(--gold)] transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
-                    <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                    <Volume2 className="w-4 h-4 shrink-0" />
                     <span>Narrate</span>
                   </button>
 
@@ -2493,9 +2482,9 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                         setInspectedProject(null);
                         onAskAboutProject(proj);
                       }}
-                      className="px-3.5 py-2 rounded-lg bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[44px] px-4 rounded-xl bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text)] hover:text-[var(--gold)] transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
+                      <Sparkles className="w-4 h-4 text-[var(--gold)] shrink-0" />
                       <span>Ask Camellia AI</span>
                     </button>
                   )}
@@ -2507,9 +2496,9 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                       setCopiedProjectUrl(true);
                       setTimeout(() => setCopiedProjectUrl(false), 2000);
                     }}
-                    className="px-3 py-2 rounded-lg bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] px-4 rounded-xl bg-[var(--bg)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
-                    {copiedProjectUrl ? <Check className="w-3.5 h-3.5 text-[var(--success-text)] shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
+                    {copiedProjectUrl ? <Check className="w-4 h-4 text-[var(--success-text)] shrink-0" /> : <Copy className="w-4 h-4 shrink-0" />}
                     <span>{copiedProjectUrl ? 'Copied' : 'Copy URL'}</span>
                   </button>
                 </div>
@@ -2519,10 +2508,10 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   data-allow-navigation="true"
-                  className="px-5 py-2 rounded-lg bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs font-semibold transition-colors flex items-center gap-2 ml-auto"
+                  className="h-12 px-6 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-sm font-semibold transition-colors inline-flex items-center gap-2 ml-auto whitespace-nowrap"
                 >
                   <span>Visit Live Platform</span>
-                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  <ExternalLink className="w-4 h-4 shrink-0" />
                 </a>
               </div>
             </div>
