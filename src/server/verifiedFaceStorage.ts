@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import nodemailer from 'nodemailer';
 import { escapeHtml, sanitizeEmailSubject } from './emailSanitizer.ts';
 import { serverConfig } from './config.ts';
+import { sendSmtpMailSafely } from './smtpMailer.ts';
 
 export interface VerifiedFaceRecord {
   id: string;
@@ -142,16 +142,7 @@ async function sendVerificationNotificationEmail(
     return false;
   }
 
-  try {
-    const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
-      auth: { user: gmailUser, pass: gmailPass },
-      tls: { rejectUnauthorized: false },
-    });
-
-    const cid = `captured_face_${record.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const cid = `captured_face_${record.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
     const subject = sanitizeEmailSubject(
       `[Person Verified] Face Photo Captured & Stored (${record.country || 'Visitor'} · ID: ${record.id})`
     );
@@ -248,7 +239,8 @@ async function sendVerificationNotificationEmail(
 </html>
 `;
 
-    await transporter.sendMail({
+  const sendRes = await sendSmtpMailSafely(
+    {
       from: `"M R S Verification System" <${gmailUser}>`,
       to: OWNER_EMAIL,
       subject,
@@ -261,14 +253,14 @@ async function sendVerificationNotificationEmail(
           cid,
         },
       ],
-    });
+    },
+    'VerifiedFaceStorage'
+  );
 
+  if (sendRes.ok) {
     console.info(`[VerifiedFaceStorage] Email notification sent successfully to ${OWNER_EMAIL} for verified person ${record.id}.`);
-    return true;
-  } catch (err: any) {
-    console.error('[VerifiedFaceStorage] Error sending verification email:', err?.message || err);
-    return false;
   }
+  return sendRes.ok;
 }
 
 /**

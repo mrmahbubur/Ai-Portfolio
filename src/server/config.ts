@@ -18,6 +18,26 @@ const RUNTIME_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
 const rawNodeEnv = (process.env.NODE_ENV || 'development').trim().toLowerCase();
 const parsedSqlSslMode = parseSqlSslMode(process.env.SQL_SSL);
 
+function sanitizeGmailAppPassword(raw: string | undefined): string {
+  const cleaned = (raw || '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .replace(/\s+/g, '');
+  if (!cleaned) return '';
+  if (/^(MY_GMAIL_APP_PASSWORD|YOUR_APP_PASSWORD|YOUR_GMAIL_APP_PASSWORD|PLACEHOLDER|CHANGEME)$/i.test(cleaned)) {
+    return '';
+  }
+  return cleaned;
+}
+
+function sanitizeEnvEmail(raw: string | undefined, fallback: string): string {
+  const cleaned = (raw || '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .replace(/\s+/g, '');
+  return cleaned || fallback;
+}
+
 export const serverConfig = {
   nodeEnv: rawNodeEnv,
   isProduction: rawNodeEnv === 'production',
@@ -32,16 +52,16 @@ export const serverConfig = {
     process.env.GRAVATAR_BEARER_TOKEN ||
     ''
   ).trim(),
-  gmailUser: (process.env.GMAIL_USER || process.env.SMTP_USER || 'mr216873@gmail.com').trim(),
-  gmailAppPassword: (
+  gmailUser: sanitizeEnvEmail(process.env.GMAIL_USER || process.env.SMTP_USER, 'mr216873@gmail.com'),
+  gmailAppPassword: sanitizeGmailAppPassword(
     process.env.GMAIL_APP_PASSWORD ||
-    process.env.SMTP_PASS ||
-    process.env.GMAIL_PASSWORD ||
-    ''
-  )
-    .trim()
-    .replace(/\s+/g, ''),
-  gmailRecipient: (process.env.GMAIL_RECIPIENT || process.env.GMAIL_USER || 'mr216873@gmail.com').trim(),
+      process.env.SMTP_PASS ||
+      process.env.GMAIL_PASSWORD
+  ),
+  gmailRecipient: sanitizeEnvEmail(
+    process.env.GMAIL_RECIPIENT || process.env.GMAIL_USER || process.env.SMTP_USER,
+    'mr216873@gmail.com'
+  ),
   adminSecret: (process.env.ADMIN_SECRET || '').trim(),
   adminKey: (process.env.ADMIN_KEY || '').trim(),
   sessionSecret: (

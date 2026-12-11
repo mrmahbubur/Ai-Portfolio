@@ -1,8 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import nodemailer, { type Transporter } from 'nodemailer';
+import { type Transporter } from 'nodemailer';
 import { escapeHtml, safeEmailHref, sanitizeEmailSubject, stripHtmlTags } from './emailSanitizer.ts';
 import { serverConfig } from './config.ts';
+import { sendSmtpMailSafely } from './smtpMailer.ts';
 
 export interface SubscriberRecord {
   email: string;
@@ -493,30 +494,34 @@ export async function dispatchUpdateNotificationToSubscribers(
   let sentCount = 0;
   const gmailUser = serverConfig.gmailUser || 'mr216873@gmail.com';
 
-  if (transporter && subscribers.length > 0) {
+  if (subscribers.length > 0) {
     for (const sub of subscribers) {
-      try {
-        const emailContent = formatProjectUpdateEmail({
-          title: update.title,
-          category: update.category || 'Platform Update',
-          description: update.description,
-          siteUrl: update.siteUrl,
-          badge: update.badge || 'NEW UPDATE',
-          tags: update.tags || [],
-          customNote: update.customNote,
-          recipientName: sub.name,
-        });
+      const emailContent = formatProjectUpdateEmail({
+        title: update.title,
+        category: update.category || 'Platform Update',
+        description: update.description,
+        siteUrl: update.siteUrl,
+        badge: update.badge || 'NEW UPDATE',
+        tags: update.tags || [],
+        customNote: update.customNote,
+        recipientName: sub.name,
+      });
 
-        await transporter.sendMail({
+      const sendRes = await sendSmtpMailSafely(
+        {
           from: `"Camellia (M R S Assistant)" <${gmailUser}>`,
           to: sub.email,
           subject: sanitizeEmailSubject(emailContent.subject),
           text: emailContent.text,
           html: emailContent.html,
-        });
+        },
+        'AutoUpdate',
+        { customTransporter: transporter }
+      );
+      if (sendRes.ok) {
         sentCount++;
-      } catch (err) {
-        console.warn(`[AutoUpdate] Failed to send update email to ${sub.email}:`, err);
+      } else if (sendRes.authRejected || sendRes.unconfigured) {
+        break;
       }
     }
   }

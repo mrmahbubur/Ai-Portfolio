@@ -468,12 +468,12 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                 <span>@{gravatarHandle}</span>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <h1 className="font-heading font-bold tracking-tight text-[var(--text)]">
                   {profile.ownerName || 'M R S'}
                 </h1>
-                <p className="text-lg sm:text-xl lg:text-2xl font-heading font-semibold text-[var(--gold)] leading-snug max-w-2xl">
-                  {profile.roleTitle}
+                <p className="text-sm sm:text-base lg:text-lg font-medium text-[var(--gold)] leading-relaxed max-w-2xl">
+                  {(profile.roleTitle || '').replace(/\s*\|\s*/g, ' · ')}
                 </p>
               </div>
 

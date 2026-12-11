@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import nodemailer from 'nodemailer';
 import { escapeHtml, sanitizeEmailSubject } from './emailSanitizer.ts';
 import { serverConfig } from './config.ts';
+import { sendSmtpMailSafely } from './smtpMailer.ts';
 
 export interface SitePolicyItem {
   id: string;
@@ -288,21 +288,12 @@ async function sendAnnualUpdateEmail(manifest: SitePoliciesManifest, updateType:
     return false;
   }
 
-  try {
-    const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
-      auth: { user: gmailUser, pass: gmailPass },
-      tls: { rejectUnauthorized: false },
-    });
+  const subject = sanitizeEmailSubject(
+    `[Annual Site Governance] Automatic Policy & Copyright Update Applied for ${manifest.effectiveYear}`
+  );
+  const policyTitles = Object.values(manifest.policies).map(p => `• ${p.title} (v${p.version})`).join('\n');
 
-    const subject = sanitizeEmailSubject(
-      `[Annual Site Governance] Automatic Policy & Copyright Update Applied for ${manifest.effectiveYear}`
-    );
-    const policyTitles = Object.values(manifest.policies).map(p => `• ${p.title} (v${p.version})`).join('\n');
-
-    const htmlBody = `
+  const htmlBody = `
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"></head>
@@ -329,27 +320,28 @@ async function sendAnnualUpdateEmail(manifest: SitePoliciesManifest, updateType:
     </ul>
 
     <p style="font-size:11.5px;color:#71717A;margin-top:24px;border-top:1px solid rgba(255,255,255,0.08);padding-top:14px;">
-      Action executed autonomously by M R S Backend Annual Governance Service. Portfolio owner: ${escapeHtml(manifest.ownerEmail)}.
+      Action executed autonomously by M R S Backend Annual Governance Service (${escapeHtml(updateType)}). Portfolio owner: ${escapeHtml(manifest.ownerEmail)}.
     </p>
   </div>
 </body>
 </html>
 `;
 
-    await transporter.sendMail({
+  const result = await sendSmtpMailSafely(
+    {
       from: `"M R S Site Governance" <${gmailUser}>`,
       to: OWNER_EMAIL,
       subject,
       text: `Automated Annual Policy & Copyright Update Applied for ${manifest.effectiveYear}\n\nCopyright: ${manifest.copyrightText}\n\nUpdated Policies:\n${policyTitles}\n\nAll changes are now active live on the website.`,
       html: htmlBody,
-    });
+    },
+    'AnnualUpdate'
+  );
 
+  if (result.ok) {
     console.info(`[AnnualUpdate] Notification email sent successfully to ${OWNER_EMAIL} for year ${manifest.effectiveYear}.`);
-    return true;
-  } catch (err: any) {
-    console.error('[AnnualUpdate] Failed to send annual update email:', err?.message || err);
-    return false;
   }
+  return result.ok;
 }
 
 export function deduplicateAnnualUpdateLogs(logs: AnnualUpdateLog[]): AnnualUpdateLog[] {

@@ -3,7 +3,6 @@ import fs from "fs";
 import http from "http";
 import path from "path";
 import crypto from "crypto";
-import nodemailer, { type Transporter } from "nodemailer";
 import { WebSocketServer, WebSocket } from "ws";
 import { GoogleGenAI, HarmCategory, HarmBlockThreshold, ThinkingLevel, Modality, type Content, type Part, type LiveServerMessage } from "@google/genai";
 import { requireAuth, AuthRequest } from "./src/middleware/auth.ts";
@@ -60,6 +59,7 @@ import {
   revokeAccountSessionToken,
 } from "./src/server/accounts.ts";
 import { serverConfig, hasValidGeminiKey, isSqlConfigured } from "./src/server/config.ts";
+import { getSmtpTransporter, sendSmtpMailSafely, getSmtpHealthStatus } from "./src/server/smtpMailer.ts";
 import {
   inquirySchema,
   signupSchema,
@@ -316,32 +316,7 @@ app.use(express.json({ limit: "10mb" }));
 app.use(payloadSanitizer);
 app.use(adaptiveRateLimiter);
 
-// Lazy Gmail SMTP Transporter
-let smtpTransporter: Transporter | null = null;
-function getSmtpTransporter(): Transporter | null {
-  const gmailUser = serverConfig.gmailUser || "mr216873@gmail.com";
-  const gmailPass = serverConfig.gmailAppPassword;
-
-  if (!gmailPass) {
-    return null;
-  }
-
-  if (!smtpTransporter) {
-    smtpTransporter = nodemailer.createTransport({
-      host: "smtp.gmail.com",
-      port: 465,
-      secure: true,
-      auth: {
-        user: gmailUser,
-        pass: gmailPass,
-      },
-      tls: {
-        rejectUnauthorized: false,
-      },
-    });
-  }
-  return smtpTransporter;
-}
+// SMTP transporter & auth circuit breaker are managed in ./src/server/smtpMailer.ts
 
 // Lazy Google Gen AI helper with telemetry header
 let aiClient: GoogleGenAI | null = null;
@@ -412,11 +387,14 @@ function extractGroundingSources(candidate: any): Array<{ title?: string; uri?: 
 
 // Liveness & Health Checks (/health, /api/health, /ready)
 app.get(["/health", "/api/health"], (req, res) => {
+  const smtpHealth = getSmtpHealthStatus();
   res.json({
     status: "ok",
     uptimeSeconds: Math.round(process.uptime()),
     hasKey: hasValidGeminiKey(),
-    smtpConfigured: Boolean(serverConfig.gmailAppPassword),
+    smtpConfigured: smtpHealth.smtpConfigured,
+    smtpAuthValid: smtpHealth.smtpAuthValid,
+    smtpStatus: smtpHealth.smtpStatus,
     sqlConfigured: isSqlConfigured(),
     destinationEmail: serverConfig.gmailRecipient,
   });
@@ -2230,21 +2208,23 @@ Dispatched automatically from your M R S Portfolio Backend.
   `;
 
   if (transporter) {
-    try {
-      const sent = await transporter.sendMail({
+    const sendRes = await sendSmtpMailSafely(
+      {
         from: `"MRS Portfolio Concierge" <${gmailUser}>`,
         to: destinationEmail,
         subject: safeSubjectHeader,
         text: textContent,
         html: htmlContent,
         attachments: attachments.length > 0 ? attachments : undefined,
-      });
-      console.log(`[CV Download Alert] Dispatched comprehensive device & geo telemetry email to ${destinationEmail}, ID: ${sent.messageId}`);
-    } catch (mailErr) {
-      console.error(`[CV Download Alert Error] Failed to send email via SMTP:`, mailErr);
+      },
+      "CV Download Alert",
+      { customTransporter: transporter }
+    );
+    if (sendRes.ok) {
+      console.log(`[CV Download Alert] Dispatched comprehensive device & geo telemetry email to ${destinationEmail}, ID: ${sendRes.messageId}`);
     }
   } else {
-    console.log(`[CV Download Telemetry] SMTP pending. Downloader details: IP=${info.ip}, Country=${geo?.country}, Device=${parsed.deviceType}, OS=${parsed.os}, Browser=${parsed.browser}, HasFaceCapture=${hasFaceCapture}`);
+    console.log(`[CV Download Telemetry] SMTP pending/paused. Downloader details: IP=${info.ip}, Country=${geo?.country}, Device=${parsed.deviceType}, OS=${parsed.os}, Browser=${parsed.browser}, HasFaceCapture=${hasFaceCapture}`);
   }
 }
 
@@ -3474,14 +3454,14 @@ app.post("/api/inquiries", async (req, res) => {
       })
     );
 
-    const transporter = getSmtpTransporter();
+    const transporter = getSmtpTransporter({ allowRetryAfterAuthError: true });
     let smtpDelivered = false;
     let smtpMessageId = "";
     let smtpError: string | null = null;
 
     if (transporter) {
-      try {
-        const info = await transporter.sendMail({
+      const sendRes = await sendSmtpMailSafely(
+        {
           from: `"MRS Portfolio Concierge" <${gmailUser}>`,
           to: destinationEmail,
           replyTo: senderEmail,
@@ -3523,13 +3503,16 @@ app.post("/api/inquiries", async (req, res) => {
               </div>
             </div>
           `,
-        });
+        },
+        "Gmail SMTP",
+        { customTransporter: transporter }
+      );
+      if (sendRes.ok) {
         smtpDelivered = true;
-        smtpMessageId = info.messageId;
-        console.log(`[Gmail SMTP] Successfully delivered inquiry ${info.messageId} to ${destinationEmail}`);
-      } catch (err: any) {
-        smtpError = err?.message || String(err);
-        console.error(`[Gmail SMTP Error] Failed to send email:`, err);
+        smtpMessageId = sendRes.messageId || "";
+        console.log(`[Gmail SMTP] Successfully delivered inquiry ${smtpMessageId} to ${destinationEmail}`);
+      } else {
+        smtpError = sendRes.error || "SMTP dispatch unavailable";
       }
     } else {
       console.log(`[Gmail SMTP] Transporter not initialized (GMAIL_APP_PASSWORD pending). Direct routing acknowledgment for ${destinationEmail}`);
@@ -3631,20 +3614,20 @@ app.post("/api/auth/signup", async (req, res) => {
     const transporter = getSmtpTransporter();
     let welcomeEmailSent = false;
     if (transporter) {
-      try {
-        const gmailUser = serverConfig.gmailUser;
-        const emailContent = formatWelcomeSubscriberEmail(result.user.email, result.user.displayName, siteUrl);
-        await transporter.sendMail({
+      const gmailUser = serverConfig.gmailUser;
+      const emailContent = formatWelcomeSubscriberEmail(result.user.email, result.user.displayName, siteUrl);
+      const sendRes = await sendSmtpMailSafely(
+        {
           from: `"Camellia (M R S Assistant)" <${gmailUser}>`,
           to: result.user.email,
           subject: sanitizeEmailSubject(emailContent.subject),
           text: emailContent.text,
           html: emailContent.html,
-        });
-        welcomeEmailSent = true;
-      } catch (mailErr) {
-        console.warn("[Auth] Welcome confirmation email dispatch notice:", mailErr);
-      }
+        },
+        "Auth",
+        { customTransporter: transporter }
+      );
+      welcomeEmailSent = sendRes.ok;
     }
 
     // Non-fatal SQL user sync if configured
@@ -4097,20 +4080,20 @@ app.post("/api/subscribers", async (req, res) => {
     const transporter = getSmtpTransporter();
     let welcomeEmailSent = false;
     if (transporter) {
-      try {
-        const gmailUser = serverConfig.gmailUser;
-        const emailContent = formatWelcomeSubscriberEmail(subscriber.email, subscriber.name, siteUrl);
-        await transporter.sendMail({
+      const gmailUser = serverConfig.gmailUser;
+      const emailContent = formatWelcomeSubscriberEmail(subscriber.email, subscriber.name, siteUrl);
+      const sendRes = await sendSmtpMailSafely(
+        {
           from: `"Camellia (M R S Assistant)" <${gmailUser}>`,
           to: subscriber.email,
           subject: sanitizeEmailSubject(emailContent.subject),
           text: emailContent.text,
           html: emailContent.html,
-        });
-        welcomeEmailSent = true;
-      } catch (mailErr) {
-        console.warn("[Subscribers] Welcome email delivery notice:", mailErr);
-      }
+        },
+        "Subscribers",
+        { customTransporter: transporter }
+      );
+      welcomeEmailSent = sendRes.ok;
     }
 
     res.json({
@@ -4178,7 +4161,7 @@ app.post("/api/subscribers/test-email", async (req, res) => {
       typeof name === "string" ? stripHtmlTags(stripCrlf(name, 100)).slice(0, 100) || undefined : undefined;
 
     const siteUrl = resolveSiteUrl(req);
-    const transporter = getSmtpTransporter();
+    const transporter = getSmtpTransporter({ allowRetryAfterAuthError: true });
     const gmailUser = serverConfig.gmailUser || "mr216873@gmail.com";
 
     // Customized update announcement featuring this site link ONLY
@@ -4196,18 +4179,31 @@ app.post("/api/subscribers/test-email", async (req, res) => {
     const emailContent = formatProjectUpdateEmail(sampleProject);
 
     if (transporter) {
-      await transporter.sendMail({
-        from: `"Camellia (M R S Assistant)" <${gmailUser}>`,
-        to: cleanTargetEmail,
-        subject: sanitizeEmailSubject(`[Update Preview] ${emailContent.subject}`),
-        text: emailContent.text,
-        html: emailContent.html,
-      });
+      const sendRes = await sendSmtpMailSafely(
+        {
+          from: `"Camellia (M R S Assistant)" <${gmailUser}>`,
+          to: cleanTargetEmail,
+          subject: sanitizeEmailSubject(`[Update Preview] ${emailContent.subject}`),
+          text: emailContent.text,
+          html: emailContent.html,
+        },
+        "TestEmail",
+        { customTransporter: transporter }
+      );
+      if (sendRes.ok) {
+        return res.json({
+          success: true,
+          delivered: true,
+          siteUrl,
+          message: `Customized Camellia (M R S Assistant) update email dispatched to ${cleanTargetEmail}!`,
+        });
+      }
       return res.json({
         success: true,
-        delivered: true,
+        delivered: false,
         siteUrl,
-        message: `Customized Camellia (M R S Assistant) update email dispatched to ${cleanTargetEmail}!`,
+        message: sendRes.error || "SMTP delivery failed; email preview generated instead.",
+        preview: emailContent,
       });
     }
 
@@ -4275,29 +4271,32 @@ app.post("/api/subscribers/broadcast", requireAdminAuthorization, async (req, re
 
     if (transporter) {
       for (const subscriber of subscribers) {
-        try {
-          // Strictly this site link only
-          const emailContent = formatProjectUpdateEmail({
-            title: cleanTitle,
-            category: cleanCategory,
-            description: cleanDescription,
-            siteUrl,
-            badge: cleanBadge,
-            tags: cleanTags,
-            customNote: cleanCustomNote,
-            recipientName: subscriber.name,
-          });
+        const emailContent = formatProjectUpdateEmail({
+          title: cleanTitle,
+          category: cleanCategory,
+          description: cleanDescription,
+          siteUrl,
+          badge: cleanBadge,
+          tags: cleanTags,
+          customNote: cleanCustomNote,
+          recipientName: subscriber.name,
+        });
 
-          await transporter.sendMail({
+        const sendRes = await sendSmtpMailSafely(
+          {
             from: `"Camellia (M R S Assistant)" <${gmailUser}>`,
             to: subscriber.email,
             subject: sanitizeEmailSubject(emailContent.subject),
             text: emailContent.text,
             html: emailContent.html,
-          });
+          },
+          "Broadcast",
+          { customTransporter: transporter }
+        );
+        if (sendRes.ok) {
           sentCount++;
-        } catch (err) {
-          console.warn(`[Broadcast] Failed to send email to ${subscriber.email}:`, err);
+        } else if (sendRes.authRejected || sendRes.unconfigured) {
+          break;
         }
       }
     }
@@ -4495,17 +4494,21 @@ app.post("/api/promo/broadcast-digest", requireAdminAuthorization, async (req, r
     let sentCount = 0;
     if (transporter && subscribers.length > 0) {
       for (const subscriber of subscribers) {
-        try {
-          await transporter.sendMail({
+        const sendRes = await sendSmtpMailSafely(
+          {
             from: `"Camellia (M R S Assistant)" <${gmailUser}>`,
             to: subscriber.email,
             subject: sanitizeEmailSubject(digest.subject),
             text: digest.text,
             html: digest.html,
-          });
+          },
+          "PromoBroadcast",
+          { customTransporter: transporter }
+        );
+        if (sendRes.ok) {
           sentCount++;
-        } catch (err) {
-          console.warn(`[PromoBroadcast] Failed to send to ${subscriber.email}:`, err);
+        } else if (sendRes.authRejected || sendRes.unconfigured) {
+          break;
         }
       }
     }

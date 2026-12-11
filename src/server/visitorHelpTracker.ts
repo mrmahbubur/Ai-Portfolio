@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import nodemailer, { type Transporter } from 'nodemailer';
+import { type Transporter } from 'nodemailer';
 import { getVerifiedFacesLog } from './verifiedFaceStorage.ts';
 import { getAllSubscribers } from './subscribers.ts';
 import { getAllAccountsCount } from './accounts.ts';
@@ -9,6 +9,7 @@ import { getCurrentPolicies } from './annualUpdateEngine.ts';
 import { getAssistantSyncStatus } from './assistantBridge.ts';
 import { escapeHtml, sanitizeEmailSubject } from './emailSanitizer.ts';
 import { serverConfig } from './config.ts';
+import { getSmtpCredentialFingerprint, sendSmtpMailSafely } from './smtpMailer.ts';
 
 export interface VisitorHelpRecord {
   trackingNumber: string; // e.g. "MRS-AID-10001"
@@ -63,7 +64,8 @@ export interface MonthlyReportLog {
   sentAt: string;
   recipient: string;
   totalRecordsInReport: number;
-  status: 'sent' | 'fallback_logged';
+  status: 'sent' | 'fallback_logged' | 'auth_failed';
+  credentialFingerprint?: string;
 }
 
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -910,6 +912,24 @@ Direct recipient: mr216873@gmail.com
   };
 }
 
+function hasActivityInMonth(monthKey: string): boolean {
+  if (helpHistoryCache.some((r) => r.monthKey === monthKey)) return true;
+  if (inquiriesCache.some((r) => r.monthKey === monthKey)) return true;
+  if (cvDownloadsCache.some((r) => r.monthKey === monthKey)) return true;
+  if (getVerifiedFacesLog(monthKey).length > 0) return true;
+  return false;
+}
+
+function isMonthAlreadyHandledForCurrentCreds(monthKey: string, fingerprint: string): boolean {
+  return monthlyReportsCache.some(
+    (r) =>
+      r.monthKey === monthKey &&
+      (r.status === 'sent' ||
+        ((r.status === 'fallback_logged' || r.status === 'auth_failed') &&
+          (r.credentialFingerprint === fingerprint || (!r.credentialFingerprint && fingerprint === 'unconfigured'))))
+  );
+}
+
 /**
  * Dispatches the ALL-IN-ONE monthly report to mr216873@gmail.com
  * Strictly guarantees execution ONCE A MONTH unless forced.
@@ -919,7 +939,7 @@ export async function sendMonthlyReport(
   force: boolean = false,
   targetMonth?: string
 ): Promise<{
-  status: 'sent' | 'already_sent' | 'fallback_logged';
+  status: 'sent' | 'already_sent' | 'fallback_logged' | 'auth_failed';
   monthKey: string;
   recipient: string;
   message?: string;
@@ -930,6 +950,7 @@ export async function sendMonthlyReport(
   const now = new Date();
   const currentMonthKey = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
   const monthKey = targetMonth || currentMonthKey;
+  const currentFingerprint = getSmtpCredentialFingerprint();
 
   // Strict Once-in-a-Month Deduplication Check
   if (!force) {
@@ -942,6 +963,15 @@ export async function sendMonthlyReport(
         monthKey,
         recipient: OWNER_EMAIL,
         message: `Monthly report for ${monthKey} has already been sent to ${OWNER_EMAIL}. Strictly dispatched once per month.`,
+      };
+    }
+
+    if (isMonthAlreadyHandledForCurrentCreds(monthKey, currentFingerprint)) {
+      return {
+        status: 'already_sent',
+        monthKey,
+        recipient: OWNER_EMAIL,
+        message: `Monthly report for ${monthKey} has already been logged for the active mail configuration.`,
       };
     }
 
@@ -965,26 +995,31 @@ export async function sendMonthlyReport(
   }
 
   const report = buildMonthlyReportContent(monthKey);
-  let dispatchStatus: 'sent' | 'fallback_logged' = 'fallback_logged';
+  let dispatchStatus: 'sent' | 'fallback_logged' | 'auth_failed' = 'fallback_logged';
 
-  if (transporter) {
-    try {
-      const gmailUser = serverConfig.gmailUser || OWNER_EMAIL;
-      await transporter.sendMail({
-        from: `"M R S Monthly Operations" <${gmailUser}>`,
-        to: OWNER_EMAIL,
-        subject: sanitizeEmailSubject(report.subject),
-        text: report.text,
-        html: report.html,
-      });
-      dispatchStatus = 'sent';
-      console.log(`[HelpTracker] Unified monthly report dispatched to ${OWNER_EMAIL} for ${monthKey}`);
-    } catch (err) {
-      console.warn('[HelpTracker] SMTP dispatch failed, fallback recorded:', err);
-      dispatchStatus = 'fallback_logged';
+  const gmailUser = serverConfig.gmailUser || OWNER_EMAIL;
+  const sendResult = await sendSmtpMailSafely(
+    {
+      from: `"M R S Monthly Operations" <${gmailUser}>`,
+      to: OWNER_EMAIL,
+      subject: sanitizeEmailSubject(report.subject),
+      text: report.text,
+      html: report.html,
+    },
+    'HelpTracker',
+    {
+      allowRetryAfterAuthError: force,
+      customTransporter: transporter,
     }
+  );
+
+  if (sendResult.ok) {
+    dispatchStatus = 'sent';
+    console.log(`[HelpTracker] Unified monthly report dispatched to ${OWNER_EMAIL} for ${monthKey}`);
+  } else if (sendResult.authRejected) {
+    dispatchStatus = 'auth_failed';
   } else {
-    console.log(`[HelpTracker] SMTP not configured, monthly report logged for ${monthKey}`);
+    console.info(`[HelpTracker] Monthly report fallback logged locally for ${monthKey}.`);
     dispatchStatus = 'fallback_logged';
   }
 
@@ -994,6 +1029,7 @@ export async function sendMonthlyReport(
     recipient: OWNER_EMAIL,
     totalRecordsInReport: report.totalRecords,
     status: dispatchStatus,
+    credentialFingerprint: currentFingerprint,
   };
 
   monthlyReportsCache.push(reportLog);
@@ -1004,6 +1040,7 @@ export async function sendMonthlyReport(
     monthKey,
     recipient: OWNER_EMAIL,
     totalRecords: report.totalRecords,
+    message: sendResult.error,
   };
 }
 
@@ -1016,33 +1053,30 @@ export async function checkAndTriggerMonthlyReport(transporter?: Transporter | n
   ensureDataFiles();
   const now = new Date();
   const currentMonthKey = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
-  
+  const currentFingerprint = getSmtpCredentialFingerprint();
+
   // Calculate previous month key
   const prevDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
   const prevMonthKey = `${prevDate.getUTCFullYear()}-${String(prevDate.getUTCMonth() + 1).padStart(2, '0')}`;
 
-  // Check if previous completed month has been sent
-  const prevAlreadySent = monthlyReportsCache.some(
-    (r) => r.monthKey === prevMonthKey && r.status === 'sent'
-  );
+  // Check if previous completed month had actual records and hasn't been handled for current credentials
+  const prevAlreadyHandled = isMonthAlreadyHandledForCurrentCreds(prevMonthKey, currentFingerprint);
 
-  if (!prevAlreadySent && helpHistoryCache.length > 0) {
+  if (!prevAlreadyHandled && hasActivityInMonth(prevMonthKey)) {
     console.log(`[MonthlyReportScheduler] Dispatching completed report for previous month: ${prevMonthKey}`);
     await sendMonthlyReport(transporter, false, prevMonthKey).catch((err) => {
-      console.error('[MonthlyReportScheduler] Error sending previous month report:', err);
+      console.info('[MonthlyReportScheduler] Monthly report check deferred:', err?.message || err);
     });
     return;
   }
 
-  // Check current month: only send on day 1 of month or end of month (day >= 28)
-  const currentAlreadySent = monthlyReportsCache.some(
-    (r) => r.monthKey === currentMonthKey && r.status === 'sent'
-  );
+  // Check current month: only send on day 1 of month or end of month (day >= 28) if there is activity
+  const currentAlreadyHandled = isMonthAlreadyHandledForCurrentCreds(currentMonthKey, currentFingerprint);
 
-  if (!currentAlreadySent && (now.getUTCDate() === 1 || now.getUTCDate() >= 28)) {
+  if (!currentAlreadyHandled && hasActivityInMonth(currentMonthKey) && (now.getUTCDate() === 1 || now.getUTCDate() >= 28)) {
     console.log(`[MonthlyReportScheduler] Dispatching monthly report for ${currentMonthKey}`);
     await sendMonthlyReport(transporter, false, currentMonthKey).catch((err) => {
-      console.error('[MonthlyReportScheduler] Error sending current month report:', err);
+      console.info('[MonthlyReportScheduler] Monthly report check deferred:', err?.message || err);
     });
   }
 }
