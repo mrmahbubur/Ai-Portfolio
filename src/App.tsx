@@ -22,7 +22,6 @@ import { INITIAL_BIO_PROFILE, buildSystemInstructionFromProfile } from './data/d
 import { getExplanationForSection } from './data/explanations';
 import { audioEngine } from './utils/audio';
 import { detectBrowserLanguage, getLanguageByCode, getLocalizedGreeting } from './utils/languages';
-import { generateIntelligentAnswer } from './utils/intelligentQA';
 import { useSiteSettings } from './hooks/useSiteSettings';
 import { useLabUpdates } from './hooks/useLabUpdates';
 import {
@@ -967,10 +966,10 @@ export default function App() {
         });
 
         const data = await response.json().catch(() => ({}));
-        const responseText =
-          (response.ok && data.text) ||
-          data.fallbackText ||
-          generateIntelligentAnswer(prompt, profile, activeLanguage);
+        if (!response.ok || !data?.text) {
+          throw new Error(data?.error || `AI assistant unavailable (HTTP ${response.status})`);
+        }
+        const responseText = data.text;
 
         const assistantMsg: Message = {
           id: `msg-${Date.now()}-mrs`,
@@ -983,15 +982,18 @@ export default function App() {
         setMessages((prev) => [...prev, assistantMsg]);
         await speakText(responseText, undefined, activeLanguage);
       } catch (error) {
-        const fallbackText = generateIntelligentAnswer(prompt, profile, activeLanguage);
+        const errorText =
+          error instanceof Error && error.message
+            ? error.message
+            : 'Camellia is momentarily unavailable. Please try again shortly.';
         const errorMsg: Message = {
           id: `msg-${Date.now()}-error`,
           role: 'assistant',
-          text: fallbackText,
+          text: errorText,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         };
         setMessages((prev) => [...prev, errorMsg]);
-        await speakText(fallbackText, undefined, activeLanguage);
+        await speakText(errorText, undefined, activeLanguage);
       }
     },
     [profile, messages, voiceSettings, speakText, activeLanguage]

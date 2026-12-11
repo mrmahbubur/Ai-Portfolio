@@ -1,5 +1,5 @@
 // Web Audio Engine for Sound FX, Gemini TTS 24kHz PCM Playback, Analyser Nodes, and Web Speech Synthesis
-// Strictly locked to Female Jennifer Voice (Adobe Firefly Acoustic Profile) - Male voices banned across all languages
+// Strictly locked to Authentic Female Kore Acoustic Profile - Male voices banned across all languages
 
 class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -420,19 +420,23 @@ class AudioEngine {
 
       clearTimeout(timeoutId);
 
-      if (sessionId === this.currentSessionId && response.ok) {
-        const data = await response.json();
-        if (data.audioBase64) {
+      if (sessionId === this.currentSessionId) {
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data.audioBase64) {
           options?.onStart?.();
           const played = await this.playAudioData(data.audioBase64, data.format || 'auto', options?.onEnd, sessionId);
           if (played) {
             fallbackToBrowser = false;
             return;
           }
+        } else if (!response.ok) {
+          console.warn('[AudioEngine] Server Kore TTS unavailable:', data?.error || `HTTP ${response.status}`);
         }
       }
-    } catch (_) {
-      // Fast fallback to browser synthesizer
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') {
+        console.warn('[AudioEngine] Neural TTS request failed:', (err as Error)?.message || err);
+      }
     } finally {
       if (this.activeAbortController === abortController) {
         this.activeAbortController = null;

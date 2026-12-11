@@ -321,7 +321,7 @@ export function generateIntelligentAnswer(
       "★ WHAT IS INCLUDED:\n" +
       "1. Concise Project Briefing: Name, category, and core value proposition written by Camellia (M R S Assistant).\n" +
       "2. Signature Audio Note: Dedicated narration transcript articulating the feature in Claude AI female voice.\n" +
-      "3. Full Technical Architecture Breakdown: Engineering stack (e.g. React 18, Vite, Gemini 2.5 Flash, Web Audio API, Cloud Run).\n" +
+      "3. Full Technical Architecture Breakdown: Engineering stack (e.g. React, Vite, Gemini 4 Hydrogen, Web Audio API, Cloud Run).\n" +
       "4. Direct 1-Click Launch Link: Direct access URL to launch the application immediately on this site.\n" +
       "5. Featured Platform & Projects Hub: Instant link to https://mrxshahin.ai.studio/ showcasing live platforms, AI concierge tools, and projects.\n" +
       "6. 100% Free & Open Access Guarantee: Explaining that M R S portfolio is always free to explore without signing in.\n" +

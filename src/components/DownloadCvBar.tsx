@@ -181,7 +181,7 @@ export const DownloadCvBar: React.FC<DownloadCvBarProps> = ({
                             Pass {facePass.verificationId || 'VF-ACTIVE'} ·{' '}
                             {facePass.method === 'gemini_vision_biometric'
                               ? 'Gemini Vision Biometric'
-                              : 'Dual-Frame Optical CV'}
+                              : 'Dual-Frame Biometric Vision'}
                           </p>
                         </div>
                       </div>

@@ -43,6 +43,7 @@ export const SemanticCommandPalette: React.FC<SemanticCommandPaletteProps> = ({
   const [results, setResults] = useState<SemanticSearchResult[]>([]);
   const [engineUsed, setEngineUsed] = useState<string>('default');
   const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -69,19 +70,28 @@ export const SemanticCommandPalette: React.FC<SemanticCommandPaletteProps> = ({
     let cancelled = false;
     const timer = setTimeout(async () => {
       setIsSearching(true);
+      setSearchError(null);
       try {
         const res = await fetch('/api/semantic-search', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ query: query.trim() }),
         });
-        const data = await res.json();
-        if (!cancelled && data?.success && Array.isArray(data.results)) {
-          setResults(data.results);
-          setEngineUsed(data.engine || 'default');
+        const data = await res.json().catch(() => ({}));
+        if (!cancelled) {
+          if (res.ok && data?.success && Array.isArray(data.results)) {
+            setResults(data.results);
+            setEngineUsed(data.engine || 'default');
+            setSearchError(null);
+          } else {
+            setResults([]);
+            setSearchError(data?.error || 'Semantic search is temporarily unavailable.');
+          }
         }
-      } catch {
-        // Keep current results
+      } catch (err: any) {
+        if (!cancelled) {
+          setSearchError(err?.message || 'Unable to reach semantic search service.');
+        }
       } finally {
         if (!cancelled) setIsSearching(false);
       }
@@ -160,7 +170,25 @@ export const SemanticCommandPalette: React.FC<SemanticCommandPaletteProps> = ({
 
         {/* Semantic Results List */}
         <div className="flex-1 overflow-y-auto space-y-0.5 py-1">
-          {results.length === 0 ? (
+          {searchError ? (
+            <div className="p-8 text-center space-y-3">
+              <p className="text-sm text-[var(--danger-text)]">{searchError}</p>
+              {query.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = query.trim();
+                    onClose();
+                    onAskCamellia(q);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Ask Camellia AI directly</span>
+                </button>
+              )}
+            </div>
+          ) : results.length === 0 ? (
             <div className="p-8 text-center space-y-3">
               <p className="text-sm text-[var(--text-secondary)]">
                 No exact portfolio match found for "{query}".

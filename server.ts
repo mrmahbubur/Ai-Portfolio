@@ -10,7 +10,6 @@ import { requireAuth, AuthRequest } from "./src/middleware/auth.ts";
 import { adminAuth } from "./src/lib/firebase-admin.ts";
 import { getOrCreateUser, getUserByUid } from "./src/db/users.ts";
 import { saveInquiry } from "./src/db/inquiries.ts";
-import { generateIntelligentAnswer } from "./src/utils/intelligentQA.ts";
 import { compileProfileToCvPdfBuffer } from "./src/server/compileCvPdf.ts";
 import { generateUniqueCvDocId } from "./src/utils/cvTracking.ts";
 import { buildRealTimeCvContent } from "./src/utils/cvContent.ts";
@@ -131,8 +130,9 @@ import {
   getCamelliaSystemInstruction,
 } from "./src/prompts/camellia-prompt.ts";
 
-// Configurable Flash-class model constant for Camellia Assistant
+// Configurable Flash-class model constants for Camellia Assistant
 export const CAMELLIA_MODEL = "gemini-4-hydrogen";
+export const CAMELLIA_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 export const CAMELLIA_TTS_MODEL = "gemini-3.8-flash-lite-tts";
 
 function resolveRequestOrigin(req: express.Request): string {
@@ -367,8 +367,8 @@ function getTtsAI(): GoogleGenAI {
     const apiKey = serverConfig.geminiApiKey;
     ttsAiClient = new GoogleGenAI({
       apiKey,
+      apiVersion: "v1beta",
       httpOptions: {
-        apiVersion: "v1beta",
         headers: {
           "User-Agent": "aistudio-build",
         },
@@ -378,22 +378,36 @@ function getTtsAI(): GoogleGenAI {
   return ttsAiClient;
 }
 
-// Dedicated Gemini v1alpha client fallback for experimental Bidi Live sessions
-let alphaAiClient: GoogleGenAI | null = null;
-function getAlphaAI(): GoogleGenAI {
-  if (!alphaAiClient) {
-    const apiKey = serverConfig.geminiApiKey;
-    alphaAiClient = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        apiVersion: "v1alpha",
-        headers: {
-          "User-Agent": "aistudio-build",
-        },
-      },
-    });
+// Dedicated Gemini Live API v1beta client
+function getLiveAI(): GoogleGenAI {
+  return getTtsAI();
+}
+
+function extractGroundingSources(candidate: any): Array<{ title?: string; uri?: string }> {
+  const sources: Array<{ title?: string; uri?: string }> = [];
+  const seen = new Set<string>();
+  const addSource = (uri?: string, title?: string) => {
+    if (!uri || seen.has(uri)) return;
+    seen.add(uri);
+    sources.push({ title: title || uri, uri });
+  };
+
+  const metadata = candidate?.groundingMetadata;
+  if (Array.isArray(metadata?.groundingChunks)) {
+    for (const g of metadata.groundingChunks) {
+      if (g?.web?.uri) addSource(g.web.uri, g.web.title);
+      if (g?.maps?.uri) addSource(g.maps.uri, g.maps.title);
+    }
   }
-  return alphaAiClient;
+
+  const urlMetadata = candidate?.urlContextMetadata?.urlMetadata;
+  if (Array.isArray(urlMetadata)) {
+    for (const u of urlMetadata) {
+      if (u?.retrievedUrl) addSource(u.retrievedUrl, u.retrievedUrl);
+    }
+  }
+
+  return sources;
 }
 
 // Liveness & Health Checks (/health, /api/health, /ready)
@@ -2518,6 +2532,15 @@ app.post("/api/verify-human-face", async (req, res) => {
     });
 
     if (!verification.verified) {
+      if (verification.method === "service_unavailable") {
+        return res.status(verification.statusCode || 503).json({
+          success: false,
+          verified: false,
+          confidence: 0,
+          reason: verification.reason,
+          method: verification.method,
+        });
+      }
       return res.json({
         success: true,
         verified: false,
@@ -2883,18 +2906,13 @@ app.post("/api/chat/stream", async (req, res) => {
     return res.end();
   }
 
-  if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
-    const fallbackAns = generateIntelligentAnswer(String(prompt || ""), mergedProfile, languageCode);
-    const helpRecord = recordCompletedHelp({
-      prompt: String(prompt || ""),
-      response: fallbackAns,
-      visitorIp: clientIp,
-      userAgent,
-      languageCode: String(languageCode || "en-US"),
-    });
-
-    res.write(`data: ${JSON.stringify({ chunk: fallbackAns })}\n\n`);
-    res.write(`data: ${JSON.stringify({ done: true, fullText: fallbackAns, trackingNumber: helpRecord.trackingNumber })}\n\n`);
+  if (!hasValidGeminiKey()) {
+    res.write(
+      `data: ${JSON.stringify({
+        error: "AI chat service is not configured on the server.",
+        retryable: false,
+      })}\n\n`
+    );
     return res.end();
   }
 
@@ -2908,64 +2926,67 @@ app.post("/api/chat/stream", async (req, res) => {
     const systemPrompt = getCamelliaSystemInstruction(String(languageCode || "en-US"), mergedProfile);
     const dynamicTools = buildDynamicChatTools(String(prompt || ""), attachments);
 
-    const chat = ai.chats.create({
-      model: CAMELLIA_MODEL,
-      history: historyTurns,
-      config: {
-        systemInstruction: systemPrompt,
-        safetySettings: CAMELLIA_SAFETY_SETTINGS,
-        thinkingConfig: {
-          thinkingLevel: ThinkingLevel.MEDIUM,
-        },
-        tools: dynamicTools,
-      },
-    });
-
-    // Transient rate-limit & upstream retry with exponential backoff + jitter
-    let responseStream: any;
+    // Transient rate-limit & upstream retry with model failover + jitter (handles errors during stream start or first chunk)
+    const candidateModels = [CAMELLIA_MODEL, CAMELLIA_FALLBACK_MODEL];
+    let fullText = "";
+    const rawSources: Array<{ title?: string; uri?: string }> = [];
     let streamAttempt = 0;
+
     while (true) {
+      const activeModel = candidateModels[Math.min(streamAttempt, candidateModels.length - 1)];
       try {
+        const chat = ai.chats.create({
+          model: activeModel,
+          history: historyTurns,
+          config: {
+            systemInstruction: systemPrompt,
+            safetySettings: CAMELLIA_SAFETY_SETTINGS,
+            thinkingConfig: {
+              thinkingLevel: ThinkingLevel.MEDIUM,
+            },
+            tools: dynamicTools,
+          },
+        });
         const streamPromise = chat.sendMessageStream({
           message: currentMessageParts,
         });
         const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Request timed out")), 35000)
+          setTimeout(() => reject(new Error("Request timed out")), 20000)
         );
-        responseStream = await Promise.race([streamPromise, timeoutPromise]);
+        const responseStream = await Promise.race([streamPromise, timeoutPromise]);
+
+        for await (const chunk of responseStream) {
+          if (clientClosed) break;
+          const text = chunk.text || "";
+          if (text) {
+            fullText += text;
+            res.write(`data: ${JSON.stringify({ chunk: text })}\n\n`);
+          }
+
+          const candidates = (chunk as any)?.candidates;
+          for (const s of extractGroundingSources(candidates?.[0])) {
+            rawSources.push(s);
+          }
+        }
         break;
       } catch (retryErr: any) {
         streamAttempt++;
         const status = Number(retryErr?.status || retryErr?.code || 0);
         const msg = String(retryErr?.message || "");
-        const isTransient = status === 429 || status === 500 || status === 503 || msg.includes("429") || msg.includes("UNAVAILABLE");
-        if (!isTransient || streamAttempt >= 2) {
+        const isTransient =
+          !fullText &&
+          (status === 429 ||
+            status === 500 ||
+            status === 503 ||
+            msg.includes("429") ||
+            msg.includes("503") ||
+            msg.includes("UNAVAILABLE") ||
+            msg.includes("timed out"));
+        if (!isTransient || streamAttempt >= candidateModels.length) {
           throw retryErr;
         }
-        const delay = 600 * streamAttempt + Math.floor(Math.random() * 350);
+        const delay = 300 + Math.floor(Math.random() * 200);
         await new Promise((r) => setTimeout(r, delay));
-      }
-    }
-
-    let fullText = "";
-    const rawSources: Array<{ title?: string; uri?: string }> = [];
-
-    for await (const chunk of responseStream) {
-      if (clientClosed) break;
-      const text = chunk.text || "";
-      if (text) {
-        fullText += text;
-        res.write(`data: ${JSON.stringify({ chunk: text })}\n\n`);
-      }
-
-      const candidates = (chunk as any)?.candidates;
-      const metadata = candidates?.[0]?.groundingMetadata;
-      if (metadata?.groundingChunks) {
-        for (const g of metadata.groundingChunks) {
-          if (g.web?.uri) {
-            rawSources.push({ title: g.web.title || g.web.uri, uri: g.web.uri });
-          }
-        }
       }
     }
 
@@ -3054,27 +3075,10 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
-      const fallbackResponse = generateIntelligentAnswer(String(prompt || ""), mergedProfile, languageCode);
-      const helpRecord = recordCompletedHelp({
-        prompt: String(prompt || ""),
-        response: fallbackResponse,
-        visitorIp: clientIp,
-        userAgent,
-        languageCode: String(languageCode || "en-US"),
-      });
-
-      syncUserDataWithRemoteAssistant({
-        visitorIp: clientIp,
-        query: String(prompt || ""),
-        category: "visitor_qa",
-      }).catch(() => {});
-
-      return res.json({
-        text: fallbackResponse,
-        source: "knowledge_engine",
-        trackingNumber: helpRecord.trackingNumber,
-        helpId: helpRecord.helpId,
+    if (!hasValidGeminiKey()) {
+      return res.status(503).json({
+        error: "AI chat service is not configured on the server.",
+        retryable: false,
       });
     }
 
@@ -3087,23 +3091,24 @@ app.post("/api/chat", async (req, res) => {
     const systemPrompt = getCamelliaSystemInstruction(String(languageCode || "en-US"), mergedProfile);
     const dynamicTools = buildDynamicChatTools(String(prompt || ""), attachments);
 
-    const chat = ai.chats.create({
-      model: CAMELLIA_MODEL,
-      history: historyTurns,
-      config: {
-        systemInstruction: systemPrompt,
-        safetySettings: CAMELLIA_SAFETY_SETTINGS,
-        thinkingConfig: {
-          thinkingLevel: ThinkingLevel.MEDIUM,
-        },
-        tools: dynamicTools,
-      },
-    });
-
+    const candidateModels = [CAMELLIA_MODEL, CAMELLIA_FALLBACK_MODEL];
     let response: any;
     let chatAttempt = 0;
     while (true) {
+      const activeModel = candidateModels[Math.min(chatAttempt, candidateModels.length - 1)];
       try {
+        const chat = ai.chats.create({
+          model: activeModel,
+          history: historyTurns,
+          config: {
+            systemInstruction: systemPrompt,
+            safetySettings: CAMELLIA_SAFETY_SETTINGS,
+            thinkingConfig: {
+              thinkingLevel: ThinkingLevel.MEDIUM,
+            },
+            tools: dynamicTools,
+          },
+        });
         const contentPromise = chat.sendMessage({
           message: currentMessageParts,
         });
@@ -3116,11 +3121,11 @@ app.post("/api/chat", async (req, res) => {
         chatAttempt++;
         const status = Number(retryErr?.status || retryErr?.code || 0);
         const msg = String(retryErr?.message || "");
-        const isTransient = status === 429 || status === 500 || status === 503 || msg.includes("429") || msg.includes("UNAVAILABLE");
-        if (!isTransient || chatAttempt >= 2) {
+        const isTransient = status === 429 || status === 500 || status === 503 || msg.includes("429") || msg.includes("503") || msg.includes("UNAVAILABLE");
+        if (!isTransient || chatAttempt >= candidateModels.length) {
           throw retryErr;
         }
-        const delay = 600 * chatAttempt + Math.floor(Math.random() * 350);
+        const delay = 350 + Math.floor(Math.random() * 250);
         await new Promise((r) => setTimeout(r, delay));
       }
     }
@@ -3141,16 +3146,8 @@ app.post("/api/chat", async (req, res) => {
     }).catch(() => {});
 
     // Grounding source links
-    const rawSources: Array<{ title?: string; uri?: string }> = [];
     const candidates = (response as any)?.candidates;
-    const metadata = candidates?.[0]?.groundingMetadata;
-    if (metadata?.groundingChunks) {
-      for (const g of metadata.groundingChunks) {
-        if (g.web?.uri) {
-          rawSources.push({ title: g.web.title || g.web.uri, uri: g.web.uri });
-        }
-      }
-    }
+    const rawSources = extractGroundingSources(candidates?.[0]);
 
     return res.json({
       text: generatedText,
@@ -3261,7 +3258,19 @@ function concatenateWavBuffers(wavBuffers: Buffer[]): Buffer {
 }
 
 let geminiTtsCooldownUntil = 0;
-const inFlightTtsRequests = new Map<string, Promise<{ buffer: Buffer; format: "wav" | "mp3"; voice: string }>>();
+const inFlightTtsRequests = new Map<string, Promise<{ buffer: Buffer; format: "wav"; voice: string }>>();
+
+class TtsServiceError extends Error {
+  status: number;
+  retryable: boolean;
+  retryAfterSeconds?: number;
+  constructor(message: string, status = 503, retryable = true, retryAfterSeconds?: number) {
+    super(message);
+    this.status = status;
+    this.retryable = retryable;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
 
 function parseRetryDelayMs(err: any): number {
   const msg = String(err?.message || err || "");
@@ -3275,19 +3284,33 @@ function parseRetryDelayMs(err: any): number {
   return 60000;
 }
 
-// Single Authoritative Female Voice Engine: Gemini Studio Neural 'Kore' Female Acoustic Profile (24kHz WAV) with fallback
+// Single Authoritative Female Voice Engine: Gemini Studio Neural 'Kore' Female Acoustic Profile (24kHz WAV)
 async function generateRealisticNeuralSpeech(
   text: string,
   languageCode: string = "en-US"
-): Promise<{ buffer: Buffer; format: "wav" | "mp3"; voice: string }> {
+): Promise<{ buffer: Buffer; format: "wav"; voice: string }> {
   const tl = languageCode ? languageCode.split("-")[0].toLowerCase() : "en";
   const cacheKey = `kore:${tl}:${text}`;
 
   // 1. Instant Cache Check
   const cached = ttsAudioMemoryCache.get(cacheKey);
   if (cached && cached.length > 0) {
-    const isWav = cached.length > 12 && cached.subarray(0, 4).toString("ascii") === "RIFF";
-    return { buffer: cached, format: isWav ? "wav" : "mp3", voice: isWav ? "Kore" : "female-studio" };
+    return { buffer: cached, format: "wav", voice: "Kore" };
+  }
+
+  if (!hasValidGeminiKey()) {
+    throw new TtsServiceError("Neural voice synthesis service is not configured on the server.", 503, false);
+  }
+
+  const now = Date.now();
+  if (now < geminiTtsCooldownUntil) {
+    const waitSec = Math.max(1, Math.ceil((geminiTtsCooldownUntil - now) / 1000));
+    throw new TtsServiceError(
+      `Voice synthesis rate limit active. Please retry in ${waitSec}s.`,
+      429,
+      true,
+      waitSec
+    );
   }
 
   // Deduplicate concurrent identical TTS requests so double-clicks share one synthesis call
@@ -3296,109 +3319,67 @@ async function generateRealisticNeuralSpeech(
     return existingPromise;
   }
 
-  const runSynthesis = (async (): Promise<{ buffer: Buffer; format: "wav" | "mp3"; voice: string }> => {
-    // 2. Real Neural Synthesis via Gemini Studio TTS ('Kore' Female Profile) when GEMINI_API_KEY is configured and not cooling down
-    if (hasValidGeminiKey() && Date.now() >= geminiTtsCooldownUntil) {
-      try {
-        const ttsAi = getTtsAI();
-        // Use large 2400-char segments so full tour sections & narrations complete in a single API call
-        const ttsChunks = splitTextIntoSafeSpeechChunks(text, 2400);
-        const wavClips: Buffer[] = [];
+  const runSynthesis = (async (): Promise<{ buffer: Buffer; format: "wav"; voice: string }> => {
+    try {
+      const ttsAi = getTtsAI();
+      // Use large 2400-char segments so full tour sections & narrations complete cleanly
+      const ttsChunks = splitTextIntoSafeSpeechChunks(text, 2400);
+      const wavClips: Buffer[] = [];
 
-        for (const chunkText of ttsChunks) {
-          const ttsResponse = await ttsAi.models.generateContent({
-            model: CAMELLIA_TTS_MODEL,
-            contents: [
-              {
-                role: "user",
-                parts: [{ text: chunkText }],
-              },
-            ],
-            config: {
-              responseModalities: ["AUDIO"],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName: "Kore" },
-                },
+      for (const chunkText of ttsChunks) {
+        const ttsResponse = await ttsAi.models.generateContent({
+          model: CAMELLIA_TTS_MODEL,
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: chunkText }],
+            },
+          ],
+          config: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: "Kore" },
               },
             },
-          });
+          },
+        });
 
-          const base64Audio =
-            ttsResponse.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-          if (base64Audio) {
-            wavClips.push(Buffer.from(base64Audio, "base64"));
-          }
-        }
-
-        if (wavClips.length > 0) {
-          const finalWav = concatenateWavBuffers(wavClips);
-          if (ttsAudioMemoryCache.size < 600) {
-            ttsAudioMemoryCache.set(cacheKey, finalWav);
-          }
-          return { buffer: finalWav, format: "wav", voice: "Kore" };
-        }
-      } catch (geminiTtsErr: any) {
-        const errMsg = String(geminiTtsErr?.message || geminiTtsErr || "");
-        if (errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED")) {
-          const waitMs = parseRetryDelayMs(geminiTtsErr);
-          geminiTtsCooldownUntil = Date.now() + waitMs;
-        } else {
-          console.info("[TTS] Gemini Kore synthesis fallback:", errMsg.slice(0, 180));
+        const base64Audio =
+          ttsResponse.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+        if (base64Audio) {
+          wavClips.push(Buffer.from(base64Audio, "base64"));
         }
       }
+
+      if (wavClips.length === 0) {
+        throw new TtsServiceError("Voice model returned empty audio output.", 503, true);
+      }
+
+      const finalWav = concatenateWavBuffers(wavClips);
+      if (ttsAudioMemoryCache.size < 600) {
+        ttsAudioMemoryCache.set(cacheKey, finalWav);
+      }
+      return { buffer: finalWav, format: "wav", voice: "Kore" };
+    } catch (geminiTtsErr: any) {
+      if (geminiTtsErr instanceof TtsServiceError) {
+        throw geminiTtsErr;
+      }
+      const errMsg = String(geminiTtsErr?.message || geminiTtsErr || "");
+      const status = Number(geminiTtsErr?.status || geminiTtsErr?.code || 0);
+      if (status === 429 || errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED")) {
+        const waitMs = parseRetryDelayMs(geminiTtsErr);
+        geminiTtsCooldownUntil = Date.now() + waitMs;
+        throw new TtsServiceError(
+          `Voice synthesis quota reached. Retry in ${Math.ceil(waitMs / 1000)}s.`,
+          429,
+          true,
+          Math.ceil(waitMs / 1000)
+        );
+      }
+      console.warn("[TTS] Gemini Kore synthesis error:", errMsg.slice(0, 180));
+      throw new TtsServiceError("Neural voice synthesis is temporarily unavailable.", 503, true);
     }
-
-    // 3. Fallback speech synthesis stream when Gemini TTS is in quota cooldown or unconfigured
-    const chunks = splitTextIntoSafeSpeechChunks(text, 92);
-    const chunkBuffers: Buffer[] = [];
-
-    const BATCH_SIZE = 4;
-    for (let i = 0; i < chunks.length; i += BATCH_SIZE) {
-      const batch = chunks.slice(i, i + BATCH_SIZE);
-      const batchResults = await Promise.all(
-        batch.map(async (chunk) => {
-          const subCacheKey = `chunk:${tl}:${chunk}`;
-          const subCached = ttsAudioMemoryCache.get(subCacheKey);
-          if (subCached) return subCached;
-
-          const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${encodeURIComponent(tl)}&client=tw-ob&q=${encodeURIComponent(chunk)}`;
-          let lastErr: any = null;
-
-          for (let attempt = 0; attempt < 2; attempt++) {
-            try {
-              const res = await fetch(url, {
-                headers: {
-                  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-                  Referer: "https://translate.google.com/",
-                },
-              });
-              if (res.ok) {
-                const buf = Buffer.from(await res.arrayBuffer());
-                if (buf.length > 0) {
-                  if (ttsAudioMemoryCache.size < 600) {
-                    ttsAudioMemoryCache.set(subCacheKey, buf);
-                  }
-                  return buf;
-                }
-              }
-            } catch (err) {
-              lastErr = err;
-            }
-          }
-          if (lastErr) throw lastErr;
-          throw new Error(`Neural speech fetch error for chunk: "${chunk.slice(0, 20)}..."`);
-        })
-      );
-      chunkBuffers.push(...batchResults);
-    }
-
-    const combined = Buffer.concat(chunkBuffers);
-    if (ttsAudioMemoryCache.size < 600) {
-      ttsAudioMemoryCache.set(cacheKey, combined);
-    }
-
-    return { buffer: combined, format: "mp3", voice: "female-studio" };
   })();
 
   inFlightTtsRequests.set(cacheKey, runSynthesis);
@@ -3420,37 +3401,31 @@ app.post("/api/tts", async (req, res) => {
 
     const cleanedText = cleanAndPhoneticizeTextForSpeech(text);
     if (!cleanedText) {
-      return res.json({ audioBase64: null, fallback: true });
+      return res.status(400).json({ error: "No speakable text provided." });
     }
 
-    try {
-      const speechResult = await generateRealisticNeuralSpeech(cleanedText, languageCode);
-      if (speechResult.buffer && speechResult.buffer.length > 0) {
-        return res.json({
-          audioBase64: speechResult.buffer.toString("base64"),
-          format: speechResult.format,
-          voice: speechResult.voice,
-          sampleRate: 24000,
-          fallback: false,
-        });
-      }
-    } catch (neuralErr) {
-      console.warn("Neural audio generation error:", neuralErr);
-    }
-
-    // Fallback indicator for browser speech synthesis (female-locked)
-    res.json({
-      audioBase64: null,
+    const speechResult = await generateRealisticNeuralSpeech(cleanedText, languageCode);
+    return res.json({
+      audioBase64: speechResult.buffer.toString("base64"),
+      format: speechResult.format,
+      voice: speechResult.voice,
       sampleRate: 24000,
-      fallback: true,
-      message: "TTS fallback to client speech synthesis",
+      fallback: false,
     });
   } catch (error: any) {
-    res.json({
-      audioBase64: null,
-      sampleRate: 24000,
+    if (error instanceof TtsServiceError) {
+      return res.status(error.status).json({
+        error: error.message,
+        retryable: error.retryable,
+        retryAfterSeconds: error.retryAfterSeconds,
+        fallback: true,
+      });
+    }
+    console.warn("Neural audio generation error:", error?.message || error);
+    return res.status(503).json({
+      error: "Neural voice synthesis failed.",
+      retryable: true,
       fallback: true,
-      message: "TTS fallback to client speech synthesis",
     });
   }
 });
@@ -5067,7 +5042,7 @@ app.get(["/api/assistant/shared-data", "/api/assistant/shared-state"], (req, res
 // REAL FUTURE TECHNOLOGY ENDPOINTS:
 // 1. Speech-to-Text Transcription (gemini-3.5-transcribe)
 // 2. Neural Semantic Search (gemini-embedding-2 + Cosine Similarity)
-// 3. Real-Time Duplex Voice & Vision Live API WebSocket (/api/live, gemini-3.8-live)
+// 3. Real-Time Duplex Voice & Vision Live API WebSocket (/api/live, gemini-4-live)
 // =========================================================================
 
 app.post("/api/transcribe", async (req, res) => {
@@ -5078,7 +5053,7 @@ app.post("/api/transcribe", async (req, res) => {
     }
     const { audioBase64, mimeType } = parsedTranscribe.data;
     if (!hasValidGeminiKey()) {
-      return res.status(503).json({ error: "Transcription service unavailable" });
+      return res.status(503).json({ error: "Transcription service is not configured on the server." });
     }
 
     const cleanBase64 = audioBase64.replace(/^data:[^;]+;base64,/, "");
@@ -5105,8 +5080,13 @@ app.post("/api/transcribe", async (req, res) => {
     const transcript = (response.text || "").trim();
     res.json({ success: true, transcript });
   } catch (err: any) {
-    console.warn("[Transcribe] Error:", err?.message || err);
-    res.status(500).json({ error: "Audio transcription failed. Please try again." });
+    const msg = String(err?.message || err || "");
+    const status = Number(err?.status || err?.code || 0);
+    console.warn("[Transcribe] Error:", msg);
+    if (status === 429 || msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
+      return res.status(429).json({ error: "Audio transcription quota reached. Please retry shortly." });
+    }
+    res.status(503).json({ error: "Audio transcription is temporarily unavailable. Please try again." });
   }
 });
 
@@ -5346,79 +5326,68 @@ app.post("/api/semantic-search", async (req, res) => {
       });
     }
 
+    if (!hasValidGeminiKey()) {
+      return res.status(503).json({
+        success: false,
+        error: "Neural semantic search is not configured on the server.",
+      });
+    }
+
     const catalogVectors = await ensureSemanticCatalogVectors();
+    if (!catalogVectors || catalogVectors.length === 0) {
+      return res.status(503).json({
+        success: false,
+        error: "Neural semantic search index is temporarily unavailable.",
+      });
+    }
 
-    if (catalogVectors && catalogVectors.length > 0 && hasValidGeminiKey()) {
-      for (const client of [getTtsAI(), getAI()]) {
-        try {
-          const qEmbed = await client.models.embedContent({
-            model: "gemini-embedding-2",
-            contents: query,
+    for (const client of [getTtsAI(), getAI()]) {
+      try {
+        const qEmbed = await client.models.embedContent({
+          model: "gemini-embedding-2",
+          contents: query,
+        });
+        const qVec = qEmbed.embeddings?.[0]?.values;
+        if (qVec && qVec.length > 0) {
+          const scored = catalogVectors
+            .map(({ doc, vec }) => {
+              const sem = cosineSimilarity(qVec, vec);
+              const lex = lexicalSimilarity(query, `${doc.title} ${doc.subtitle} ${doc.searchBody}`);
+              const score = Math.min(0.99, Math.max(0, sem * 0.85 + lex * 0.25));
+              return { doc, score };
+            })
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 8)
+            .map(({ doc, score }) => ({
+              id: doc.id,
+              type: doc.type,
+              title: doc.title,
+              subtitle: doc.subtitle,
+              scrollTarget: doc.scrollTarget,
+              routePath: doc.routePath,
+              explainKey: doc.explainKey,
+              url: doc.url,
+              score: Number(score.toFixed(3)),
+            }));
+
+          return res.json({
+            success: true,
+            engine: "gemini-embedding-2",
+            results: scored,
           });
-          const qVec = qEmbed.embeddings?.[0]?.values;
-          if (qVec && qVec.length > 0) {
-            const scored = catalogVectors
-              .map(({ doc, vec }) => {
-                const sem = cosineSimilarity(qVec, vec);
-                const lex = lexicalSimilarity(query, `${doc.title} ${doc.subtitle} ${doc.searchBody}`);
-                const score = Math.min(0.99, Math.max(0, sem * 0.85 + lex * 0.25));
-                return { doc, score };
-              })
-              .sort((a, b) => b.score - a.score)
-              .slice(0, 8)
-              .map(({ doc, score }) => ({
-                id: doc.id,
-                type: doc.type,
-                title: doc.title,
-                subtitle: doc.subtitle,
-                scrollTarget: doc.scrollTarget,
-                routePath: doc.routePath,
-                explainKey: doc.explainKey,
-                url: doc.url,
-                score: Number(score.toFixed(3)),
-              }));
-
-            return res.json({
-              success: true,
-              engine: "gemini-embedding-2",
-              results: scored,
-            });
-          }
-        } catch (qErr: any) {
-          console.warn("[SemanticSearch] Query embed fallback:", qErr?.message || qErr);
         }
+      } catch (qErr: any) {
+        console.warn("[SemanticSearch] Query embed error:", qErr?.message || qErr);
       }
     }
 
-    // Deterministic lexical vector fallback
-    const fallbackResults = catalog
-      .map((doc) => ({
-        doc,
-        score: lexicalSimilarity(query, `${doc.title} ${doc.subtitle} ${doc.searchBody}`),
-      }))
-      .filter((r) => r.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 8)
-      .map(({ doc, score }) => ({
-        id: doc.id,
-        type: doc.type,
-        title: doc.title,
-        subtitle: doc.subtitle,
-        scrollTarget: doc.scrollTarget,
-        routePath: doc.routePath,
-        explainKey: doc.explainKey,
-        url: doc.url,
-        score: Number(score.toFixed(3)),
-      }));
-
-    res.json({
-      success: true,
-      engine: "lexical-vector",
-      results: fallbackResults,
+    return res.status(503).json({
+      success: false,
+      error: "Neural semantic search service is temporarily unavailable.",
     });
   } catch (err: any) {
     console.error("Semantic search error:", err);
-    res.status(500).json({ error: "Semantic search failed" });
+    res.status(503).json({ success: false, error: "Neural semantic search failed." });
   }
 });
 
@@ -5819,7 +5788,7 @@ async function startServer() {
 
       const connectLiveWithClient = async (client: GoogleGenAI) => {
         return await client.live.connect({
-          model: "gemini-3.8-live",
+          model: "gemini-4-live",
           config: {
             responseModalities: [Modality.AUDIO],
             speechConfig: {
@@ -5869,19 +5838,14 @@ async function startServer() {
         });
       };
 
-      try {
-        liveSession = await connectLiveWithClient(getTtsAI());
-      } catch (betaErr: any) {
-        console.warn("[GeminiLive] v1beta fallback to v1alpha:", betaErr?.message || betaErr);
-        liveSession = await connectLiveWithClient(getAlphaAI());
-      }
+      liveSession = await connectLiveWithClient(getLiveAI());
 
       if (isClosed || clientWs.readyState !== WebSocket.OPEN) {
         cleanupSocket();
         return;
       }
 
-      clientWs.send(JSON.stringify({ type: "ready", model: "gemini-3.8-live", voice: "Kore", language: lang }));
+      clientWs.send(JSON.stringify({ type: "ready", model: "gemini-4-live", voice: "Kore", language: lang }));
       while (pendingPayloads.length > 0 && !isClosed) {
         const queued = pendingPayloads.shift();
         dispatchLivePayload(queued);

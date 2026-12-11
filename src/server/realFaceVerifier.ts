@@ -7,8 +7,19 @@
  */
 import crypto from 'crypto';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { serverConfig } from './config.ts';
+import { serverConfig, hasValidGeminiKey } from './config.ts';
 import { isValidUid, parseSignedTokenParts } from './authTokens.ts';
+
+let sharedVisionAiClient: GoogleGenAI | null = null;
+function getSharedVisionClient(): GoogleGenAI {
+  if (!sharedVisionAiClient) {
+    sharedVisionAiClient = new GoogleGenAI({
+      apiKey: serverConfig.geminiApiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+  }
+  return sharedVisionAiClient;
+}
 
 const RUNTIME_HMAC_SECRET = serverConfig.biometricTokenSecret;
 const BIOMETRIC_VERIFICATION_ID_PATTERN = /^[A-Za-z0-9_-]{3,128}$/;
@@ -188,7 +199,8 @@ export interface FaceVerificationResult {
   verified: boolean;
   confidence: number;
   reason: string;
-  method: 'gemini_vision_biometric' | 'server_cv_biometric' | 'rejected_no_face';
+  method: 'gemini_vision_biometric' | 'rejected_no_face' | 'service_unavailable';
+  statusCode?: number;
   metrics?: {
     eyeContrastDetected?: boolean;
     nasalBridgeDetected?: boolean;
@@ -293,15 +305,14 @@ export function parseImageContainer(
 }
 
 /**
- * Fallback Computer Vision Biometric Validator when Gemini Vision is offline or rate-limited.
- * Uses true decoded canvas YCbCr pixel topology metrics + parsed container dimensions.
+ * Fast-reject Optical Pre-Check executed prior to Gemini Vision neural analysis.
+ * Rejects clearly corrupt, pitch-dark, washed-out glare, or covered frames fast;
+ * never approves verification on its own.
  */
-export function validateFallbackPixelBiometrics(
-  _buffer: Buffer,
+export function validateOpticalPreCheck(
   container: { width: number; height: number },
-  clientMetrics?: ClientBiometricMetrics,
-  hasLivenessFrame?: boolean
-): FaceVerificationResult {
+  clientMetrics?: ClientBiometricMetrics
+): FaceVerificationResult | null {
   if (container.width > 0 && container.height > 0 && (container.width < 120 || container.height < 120)) {
     return {
       verified: false,
@@ -317,7 +328,6 @@ export function validateFallbackPixelBiometrics(
     const skinRatio = Number(clientMetrics.skinRatio ?? 0.25);
     const centerFocusRatio = Number(clientMetrics.centerFocusRatio ?? 0.5);
     const eyeBandContrast = Number(clientMetrics.eyeBandContrast ?? 14);
-    const frameDelta = Number(clientMetrics.frameDelta ?? 1.2);
     const nativeFace = Boolean(clientMetrics.faceDetectedNative);
 
     if (meanLuma < 20) {
@@ -364,45 +374,17 @@ export function validateFallbackPixelBiometrics(
         method: 'rejected_no_face',
       };
     }
-
-    let confidence = 82;
-    if (nativeFace) confidence += 9;
-    if (lumaStdDev >= 20 && lumaStdDev <= 85) confidence += 4;
-    if (skinRatio >= 0.14 && centerFocusRatio >= 0.42) confidence += 3;
-    if (hasLivenessFrame && frameDelta >= 0.35) confidence += 2;
-
-    return {
-      verified: true,
-      confidence: Math.min(97, confidence),
-      reason: 'Human facial geometry and optical lighting validated cleanly.',
-      method: 'server_cv_biometric',
-      metrics: {
-        eyeContrastDetected: eyeBandContrast >= 5 || nativeFace,
-        nasalBridgeDetected: true,
-        mouthFeatureDetected: true,
-        aspectRatioValid: centerFocusRatio >= 0.2 || nativeFace,
-        livenessMotionDetected: Boolean(hasLivenessFrame && frameDelta >= 0.35),
-        skinTextureScore: Math.round(lumaStdDev),
-        luminanceBalance: Math.round(meanLuma),
-        imageDimensions: `${container.width}×${container.height}`,
-      },
-    };
   }
 
-  return {
-    verified: false,
-    confidence: 0,
-    reason: 'Unable to validate facial features automatically. Please capture a clear portrait inside the verification dialog.',
-    method: 'rejected_no_face',
-  };
+  return null;
 }
 
 /**
  * Executes Real Face Verification:
  *   1. Validates container format & resolution (PNG / JPEG / WebP headers)
- *   2. Calls Gemini Vision (gemini-4-hydrogen, ThinkingLevel.LOW, Type JSON schema) with primary frame
- *      and optional temporal second live frame (dual-frame liveness anti-spoof comparison)
- *   3. Falls back cleanly to real decoded canvas pixel biometrics only when Gemini API is unavailable
+ *   2. Fast-rejects dark/glare/covered optical failures via validateOpticalPreCheck
+ *   3. Requires genuine Gemini Vision (gemini-4-hydrogen, ThinkingLevel.LOW, Type JSON schema)
+ *      with primary frame + optional temporal second live frame (dual-frame liveness comparison)
  */
 export async function verifyRealHumanFace(params: {
   faceCapture: string;
@@ -460,15 +442,24 @@ export async function verifyRealHumanFace(params: {
     };
   }
 
-  // Step 2: Primary Neural Biometric Verification via Gemini Vision
-  const apiKey = serverConfig.geminiApiKey;
-  if (apiKey && apiKey !== 'MY_GEMINI_API_KEY' && apiKey !== 'your_gemini_api_key_here') {
-    const ai =
-      params.aiClient ||
-      new GoogleGenAI({
-        apiKey,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-      });
+  // Step 2: Fast-reject obviously unusable frames before hitting Gemini Vision
+  const preCheckRejection = validateOpticalPreCheck(container, params.biometricMetrics);
+  if (preCheckRejection) {
+    return preCheckRejection;
+  }
+
+  // Step 3: Mandatory Neural Biometric Verification via Gemini Vision
+  if (!hasValidGeminiKey()) {
+    return {
+      verified: false,
+      confidence: 0,
+      reason: 'Biometric Vision AI service is not configured on the server.',
+      method: 'service_unavailable',
+      statusCode: 503,
+    };
+  }
+
+  const ai = params.aiClient || getSharedVisionClient();
 
     const parts: Array<{ inlineData?: { mimeType: string; data: string }; text?: string }> = [
       {
@@ -517,10 +508,11 @@ Keep "reason" concise (under 20 words) and helpful so the visitor knows how to a
 
     parts.push({ text: dualFramePrompt });
 
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const visionModels = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
+    for (let attempt = 0; attempt < visionModels.length; attempt++) {
       try {
         const aiCall = ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model: visionModels[attempt],
           contents: [
             {
               role: 'user',
@@ -616,17 +608,25 @@ Keep "reason" concise (under 20 words) and helpful so the visitor knows how to a
           await new Promise((r) => setTimeout(r, 450));
           continue;
         }
-        console.warn('[RealFaceVerifier] Gemini Vision unavailable, evaluating optical fallback:', msg);
-        break;
+        console.warn('[RealFaceVerifier] Gemini Vision biometric failure:', msg);
+        const isQuota = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED');
+        return {
+          verified: false,
+          confidence: 0,
+          reason: isQuota
+            ? 'Biometric Vision AI quota reached. Please retry in a few moments.'
+            : 'Biometric Vision AI verification is temporarily unavailable. Please try again shortly.',
+          method: 'service_unavailable',
+          statusCode: isQuota ? 429 : 503,
+        };
       }
     }
-  }
 
-  // Step 3: Decoded Canvas Pixel Topology Fallback (when GEMINI_API_KEY not configured or upstream unavailable)
-  return validateFallbackPixelBiometrics(
-    buffer,
-    container,
-    params.biometricMetrics,
-    Boolean(livenessBase64)
-  );
+    return {
+      verified: false,
+      confidence: 0,
+      reason: 'Biometric Vision AI returned an unreadable verification result. Please retry.',
+      method: 'service_unavailable',
+      statusCode: 503,
+    };
 }

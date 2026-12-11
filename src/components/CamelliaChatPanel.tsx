@@ -355,7 +355,8 @@ export const CamelliaChatPanel: React.FC<CamelliaChatPanelProps> = ({
         });
 
         if (!response.ok) {
-          throw new Error('Streaming unavailable');
+          const errPayload = await response.json().catch(() => ({}));
+          throw new Error(errPayload?.error || `Streaming unavailable (HTTP ${response.status})`);
         }
 
         const reader = response.body?.getReader();
@@ -451,7 +452,7 @@ export const CamelliaChatPanel: React.FC<CamelliaChatPanelProps> = ({
           });
           const fbData = await fbRes.json().catch(() => ({}));
           if (!fbRes.ok || fbData.error || !fbData.text) {
-            throw new Error('Temporary service unavailability');
+            throw new Error(fbData?.error || `AI service unavailable (HTTP ${fbRes.status})`);
           }
 
           setMessages((prev) =>
@@ -474,13 +475,17 @@ export const CamelliaChatPanel: React.FC<CamelliaChatPanelProps> = ({
             );
             return;
           }
-          setErrorMessage('Camellia is momentarily busy. Please try again shortly.');
+          const realErrMsg =
+            (fallbackErr?.message && String(fallbackErr.message).trim()) ||
+            (err?.message && String(err.message).trim()) ||
+            'Camellia is momentarily busy. Please try again shortly.';
+          setErrorMessage(realErrMsg);
           setMessages((prev) =>
             prev.map((msg) =>
               msg.id === assistantMessageId
                 ? {
                     ...msg,
-                    text: 'Camellia is momentarily busy. Please try again shortly.',
+                    text: realErrMsg,
                     isStreaming: false,
                     isError: true,
                   }

@@ -1247,7 +1247,7 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
                   <span className="text-[var(--gold)]">
                     {verificationAudit?.method === 'gemini_vision_biometric'
                       ? 'Gemini Vision'
-                      : 'Optical CV'}
+                      : 'Biometric Vision'}
                   </span>
                 </div>
                 <div>
