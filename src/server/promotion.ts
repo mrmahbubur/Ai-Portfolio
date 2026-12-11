@@ -210,13 +210,13 @@ export function generateSitemapXml(siteUrl?: string): string {
     if (routePath === '/') {
       priority = '1.0';
       changefreq = 'daily';
-    } else if (routePath === '/services' || routePath === '/platforms' || routePath === '/guides') {
+    } else if (routePath === '/services' || routePath === '/platforms' || routePath === '/updates' || routePath === '/guides') {
       priority = '0.9';
       changefreq = 'weekly';
     } else if (routePath.startsWith('/platforms/') || routePath.startsWith('/guides/') || routePath === '/about' || routePath === '/contact') {
       priority = '0.8';
       changefreq = 'weekly';
-    } else if (routePath === '/privacy' || routePath === '/terms' || routePath === '/disclosure') {
+    } else if (routePath === '/privacy' || routePath === '/terms' || routePath === '/data-deletion' || routePath === '/disclosure') {
       priority = '0.5';
       changefreq = 'monthly';
     }
@@ -308,6 +308,7 @@ export function generateLlmsTxt(siteUrl?: string): string {
 - [About M R S](${base}/about): Credentials, certification background, and verified CV access.
 - [Services (${SITE_COUNTS.services})](${base}/services): Remote IT troubleshooting, Microsoft 365, document workflows, and web management.
 - [Digital Platforms (${SITE_COUNTS.platforms})](${base}/platforms): Complete showcase of live web hubs, Android utilities, streaming platforms, e-commerce, and charity initiatives.
+- [Lab: New Inventions & Updates](${base}/updates): Track new software inventions, platform releases, workflow tools, and active experiments by M R S.
 - [Technical Guides (${SITE_COUNTS.guides})](${base}/guides): Step-by-step IT checklists, workflow standards, and documentation templates.
 - [Contact](${base}/contact): Direct email (${SITE_CONTACT_EMAIL}), phone (${SITE_CONTACT_PHONE}), and Calendly consultation booking.
 
@@ -323,6 +324,7 @@ ${guidesList}
 ## Trust, Legal & Feeds
 - [Privacy Policy](${base}/privacy)
 - [Terms of Service](${base}/terms)
+- [User Data Deletion](${base}/data-deletion)
 - [Advertising & Partner Disclosure](${base}/disclosure)
 - [XML Sitemap](${base}/sitemap.xml)
 - [RSS 2.0 Feed](${base}/rss.xml)

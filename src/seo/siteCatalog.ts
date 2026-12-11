@@ -9,8 +9,8 @@ export const OG_IMAGE_HEIGHT = 630;
 export const SITE_OWNER_NAME = INITIAL_BIO_PROFILE.ownerName;
 export const SITE_CONTACT_EMAIL = INITIAL_BIO_PROFILE.socials.email;
 export const SITE_CONTACT_PHONE = INITIAL_BIO_PROFILE.socials.phone || '+8809611056361';
-export const SITE_LAST_UPDATED_ISO = '2026-12-08';
-export const SITE_LAST_UPDATED_HUMAN = 'December 8, 2026';
+export const SITE_LAST_UPDATED_ISO = '2026-12-11';
+export const SITE_LAST_UPDATED_HUMAN = 'December 11, 2026';
 
 export const VERIFIED_SAME_AS_URLS: string[] = [
   INITIAL_BIO_PROFILE.socials.gravatarUrl,

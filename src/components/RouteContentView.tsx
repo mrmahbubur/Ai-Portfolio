@@ -162,7 +162,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
       case 'terms':
         return 'Usage Terms & Governance';
       case 'data-deletion':
-        return 'Meta / Facebook Compliance';
+        return 'Biometric Face Verification & Privacy';
       case 'disclosure':
         return 'Sponsored & Partner Transparency';
       case 'admin':

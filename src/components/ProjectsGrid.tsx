@@ -1,6 +1,6 @@
 import React from 'react';
 import { Project } from '../types';
-import { ExternalLink, Layers, Tv, ShoppingBag, HeartHandshake, BookOpen, Globe, Volume2 } from 'lucide-react';
+import { ExternalLink, Layers, Tv, ShoppingBag, HeartHandshake, BookOpen, Globe, Volume2, Smartphone, Shield, Sparkles, Cloud } from 'lucide-react';
 
 interface ProjectsGridProps {
   projects?: Project[];
@@ -28,16 +28,29 @@ export const ProjectsGrid: React.FC<ProjectsGridProps> = ({
   // Helper for project icon
   const getProjectIcon = (id: string) => {
     switch (id) {
+      case 'proj-1-services':
       case 'proj-hub':
         return <Globe className="w-4 h-4 text-[var(--gold)]" />;
-      case 'proj-blog':
-        return <BookOpen className="w-4 h-4 text-[var(--gold)]" />;
+      case 'proj-2-iptv-web':
       case 'proj-iptv':
         return <Tv className="w-4 h-4 text-[var(--gold)]" />;
+      case 'proj-3-apps-store':
+        return <Smartphone className="w-4 h-4 text-[var(--gold)]" />;
+      case 'proj-4-pcn':
+        return <Shield className="w-4 h-4 text-[var(--gold)]" />;
+      case 'proj-5-shop':
       case 'proj-store':
         return <ShoppingBag className="w-4 h-4 text-[var(--gold)]" />;
+      case 'proj-6-charity':
       case 'proj-charity':
         return <HeartHandshake className="w-4 h-4 text-[var(--gold)]" />;
+      case 'proj-7-blogger':
+      case 'proj-blog':
+        return <BookOpen className="w-4 h-4 text-[var(--gold)]" />;
+      case 'proj-8-camellia-ai':
+        return <Sparkles className="w-4 h-4 text-[var(--gold)]" />;
+      case 'proj-9-cloud':
+        return <Cloud className="w-4 h-4 text-[var(--gold)]" />;
       default:
         return <Layers className="w-4 h-4 text-[var(--gold)]" />;
     }
@@ -61,7 +74,7 @@ export const ProjectsGrid: React.FC<ProjectsGridProps> = ({
         </p>
       </div>
 
-      {/* Grid of 5 Cards */}
+      {/* Grid of Platform Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {safeProjects.map((project, index) => {
           const isTourActive =

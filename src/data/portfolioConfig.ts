@@ -110,7 +110,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   cvFileName: 'Mahbubur-Rahman-Shahin-CV.pdf',
   cvFileSize: '420 KB',
   cvLastUpdated: 'December 2026',
-  updatedAt: '2026-12-09T00:00:00.000Z',
+  updatedAt: '2026-12-11T00:00:00.000Z',
 };
 
 export const TRUST_STRIP_ITEMS: TrustBadgeItem[] = [
@@ -322,6 +322,19 @@ export const GENERAL_FAQS: GeneralFaqItem[] = [
 
 export const STARTER_LAB_UPDATES: LabUpdateEntry[] = [
   {
+    id: 'lab-real-gemini4-biometric-engine',
+    title: 'Real Gemini 4 Multimodal Engine & Biometric Face Verification',
+    date: '2026-12-11',
+    category: 'Release',
+    status: 'Live',
+    description:
+      'Upgraded live voice synthesis, semantic search, and CV protection with the Gemini 4 Hydro-Gen engine, interactive camera Face Verification, dual-theme contrast polish, and resilient SMTP diagnostics.',
+    link: 'https://mrxshahin.ai.studio/',
+    featured: true,
+    createdAt: '2026-12-11T10:00:00.000Z',
+    isStarterFallback: true,
+  },
+  {
     id: 'lab-camellia-ai-concierge',
     title: 'Camellia AI Portfolio & Multilingual Voice Concierge v2',
     date: '2026-12-08',
@@ -342,7 +355,7 @@ export const STARTER_LAB_UPDATES: LabUpdateEntry[] = [
     status: 'Live',
     description:
       'Responsive live broadcast web experience engineered for low-latency channel discovery across desktop browsers and mobile Android clients.',
-    link: 'https://mrmahbubur.github.io/iptv/',
+    link: 'https://shahin-iptv.ai.studio',
     featured: true,
     createdAt: '2026-11-28T09:30:00.000Z',
     isStarterFallback: true,
@@ -355,7 +368,7 @@ export const STARTER_LAB_UPDATES: LabUpdateEntry[] = [
     status: 'Live',
     description:
       'Streamlined product discovery storefront featuring verified partner tagging and clean category indexing.',
-    link: 'https://camelliashop.blogspot.com/',
+    link: 'https://mrmahbubur.github.io/Camellia-Shop/',
     featured: false,
     createdAt: '2026-11-20T12:00:00.000Z',
     isStarterFallback: true,
@@ -381,7 +394,7 @@ export const STARTER_LAB_UPDATES: LabUpdateEntry[] = [
     status: 'Live',
     description:
       'Curated repository of lightweight productivity APK utilities vetted for performance and compatibility.',
-    link: 'https://mrmahbubur.github.io/apps/',
+    link: 'https://mrmahbubur.github.io/APPS-STORE/',
     featured: false,
     createdAt: '2026-10-29T14:00:00.000Z',
     isStarterFallback: true,
@@ -394,6 +407,7 @@ export const STARTER_LAB_UPDATES: LabUpdateEntry[] = [
     status: 'In progress',
     description:
       'Researching zero-clutter ephemeral text handoffs for secure administrative coordinate sharing between remote teams.',
+    link: 'https://mrs-pcn.ai.studio/',
     featured: false,
     createdAt: '2026-12-02T11:15:00.000Z',
     isStarterFallback: true,
