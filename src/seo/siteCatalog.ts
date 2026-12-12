@@ -537,7 +537,7 @@ export function resolveSiteRoute(rawPath: string, lastUpdatedIso: string = SITE_
       path: '/data-deletion',
       title: trimMetaTitle('Data Deletion Instructions – M R S Portfolio'),
       description: trimMetaDescription(
-        'Review biometric Face Verification pass handling and permanently clear your verification token or stored visitor records.'
+        'Review Face Verification CV privacy handling and permanently erase your verification pass and captured portrait.'
       ),
       h1: 'User Data Deletion Instructions',
       pageType: 'data-deletion',

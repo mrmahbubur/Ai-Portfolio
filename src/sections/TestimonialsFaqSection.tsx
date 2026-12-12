@@ -1,194 +1,207 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Quote } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { ChevronLeft, ChevronRight, Quote } from 'lucide-react';
 import { Container } from '../components/Container';
 import { GENERAL_FAQS, TESTIMONIALS_LIST } from '../data/portfolioConfig';
 
-export const TestimonialsFaqSection: React.FC = () => {
-  const [activeTestimonialIndex, setActiveTestimonialIndex] = useState(0);
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
-  const [cardsPerView, setCardsPerView] = useState<number>(3);
+export const TestimonialsSection: React.FC = () => {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const total = TESTIMONIALS_LIST.length;
 
-  const totalTestimonials = TESTIMONIALS_LIST.length;
+  const scrollToSlide = (targetIdx: number) => {
+    const safeIdx = ((targetIdx % total) + total) % total;
+    setActiveIndex(safeIdx);
+    const track = trackRef.current;
+    if (!track) return;
+    const child = track.children[safeIdx] as HTMLElement | undefined;
+    if (child) {
+      track.scrollTo({
+        left: child.offsetLeft,
+        behavior: 'smooth',
+      });
+    }
+  };
 
-  useEffect(() => {
-    const syncViewportCount = () => {
-      const w = window.innerWidth;
-      if (w >= 1024) {
-        setCardsPerView(Math.min(3, totalTestimonials));
-      } else if (w >= 768) {
-        setCardsPerView(Math.min(2, totalTestimonials));
-      } else {
-        setCardsPerView(1);
+  const handleTrackScroll = () => {
+    const track = trackRef.current;
+    if (!track || track.children.length === 0) return;
+    const scrollLeft = track.scrollLeft;
+    let closestIdx = 0;
+    let minDiff = Infinity;
+    Array.from(track.children).forEach((child, idx) => {
+      const diff = Math.abs((child as HTMLElement).offsetLeft - scrollLeft);
+      if (diff < minDiff) {
+        minDiff = diff;
+        closestIdx = idx;
       }
-    };
-    syncViewportCount();
-    window.addEventListener('resize', syncViewportCount, { passive: true });
-    return () => window.removeEventListener('resize', syncViewportCount);
-  }, [totalTestimonials]);
-
-  const handlePrev = () => {
-    setActiveTestimonialIndex((prev) => (prev - 1 + totalTestimonials) % totalTestimonials);
+    });
+    setActiveIndex(closestIdx);
   };
-
-  const handleNext = () => {
-    setActiveTestimonialIndex((prev) => (prev + 1) % totalTestimonials);
-  };
-
-  const visibleTestimonials = Array.from({ length: cardsPerView }, (_, offset) => {
-    const index = (activeTestimonialIndex + offset) % totalTestimonials;
-    return TESTIMONIALS_LIST[index];
-  }).filter(Boolean);
 
   return (
-    <>
-      {/* 1. Verified Client Testimonials Carousel (3 desktop, 2 tablet, 1 mobile, equal height) */}
-      <section
-        id="testimonials"
-        aria-label="Verified Client Testimonials"
-        className="w-full py-16 sm:py-24 lg:py-32 bg-[var(--bg-elevated)] border-b border-[var(--border)] scroll-mt-16 lg:scroll-mt-[72px]"
-      >
-        <Container>
-          <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
-            <span className="text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-[0.08em] block">
-              Client Feedback
-            </span>
-            <h2 className="font-heading font-bold text-[var(--text)] tracking-tight">
-              Verified Client Testimonials
-            </h2>
+    <section
+      id="testimonials"
+      aria-label="Client Testimonials"
+      className="reveal-section section-band w-full bg-[var(--surface-2)] border-b border-[var(--line)]"
+    >
+      <Container>
+        <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
+          <div className="flex justify-center">
+            <span className="eyebrow">Client feedback</span>
           </div>
+          <h2 className="font-heading font-semibold text-[var(--ink)]">
+            Verified Client Testimonials
+          </h2>
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
-            {visibleTestimonials.map((item) => (
-              <article
-                key={`${item.id}-${activeTestimonialIndex}`}
-                className="p-5 sm:p-6 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] flex flex-col gap-4 min-w-0"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs font-mono text-[var(--gold)]">
-                  <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
-                    <Quote className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{item.engagement}</span>
-                  </span>
-                  <span className="tabular-nums font-semibold shrink-0">{item.rating}</span>
-                </div>
-
-                <blockquote className="text-base text-[var(--text)] leading-[1.65] flex-1">
-                  &ldquo;{item.quote}&rdquo;
-                </blockquote>
-
-                <div className="mt-auto pt-4 border-t border-[var(--border-subtle)] min-w-0">
-                  <p className="text-sm font-semibold text-[var(--text)] truncate">
-                    {item.author}
-                  </p>
-                  <p className="text-xs font-mono text-[var(--text-muted)] truncate mt-0.5">
-                    {item.role}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          {/* Centered Dots & Arrow Controls (24px gap above) */}
-          <div className="mt-6 flex items-center justify-center gap-6">
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Previous testimonial"
-              className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)] flex items-center justify-center cursor-pointer transition-colors"
+        {/* CSS Scroll-Snap Carousel: 1 card mobile, 2 tablet, 3 desktop */}
+        <div
+          ref={trackRef}
+          onScroll={handleTrackScroll}
+          className="flex items-stretch gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-2"
+        >
+          {TESTIMONIALS_LIST.map((item) => (
+            <article
+              key={item.id}
+              className="snap-start shrink-0 w-full md:w-[calc((100%-24px)/2)] lg:w-[calc((100%-48px)/3)] p-6 rounded-2xl bg-[var(--surface)] border border-[var(--line)] shadow-[var(--shadow-card)] flex flex-col gap-4 min-w-0"
             >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--gold-text)]">
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <Quote className="w-4 h-4 shrink-0" />
+                  <span className="min-w-0">{item.engagement}</span>
+                </span>
+                <span className="font-mono font-semibold tabular-nums shrink-0">{item.rating}</span>
+              </div>
 
-            <div className="flex items-center gap-2" role="tablist" aria-label="Select testimonial">
-              {TESTIMONIALS_LIST.map((item, idx) => {
-                const isActive = idx === activeTestimonialIndex;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={`Show testimonial ${idx + 1}`}
-                    onClick={() => setActiveTestimonialIndex(idx)}
-                    className="min-w-[32px] min-h-[44px] flex items-center justify-center cursor-pointer"
-                  >
-                    <span
-                      className={`block rounded-full transition-all duration-200 ${
-                        isActive
-                          ? 'w-6 h-2.5 bg-[var(--gold)]'
-                          : 'w-2.5 h-2.5 bg-[var(--border-strong)] hover:bg-[var(--gold)]/70'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-            </div>
+              <blockquote className="text-base text-[var(--ink)] leading-[1.65] flex-1">
+                &ldquo;{item.quote}&rdquo;
+              </blockquote>
 
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next testimonial"
-              className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)] flex items-center justify-center cursor-pointer transition-colors"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
-        </Container>
-      </section>
+              <div className="mt-auto pt-4 border-t border-[var(--line)] min-w-0">
+                <p className="text-sm font-semibold text-[var(--ink)]">
+                  {item.author}
+                </p>
+                <p className="text-xs text-[var(--ink-2)] mt-0.5">
+                  {item.role}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
 
-      {/* 2. Accessible FAQ Accordion (Single Column, Centered max-w-800px, 64px min rows) */}
-      <section
-        id="testimonials-faq"
-        aria-label="Frequently Asked Questions"
-        className="w-full py-16 sm:py-24 lg:py-32 bg-[var(--bg)] border-b border-[var(--border)] scroll-mt-16 lg:scroll-mt-[72px]"
-      >
-        <Container>
-          <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
-            <span className="text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-[0.08em] block">
-              Common Questions
-            </span>
-            <h2 className="font-heading font-bold text-[var(--text)] tracking-tight">
-              Frequently Asked Questions
-            </h2>
-          </div>
+        {/* Centered Controls with 24px margin above */}
+        <div className="mt-6 flex items-center justify-center gap-6">
+          <button
+            type="button"
+            onClick={() => scrollToSlide(activeIndex - 1)}
+            aria-label="Previous testimonial"
+            className="min-w-[44px] min-h-[44px] rounded-[12px] bg-[var(--surface)] hover:bg-[var(--bg)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--gold-text)] flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
 
-          <div className="max-w-[800px] mx-auto rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] divide-y divide-[var(--border)] overflow-hidden">
-            {GENERAL_FAQS.map((faq, idx) => {
-              const isOpen = openFaqIndex === idx;
+          <div className="flex items-center gap-2" role="tablist" aria-label="Testimonial slides">
+            {TESTIMONIALS_LIST.map((item, idx) => {
+              const isActive = idx === activeIndex;
               return (
-                <div key={faq.question}>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                    className="w-full min-h-[64px] px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-[var(--panel-raised)]/60 cursor-pointer transition-colors"
-                  >
-                    <span className="text-base font-heading font-semibold text-[var(--text)] min-w-0">
-                      {faq.question}
-                    </span>
-                    <ChevronDown
-                      className={`w-5 h-5 shrink-0 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 text-[var(--gold)]' : 'text-[var(--text-muted)]'
-                      }`}
-                    />
-                  </button>
-
-                  <div
-                    className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-                      isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`View testimonial ${idx + 1}`}
+                  onClick={() => scrollToSlide(idx)}
+                  className="min-w-[32px] min-h-[44px] flex items-center justify-center cursor-pointer"
+                >
+                  <span
+                    className={`block rounded-full transition-all duration-200 ${
+                      isActive
+                        ? 'w-6 h-2.5 bg-[var(--gold)]'
+                        : 'w-2.5 h-2.5 bg-[var(--line)] hover:bg-[var(--gold)]'
                     }`}
-                  >
-                    <div className="overflow-hidden">
-                      <p className="px-5 sm:px-6 pb-5 text-base text-[var(--text-secondary)] leading-[1.65] max-w-prose">
-                        {faq.answer}
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                  />
+                </button>
               );
             })}
           </div>
-        </Container>
-      </section>
-    </>
+
+          <button
+            type="button"
+            onClick={() => scrollToSlide(activeIndex + 1)}
+            aria-label="Next testimonial"
+            className="min-w-[44px] min-h-[44px] rounded-[12px] bg-[var(--surface)] hover:bg-[var(--bg)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--gold-text)] flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+      </Container>
+    </section>
   );
 };
+
+export const FaqSection: React.FC = () => {
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+
+  return (
+    <section
+      id="testimonials-faq"
+      aria-label="Frequently Asked Questions"
+      className="reveal-section section-band w-full bg-[var(--surface-2)] border-b border-[var(--line)]"
+    >
+      <Container>
+        <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
+          <div className="flex justify-center">
+            <span className="eyebrow">Common questions</span>
+          </div>
+          <h2 className="font-heading font-semibold text-[var(--ink)]">
+            Frequently Asked Questions
+          </h2>
+        </div>
+
+        <div className="max-w-[800px] mx-auto rounded-2xl bg-[var(--surface)] border border-[var(--line)] shadow-[var(--shadow-card)] divide-y divide-[var(--line)] overflow-hidden">
+          {GENERAL_FAQS.map((faq, idx) => {
+            const isOpen = openFaqIndex === idx;
+            return (
+              <div key={faq.question}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                  className="w-full min-h-[64px] sm:h-16 px-5 sm:px-6 py-3 sm:py-0 text-left flex items-center justify-between gap-4 hover:bg-[var(--surface-2)]/60 cursor-pointer transition-colors"
+                >
+                  <span className="text-base font-heading font-semibold text-[var(--ink)] min-w-0 leading-snug">
+                    {faq.question}
+                  </span>
+                  <ChevronRight
+                    className={`w-5 h-5 shrink-0 transition-transform duration-200 ${
+                      isOpen ? 'rotate-90 text-[var(--gold-text)]' : 'text-[var(--ink-2)]'
+                    }`}
+                  />
+                </button>
+
+                <div
+                  className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                    isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <p className="px-5 sm:px-6 pb-5 pt-1 text-base text-[var(--ink-2)] leading-[1.65] max-w-[65ch]">
+                      {faq.answer}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Container>
+    </section>
+  );
+};
+
+export const TestimonialsFaqSection: React.FC = () => (
+  <>
+    <TestimonialsSection />
+    <FaqSection />
+  </>
+);

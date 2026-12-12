@@ -34,15 +34,15 @@ export function formatFirebaseAuthError(error: unknown, fallbackMessage?: string
     case 'auth/network-request-failed':
       return 'Network error while contacting authentication servers. Please check your connection and retry.';
     case 'auth/operation-not-allowed':
-      return 'This sign-in method is currently disabled. Try Google sign-in or email/password.';
+      return 'This sign-in provider is not enabled yet in Firebase Authentication. Enable it or try an alternative verification method.';
     case 'auth/popup-closed-by-user':
-      return 'Google sign-in popup was closed before completing authentication.';
+      return 'Sign-in was cancelled before verification finished. Click the button again whenever you are ready.';
     case 'auth/popup-blocked':
-      return 'Your browser blocked the sign-in popup. Allow popups for this site and try again.';
+      return 'Your browser blocked the sign-in popup window. Please allow popups for this site and click again.';
     case 'auth/cancelled-popup-request':
       return 'Sign-in popup was interrupted by another request. Please try again.';
     case 'auth/account-exists-with-different-credential':
-      return 'An account already exists for this email using a different sign-in provider. Sign in with your original method.';
+      return 'An account with this email already exists using a different sign-in provider. Sign in with your original method or email.';
     case 'auth/requires-recent-login':
       return 'Please sign out and sign back in recently before performing this sensitive update.';
     case 'auth/unauthorized-domain':

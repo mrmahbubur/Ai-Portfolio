@@ -64,7 +64,7 @@ export function generatePoliciesForYear(year: number): SitePoliciesManifest {
     content: [
       `1. Scope of Engagement: M R S provides certified professional IT Support, Remote System Administration, Cloud and Microsoft 365 Management, and Web Development services. By accessing this platform or engaging services, you agree to these terms.`,
       `2. Professional Code & Ethical Computing: All remote administration, diagnostics, and IT operations strictly adhere to industry safety standards, data integrity, and non-destructive troubleshooting protocols.`,
-      `3. Document & CV Verification: Executive CV downloads and credential verification require real-person biometric verification to prevent unauthorized scraping and automated impersonation.`,
+      `3. Document & CV Verification: Executive CV downloads and credential access require quick human face verification (live camera scan or portrait photo) to prevent unauthorized scraping and automated bots.`,
       `4. Service Availability & SLA: Services and consultations are provided with high-availability remote diagnostic tools, dedicated ticketing tracking, and direct email escalation via ${OWNER_EMAIL}.`,
       `5. Annual Revalidation: These terms are automatically re-evaluated annually on the backend to maintain full alignment with current international technology and commercial guidelines.`
     ],
@@ -73,45 +73,45 @@ export function generatePoliciesForYear(year: number): SitePoliciesManifest {
   const privacyPolicy: SitePolicyItem = {
     id: 'privacy-policy',
     title: 'Global Privacy & Data Protection Policy',
-    shortDescription: `Standards protecting visitor privacy, biometric verification data, and contact communications (${year} Edition).`,
+    shortDescription: `Standards protecting visitor privacy, face verification session passes, and contact communications (${year} Edition).`,
     lastUpdated: effectiveDate,
     effectiveYear: year,
     version: `${year}.1.0`,
     content: [
       `1. Commitment to Privacy: M R S upholds strict confidentiality regarding all client data, system logs, network diagrams, and personal contact details.`,
-      `2. Biometric Verification Processing: When human verification is performed for credential downloads, captured face images are analyzed solely for liveness and identity confirmation (ICAO Doc 9303 & ISO/IEC 19794-5 standards). Captures are securely audited in backend storage and a verification notice is dispatched directly to the portfolio owner.`,
-      `3. No Third-Party Resale: Personal information, email addresses, and verification files are never sold, rented, or transferred to third-party data brokers.`,
-      `4. Rights of Access & Deletion: Visitors may request inspection or deletion of their contact records or verification data at any time by contacting ${OWNER_EMAIL}.`,
+      `2. Face Verification Processing: When human presence verification is completed for CV downloads via live camera or portrait photo, only the submitted frame is analyzed to confirm a real human visitor and issue a short-lived signed download pass — no social login is required.`,
+      `3. No Third-Party Resale: Personal information, email addresses, verification captures, and download logs are never sold, rented, or transferred to third-party data brokers.`,
+      `4. Rights of Access & Deletion: Visitors may erase their verification pass, captured photo, and session records anytime via /data-deletion or email ${OWNER_EMAIL}.`,
       `5. Automated Annual Review: Privacy safeguards and regulatory compliance are automatically updated on an annual basis by the backend governance engine.`
     ],
   };
 
   const verificationPolicy: SitePolicyItem = {
     id: 'verification-policy',
-    title: 'Biometric Human Verification & Anti-Abuse Standards',
-    shortDescription: `Protocols governing facial verification, live snapshot capture, and recruiter integrity (${year} Standards).`,
+    title: 'Face Verification & Anti-Scraping Standards',
+    shortDescription: `Protocols governing human face verification, rate limiting, and visitor privacy (${year} Standards).`,
     lastUpdated: effectiveDate,
     effectiveYear: year,
     version: `${year}.1.0`,
     content: [
-      `1. Purpose: Biometric verification guarantees that requests for executive credentials and formal resumes originate from genuine human professionals, recruiters, and clients, deterring malicious bots and mass scrapers.`,
-      `2. Capture & Audit Trail: Upon verification, a high-resolution snapshot is captured, logged with network telemetry in backend storage, and transmitted via secure email to ${OWNER_EMAIL}.`,
-      `3. Anti-Spoofing & Liveness: The verification engine utilizes AI Vision and optical symmetry, skin tone, and contrast analysis to detect and reject static photos, masks, anime/cartoons, or synthetic avatars.`,
-      `4. Security Compliance: All captured media is stored with cryptographic tracking IDs to maintain verifiable proof of human verification.`
+      `1. Purpose: Quick face verification confirms that requests for executive credentials originate from genuine human visitors, recruiters, and clients, deterring automated scraping bots without requiring a social account.`,
+      `2. Verification Options: Visitors may complete a live dual-frame camera check or upload a standard JPEG, PNG, or WebP portrait image verified server-side.`,
+      `3. Rate Limiting & Watermarking: Verified passes are valid for 30 minutes and rate-limited fairly (1 CV download every 10 minutes) with unique document serial tracking.`,
+      `4. Self-Service Data Deletion: Visitors may revoke their verification pass and permanently erase stored capture files anytime from the CV card or /data-deletion page.`
     ],
   };
 
   const cookieAdsPolicy: SitePolicyItem = {
     id: 'cookie-ads-policy',
     title: 'Advertising, Cookies & Monetization Transparency',
-    shortDescription: `Disclosures regarding sponsored banner placements, CPM network integrations, and privacy (${year} Policy).`,
+    shortDescription: `Disclosures regarding sponsored partner links, advertising standards, and privacy (${year} Policy).`,
     lastUpdated: effectiveDate,
     effectiveYear: year,
     version: `${year}.1.0`,
     content: [
-      `1. Sponsored Ad Placements: To sustain independent research, hosting, and free public IT guides, this site includes selected high-standard advertising banners and sponsored links provided by partner CPM networks.`,
-      `2. Sandboxed Display: All ad units are rendered inside sandboxed, isolated frames to prevent any unauthorized scripts from interacting with visitor session data or personal information.`,
-      `3. No Tracking of Sensitive Information: Ad slots operate without access to visitor biometric data, inquiry messages, or private conversation logs.`,
+      `1. Sponsored Ad Placements: To sustain independent research, hosting, and free public IT guides, this site displays a curated disclosure directory of sponsored partner links with rel="sponsored noopener".`,
+      `2. Sandboxed Display: All sponsor units are clearly labeled "Sponsored" and never interfere with core portfolio navigation or visitor privacy.`,
+      `3. No Tracking of Sensitive Information: Sponsor links operate without access to visitor contact inquiries, download records, or private conversation logs.`,
       `4. Visitor Choice: Visitors are welcome to navigate all public sections, case studies, and articles with complete freedom.`
     ],
   };
@@ -119,14 +119,14 @@ export function generatePoliciesForYear(year: number): SitePoliciesManifest {
   const aiEthicsPolicy: SitePolicyItem = {
     id: 'ai-ethics-policy',
     title: 'Autonomous Assistant & AI Interaction Policy',
-    shortDescription: `Guidelines and accountability standards for M R S Assistant (${year} Governance).`,
+    shortDescription: `Guidelines and accountability standards for Camellia — M R S Assistant (${year} Governance).`,
     lastUpdated: effectiveDate,
     effectiveYear: year,
     version: `${year}.1.0`,
     content: [
-      `1. Transparent Representation: M R S Assistant represents the certified skills, professional background, and verified portfolio of M R S.`,
-      `2. Voice & Tone Standards: The voice engine operates strictly with the authentic Claude AI female voice profile (Kore acoustic profile), offering courteous, articulate, and knowledgeable guidance.`,
-      `3. Accurate Information: The assistant provides verified details regarding M R S's technical certifications (IT Support, Remote Administration, Web Management) and provides open, helpful technical answers without artificial limits.`
+      `1. Transparent Representation: Camellia (M R S Assistant) represents the certified skills, professional background, and verified portfolio of M R S.`,
+      `2. Voice & Tone Standards: The voice engine operates strictly with a clear, warm female acoustic profile, offering courteous and knowledgeable guidance.`,
+      `3. Accurate Information: The assistant provides verified details regarding M R S's technical certifications (IT Support, Remote Administration, Web Management) and open technical assistance.`
     ],
   };
 
@@ -147,10 +147,9 @@ export function generatePoliciesForYear(year: number): SitePoliciesManifest {
       'ai-ethics-policy': aiEthicsPolicy,
     },
     legalComplianceStandards: [
-      'ISO/IEC 19794-5 (Biometric Data Interchange)',
-      'ICAO Doc 9303 (Portrait Verification Compliance)',
-      'GDPR & CCPA Data Transparency Compliant',
-      'W3C Web Accessibility & Privacy Guidelines',
+      'Server-Side Vision Face Verification & HMAC Signed Pass Tokens',
+      'WCAG 2.1 AA Contrast & Keyboard Accessibility Standards',
+      'GDPR & CCPA Data Transparency & Self-Service Deletion Compliant',
       'Automated Backend Annual Governance System'
     ],
   };
@@ -234,7 +233,8 @@ export function getCurrentPolicies(): SitePoliciesManifest {
     try {
       const raw = fs.readFileSync(POLICIES_FILE, 'utf-8');
       const parsed: unknown = JSON.parse(raw);
-      if (isValidSitePoliciesManifest(parsed) && parsed.effectiveYear === currentYear) {
+      const hasLegacyFacebookText = /Facebook Login|public_profile/i.test(raw);
+      if (isValidSitePoliciesManifest(parsed) && parsed.effectiveYear === currentYear && !hasLegacyFacebookText) {
         const lastRun = parsed.lastMaintenanceRunAt || parsed.lastRunTimestamp;
         return {
           ...parsed,
@@ -366,9 +366,12 @@ export async function checkAndApplyAnnualUpdate(force = false): Promise<AnnualUp
   const currentYear = new Date().getFullYear();
 
   let existingManifest: SitePoliciesManifest | null = null;
+  let hasLegacyPolicyText = false;
   if (fs.existsSync(POLICIES_FILE)) {
     try {
-      const parsedManifest: unknown = JSON.parse(fs.readFileSync(POLICIES_FILE, 'utf-8'));
+      const rawFile = fs.readFileSync(POLICIES_FILE, 'utf-8');
+      hasLegacyPolicyText = /Facebook Login|public_profile/i.test(rawFile);
+      const parsedManifest: unknown = JSON.parse(rawFile);
       if (isValidSitePoliciesManifest(parsedManifest)) {
         existingManifest = parsedManifest;
       } else {
@@ -379,7 +382,7 @@ export async function checkAndApplyAnnualUpdate(force = false): Promise<AnnualUp
     }
   }
 
-  const needsUpdate = force || !existingManifest || existingManifest.effectiveYear < currentYear;
+  const needsUpdate = force || !existingManifest || existingManifest.effectiveYear < currentYear || hasLegacyPolicyText;
   const nowIso = new Date().toISOString();
 
   const updateId = `annual-upd-${currentYear}-${Date.now()}`;

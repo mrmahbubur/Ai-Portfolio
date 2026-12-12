@@ -577,7 +577,7 @@ ${
     : 'No visitor help interactions logged for this period.'
 }
 
-4. BIOMETRIC FACE VERIFICATION & SECURITY AUDIT (${totalVerifiedFaces} Stored)
+4. ACCOUNT VERIFICATION & SECURITY AUDIT (${totalVerifiedFaces} Stored)
 ------------------------------------------------------------------------
 ${
   recentFacesSamples.length > 0
@@ -585,10 +585,10 @@ ${
         .map(
           (f, i) =>
             `[${i + 1}] ID: ${f.id} | ${f.timestamp} | Location: ${f.country} ${f.city ? `(${f.city})` : ''}
-   Method: ${f.verificationMethod} | Confidence: ${f.confidence}% | Stored File: ${f.fileName}`
+   Method: ${f.verificationMethod} | Record: ${f.fileName}`
         )
         .join('\n\n')
-    : 'No biometric verifications captured this period.'
+    : 'No additional verification records stored this period.'
 }
 
 5. EXECUTIVE CV DOWNLOADS & DOCUMENT AUDIT (${totalCvDownloads} Total)
@@ -677,9 +677,9 @@ Direct recipient: mr216873@gmail.com
         </div>
 
         <div style="padding:14px;border-radius:10px;background-color:#16181E;border:1px solid rgba(16,185,129,0.3);">
-          <div style="font-size:10px;color:#A1A1AA;text-transform:uppercase;font-family:monospace;">Faces Verified</div>
+          <div style="font-size:10px;color:#A1A1AA;text-transform:uppercase;font-family:monospace;">Verified Sessions</div>
           <div style="font-size:24px;font-weight:700;color:#10B981;margin-top:2px;">${totalVerifiedFaces}</div>
-          <div style="font-size:10px;color:#71717A;font-family:monospace;margin-top:2px;">ICAO Liveness</div>
+          <div style="font-size:10px;color:#71717A;font-family:monospace;margin-top:2px;">Account Auth</div>
         </div>
 
         <div style="padding:14px;border-radius:10px;background-color:#16181E;border:1px solid rgba(59,130,246,0.3);">
@@ -770,10 +770,10 @@ Direct recipient: mr216873@gmail.com
       }
     </div>
 
-    <!-- Section 2: Biometric Face Verification & Security Audit -->
+    <!-- Section 2: Verification & Security Audit -->
     <div style="padding:28px 32px;border-bottom:1px solid rgba(255,255,255,0.06);">
       <h2 style="font-size:14px;color:#F8FAFC;margin:0 0 16px 0;text-transform:uppercase;letter-spacing:0.08em;font-family:monospace;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:8px;">
-        2. 👤 Biometric Face Verifications (${totalVerifiedFaces} Stored in Backend)
+        2. 🛡️ Verification &amp; Security Audit (${totalVerifiedFaces} Logged)
       </h2>
       ${
         recentFacesSamples.length > 0
@@ -789,7 +789,7 @@ Direct recipient: mr216873@gmail.com
                 <span style="color:#64748B;">${new Date(f.timestamp).toLocaleDateString()}</span>
               </div>
               <div style="color:#CBD5E1;margin-top:2px;">
-                <strong>Location:</strong> ${escapeHtml(f.country)} ${f.city ? `(${escapeHtml(f.city)})` : ''} &bull; <strong>Score:</strong> ${escapeHtml(f.confidence)}%
+                <strong>Location:</strong> ${escapeHtml(f.country)} ${f.city ? `(${escapeHtml(f.city)})` : ''}
               </div>
               <div style="color:#64748B;font-size:11px;font-family:monospace;margin-top:1px;">
                 File: ${escapeHtml(f.fileName)}
@@ -800,7 +800,7 @@ Direct recipient: mr216873@gmail.com
             .join('')}
         </div>
       `
-          : '<p style="color:#94A3B8;font-size:12px;margin:0;">No biometric verifications captured this month.</p>'
+          : '<p style="color:#94A3B8;font-size:12px;margin:0;">No audit logs recorded this month.</p>'
       }
     </div>
 

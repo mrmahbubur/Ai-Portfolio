@@ -18,7 +18,6 @@ import {
   X,
 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, getLanguageByCode } from '../utils/languages';
-import { PWAInstallButton } from './PWAInstallButton';
 import { Container } from './Container';
 import { type AuthSessionUser } from '../lib/firebase';
 
@@ -117,7 +116,6 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
     };
   }, [mobileMenuOpen]);
 
-  // GPU Scroll-Progress Hairline & scrolled blur state
   useEffect(() => {
     let rafId = 0;
     const updateProgress = () => {
@@ -160,20 +158,20 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
     <>
       <header
         id="site-header"
-        className={`w-full h-16 lg:h-[72px] sticky top-0 z-50 transition-all duration-200 flex items-center ${
+        className={`w-full h-16 lg:h-[72px] sticky top-0 z-50 transition-colors duration-200 flex items-center border-b ${
           isScrolled
-            ? 'bg-[var(--hud-bg)] backdrop-blur-lg border-b border-[var(--border)] shadow-xs'
-            : 'bg-[var(--bg)]/85 backdrop-blur-sm border-b border-transparent'
+            ? 'hud-panel border-[var(--line)]'
+            : 'bg-[var(--bg)] border-[var(--line)]'
         }`}
       >
         <Container className="flex items-center justify-between gap-4 lg:gap-6 h-full">
-          {/* Zone 1: Brand / Monogram (Left) */}
+          {/* Left: Avatar + MRS */}
           <a
             href="/"
             id="site-logo-link"
-            className="flex items-center gap-3 text-[var(--text)] hover:text-[var(--gold)] transition-colors duration-150 group whitespace-nowrap shrink-0 min-h-[44px]"
+            className="flex items-center gap-3 text-[var(--ink)] hover:text-[var(--gold-text)] whitespace-nowrap shrink-0 min-h-[44px]"
           >
-            <span className="flex items-center justify-center w-9 h-9 rounded-xl overflow-hidden shrink-0 bg-[var(--panel)] border border-[var(--border)] shadow-xs">
+            <span className="flex items-center justify-center w-9 h-9 rounded-[10px] overflow-hidden shrink-0 bg-[#0B1530] border border-[var(--gold)]">
               <img
                 src="/site.svg"
                 alt="M R S"
@@ -184,15 +182,15 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                 className="w-full h-full object-cover"
               />
             </span>
-            <span className="font-heading text-lg font-bold tracking-tight text-[var(--text)] whitespace-nowrap">
+            <span className="font-heading text-lg font-semibold text-[var(--ink)] whitespace-nowrap">
               M R S
             </span>
           </a>
 
-          {/* Zone 2: Centered Editorial Nav (Desktop >= 1024px) */}
+          {/* Center: Navigation Links */}
           <nav
             aria-label="Primary Portfolio Navigation"
-            className="hidden lg:flex items-center justify-center gap-5 xl:gap-7 text-sm font-medium text-[var(--text-secondary)] flex-1 min-w-0"
+            className="hidden lg:flex items-center justify-center gap-6 text-sm font-medium text-[var(--ink-2)] flex-1 min-w-0"
           >
             {DESKTOP_NAV_ROUTES.map((item) => {
               const isExact = 'exact' in item && item.exact;
@@ -207,10 +205,10 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                   key={item.href}
                   href={item.href}
                   onClick={isCvAnchor ? handleCvClick : undefined}
-                  className={`py-2 transition-colors duration-150 whitespace-nowrap shrink-0 underline-offset-8 ${
+                  className={`py-2 whitespace-nowrap shrink-0 underline-offset-8 ${
                     isActive
-                      ? 'text-[var(--gold)] font-semibold underline decoration-[var(--gold)] decoration-2'
-                      : 'hover:text-[var(--text)] hover:underline decoration-[var(--gold)]/60'
+                      ? 'text-[var(--ink)] font-semibold underline decoration-[var(--gold)] decoration-2'
+                      : 'hover:text-[var(--ink)] hover:underline decoration-[var(--gold)]'
                   }`}
                 >
                   {item.label}
@@ -219,18 +217,18 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Actions (Right) */}
+          {/* Right: Actions */}
           <div className="flex items-center gap-2 shrink-0">
-            {/* Desktop Utility Controls (>= 1024px) */}
+            {/* Desktop Action Group: [Search] [Language] [Audio] */}
             <div className="hidden lg:flex items-center gap-1">
               {onOpenSearch && (
                 <button
                   id="hud-search-btn"
                   type="button"
                   onClick={onOpenSearch}
-                  title="Semantic Search (Cmd+K / Ctrl+K)"
-                  aria-label="Semantic Search"
-                  className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-transparent hover:bg-[var(--panel-raised)] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 touch-manipulation"
+                  title="Search site (Cmd/Ctrl+K)"
+                  aria-label="Search site"
+                  className="min-w-[44px] min-h-[44px] rounded-[12px] hover:bg-[var(--surface-2)] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer flex items-center justify-center shrink-0"
                 >
                   <Search className="w-5 h-5" />
                 </button>
@@ -242,21 +240,21 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                     id="hud-language-selector-btn"
                     type="button"
                     onClick={() => setLangMenuOpen((prev) => !prev)}
-                    title={`Audio Language: ${currentLang.name} (${currentLang.nativeName})`}
+                    title={`Audio Language: ${currentLang.name}`}
                     aria-label={`Change Language (Current: ${currentLang.name})`}
-                    className="min-h-[44px] px-2.5 rounded-xl bg-transparent hover:bg-[var(--panel-raised)] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 touch-manipulation"
+                    className="min-h-[44px] px-2.5 rounded-[12px] hover:bg-[var(--surface-2)] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0"
                   >
                     <Globe className="w-5 h-5 text-[var(--gold)] shrink-0" />
-                    <span className="text-xs font-mono font-medium whitespace-nowrap text-[var(--text)]">
+                    <span className="text-xs font-semibold text-[var(--ink)]">
                       {currentLang.flag}
                     </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-2)] shrink-0" />
                   </button>
 
                   {langMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-60 max-h-80 overflow-y-auto rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-panel)] z-50 py-1.5 text-xs font-mono animate-scaleUp origin-top-right">
-                      <div className="px-3 py-2 text-[11px] font-medium text-[var(--text-secondary)] border-b border-[var(--border-subtle)] flex items-center justify-between mb-1">
-                        <span>Spoken Narration Language</span>
+                    <div className="absolute right-0 mt-2 w-60 max-h-80 overflow-y-auto rounded-2xl bg-[var(--surface)] border border-[var(--line)] shadow-[var(--shadow-panel)] z-50 py-1.5 text-xs">
+                      <div className="px-3 py-2 text-xs font-semibold text-[var(--ink-2)] border-b border-[var(--line)] flex items-center justify-between mb-1">
+                        <span>Narration Language</span>
                         <Volume2 className="w-3.5 h-3.5 text-[var(--gold)]" />
                       </div>
                       {SUPPORTED_LANGUAGES.map((lang) => {
@@ -269,20 +267,20 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                               onSelectLanguage(lang.code);
                               setLangMenuOpen(false);
                             }}
-                            className={`w-full text-left px-3 py-2.5 flex items-center justify-between gap-2 transition-colors duration-150 cursor-pointer min-h-[44px] ${
+                            className={`w-full text-left px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer min-h-[44px] ${
                               isSelected
-                                ? 'bg-[var(--gold-tint)] text-[var(--gold)] font-semibold'
-                                : 'text-[var(--text)] hover:bg-[var(--panel-raised)] hover:text-[var(--gold)]'
+                                ? 'bg-[var(--surface-2)] text-[var(--gold-text)] font-semibold'
+                                : 'text-[var(--ink)] hover:bg-[var(--surface-2)]'
                             }`}
                           >
                             <div className="flex items-center gap-2 truncate">
                               <span className="text-sm shrink-0">{lang.flag}</span>
                               <span className="truncate">{lang.name}</span>
-                              <span className="text-[10px] text-[var(--text-muted)] font-normal truncate">
+                              <span className="text-xs text-[var(--ink-2)] truncate">
                                 ({lang.nativeName})
                               </span>
                             </div>
-                            {isSelected && <Check className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />}
+                            {isSelected && <Check className="w-4 h-4 text-[var(--gold)] shrink-0" />}
                           </button>
                         );
                       })}
@@ -295,121 +293,100 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                 id="hud-mute-btn"
                 type="button"
                 onClick={onToggleMute}
-                title={isMuted ? 'Unmute Audio & Voice' : 'Mute Audio & Voice'}
-                aria-label={isMuted ? 'Unmute Audio & Voice' : 'Mute Audio & Voice'}
-                className={`min-w-[44px] min-h-[44px] px-2.5 rounded-xl text-xs font-medium transition-colors duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 touch-manipulation ${
-                  isMuted
-                    ? 'bg-rose-500/15 text-[var(--danger-text)]'
-                    : 'bg-transparent hover:bg-[var(--panel-raised)] text-[var(--gold)]'
+                title={isMuted ? 'Unmute Audio' : 'Mute Audio'}
+                aria-label={isMuted ? 'Unmute Audio' : 'Mute Audio'}
+                className={`min-w-[44px] min-h-[44px] rounded-[12px] hover:bg-[var(--surface-2)] cursor-pointer flex items-center justify-center shrink-0 ${
+                  isMuted ? 'text-[var(--danger)]' : 'text-[var(--gold)]'
                 }`}
               >
-                {isMuted ? <VolumeX className="w-5 h-5 shrink-0" /> : <Volume2 className="w-5 h-5 shrink-0" />}
+                {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
               </button>
-
-              <button
-                id="hud-tour-btn"
-                type="button"
-                onClick={onStartTour}
-                title="Start Concierge Guided Audio Tour"
-                aria-label="Start Concierge Guided Audio Tour"
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-transparent hover:bg-[var(--panel-raised)] text-[var(--text-secondary)] hover:text-[var(--gold)] transition-colors duration-150 cursor-pointer hidden xl:flex items-center justify-center whitespace-nowrap shrink-0 touch-manipulation"
-              >
-                <Play className="w-5 h-5 shrink-0" />
-              </button>
-
-              <PWAInstallButton variant="header" />
             </div>
 
-            {/* Theme Toggle (Always visible on Desktop & Mobile >= 44px target) */}
+            {/* Theme Toggle (Desktop + Mobile, 44px minimum) */}
             <button
               id="themeToggle"
               type="button"
               onClick={onToggleTheme}
-              title={isDark ? 'Switch to Day / Light Mode' : 'Switch to Night / Dark Mode'}
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--text)] transition-colors duration-150 cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap shrink-0 touch-manipulation"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-[12px] bg-[var(--surface)] hover:bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] cursor-pointer flex items-center justify-center shrink-0"
             >
               {isDark ? (
                 <Sun className="w-5 h-5 text-[var(--gold)] shrink-0" />
               ) : (
                 <Moon className="w-5 h-5 text-[var(--gold)] shrink-0" />
               )}
-              <span className="hidden xl:inline text-xs font-medium text-[var(--text-secondary)]">
-                {isDark ? 'Light' : 'Dark'}
-              </span>
             </button>
 
-            {/* Desktop Primary CTA: Download CV (48px tall, 24px px, single line) */}
+            {/* Desktop Primary CTA: Download CV */}
             <a
               href="/#cv-download-bar"
               onClick={handleCvClick}
-              className="hidden lg:inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-sm font-semibold transition-all duration-150 whitespace-nowrap shrink-0 shadow-sm touch-manipulation"
+              className="hidden lg:inline-flex items-center justify-center gap-2 h-12 px-5 rounded-[12px] bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--on-gold)] text-sm font-semibold whitespace-nowrap shrink-0"
             >
-              <Download className="w-5 h-5 shrink-0" />
+              <Download className="w-4 h-4 shrink-0" />
               <span>Download CV</span>
             </a>
 
-            {/* Mobile Drawer Trigger (< 1024px) */}
+            {/* Mobile Menu Button (< 1024px) */}
             <button
               id="hud-mobile-nav-btn"
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-expanded={mobileMenuOpen}
               aria-label="Open Navigation Menu"
-              className="lg:hidden min-w-[44px] min-h-[44px] px-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] hover:text-[var(--gold)] transition-colors duration-150 cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap shrink-0 touch-manipulation"
+              className="lg:hidden min-w-[44px] min-h-[44px] px-3 rounded-[12px] bg-[var(--surface)] border border-[var(--line)] text-[var(--ink)] hover:border-[var(--gold)] cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
             >
               <Menu className="w-5 h-5 shrink-0" />
-              <span className="text-sm font-medium hidden sm:inline">Menu</span>
+              <span className="text-sm font-semibold hidden sm:inline">Menu</span>
             </button>
           </div>
         </Container>
 
-        {/* GPU-Accelerated Scroll Progress Hairline */}
+        {/* 2px Gold Scroll Progress Line */}
         <div
           aria-hidden="true"
           className="absolute bottom-0 left-0 right-0 h-[2px] bg-transparent overflow-hidden pointer-events-none"
         >
           <div
-            className="h-full w-full origin-left bg-gradient-to-r from-[var(--gold)]/50 via-[var(--gold)] to-[var(--gold)]/80 transition-transform duration-75 ease-out will-change-transform"
+            className="h-full w-full origin-left bg-[var(--gold)] transition-transform duration-75 ease-out"
             style={{ transform: `scaleX(${scrollProgress})` }}
           />
         </div>
       </header>
 
-      {/* Full-Height Right Slide Drawer (< 1024px) — z-index 60 */}
+      {/* Mobile Right Slide Drawer — z-[60] */}
       {mobileMenuOpen && (
         <div className="lg:hidden fixed inset-0 z-[60] flex justify-end">
-          {/* Backdrop */}
           <div
             aria-hidden="true"
             onClick={() => setMobileMenuOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs animate-fadeIn"
+            className="fixed inset-0 bg-black/60 animate-fadeIn"
           />
 
-          {/* Slide Panel from Right */}
           <aside
             role="dialog"
             aria-modal="true"
             aria-label="Mobile Navigation Drawer"
-            className="relative z-[60] w-full max-w-[360px] h-full bg-[var(--panel)] border-l border-[var(--border)] shadow-2xl flex flex-col justify-between overflow-y-auto animate-slideInRight"
+            className="relative z-[60] w-full max-w-[360px] h-full bg-[var(--surface)] border-l border-[var(--line)] shadow-2xl flex flex-col justify-between overflow-y-auto animate-slideInRight"
           >
             <div>
-              {/* Drawer Top Header */}
-              <div className="h-16 px-5 border-b border-[var(--border)] flex items-center justify-between gap-3">
-                <span className="font-heading text-lg font-bold text-[var(--text)]">
-                  M R S Menu
+              <div className="h-16 px-5 border-b border-[var(--line)] flex items-center justify-between gap-3">
+                <span className="font-heading text-lg font-semibold text-[var(--ink)]">
+                  M R S
                 </span>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close Navigation Menu"
-                  className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--gold)] flex items-center justify-center cursor-pointer transition-colors"
+                  className="min-w-[44px] min-h-[44px] rounded-[12px] bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Large 48px Navigation Links */}
+              {/* 48px Navigation Links */}
               <nav aria-label="Mobile Navigation Links" className="p-4 space-y-1">
                 {DRAWER_NAV_ROUTES.map((item) => {
                   const isExact = 'exact' in item && item.exact;
@@ -430,10 +407,10 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                           setMobileMenuOpen(false);
                         }
                       }}
-                      className={`min-h-[48px] px-4 rounded-xl flex items-center justify-between text-base font-medium transition-colors whitespace-nowrap ${
+                      className={`min-h-[48px] px-4 rounded-[12px] flex items-center justify-between text-base font-medium whitespace-nowrap ${
                         isActive
-                          ? 'bg-[var(--gold-tint)] text-[var(--gold)] font-semibold'
-                          : 'text-[var(--text)] hover:bg-[var(--panel-raised)]'
+                          ? 'bg-[var(--surface-2)] text-[var(--gold-text)] font-semibold border border-[var(--line)]'
+                          : 'text-[var(--ink)] hover:bg-[var(--surface-2)]'
                       }`}
                     >
                       <span>{item.label}</span>
@@ -442,97 +419,38 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                 })}
               </nav>
 
-              {/* Concierge & Utility Tools Inside Drawer */}
-              <div className="px-4 py-3 border-t border-[var(--border-subtle)] space-y-2">
-                <div className="grid grid-cols-2 gap-2">
+              {/* Search, Language, Audio rows */}
+              <div className="px-4 py-4 border-t border-[var(--line)] space-y-3">
+                {onOpenSearch && (
                   <button
                     type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
-                      onOpenChat();
+                      onOpenSearch();
                     }}
-                    className="min-h-[44px] px-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-sm font-medium text-[var(--gold)] flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full min-h-[48px] px-4 rounded-[12px] bg-[var(--surface-2)] border border-[var(--line)] text-sm font-semibold text-[var(--ink)] flex items-center justify-between cursor-pointer"
                   >
-                    <Sparkles className="w-4 h-4 shrink-0" />
-                    <span>Camellia AI</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      onStartTour();
-                    }}
-                    className="min-h-[44px] px-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-sm font-medium text-[var(--text)] flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Play className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                    <span>Audio Tour</span>
-                  </button>
-
-                  {onOpenSearch && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        onOpenSearch();
-                      }}
-                      className="min-h-[44px] px-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-sm font-medium text-[var(--text)] flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Search className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                      <span>Search</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={onToggleMute}
-                    className="min-h-[44px] px-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-sm font-medium text-[var(--text)] flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    {isMuted ? (
-                      <VolumeX className="w-4 h-4 text-[var(--danger-text)] shrink-0" />
-                    ) : (
-                      <Volume2 className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                    )}
-                    <span>{isMuted ? 'Muted' : 'Voice On'}</span>
-                  </button>
-                </div>
-
-                {onOpenAuthModal && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      onOpenAuthModal(currentUser ? 'signin' : 'signup');
-                    }}
-                    className="w-full min-h-[44px] px-4 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-sm font-medium text-[var(--text)] flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    {currentUser ? (
-                      <>
-                        <UserCheck className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                        <span>{currentUser.displayName || currentUser.email || 'Account'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus className="w-4 h-4 text-[var(--gold)] shrink-0" />
-                        <span>Sign In for Updates ({personaName || 'Camellia'})</span>
-                      </>
-                    )}
+                    <span className="flex items-center gap-2.5">
+                      <Search className="w-4 h-4 text-[var(--gold)]" />
+                      <span>Search Site</span>
+                    </span>
+                    <span className="font-mono text-xs text-[var(--ink-2)]">⌘K</span>
                   </button>
                 )}
 
                 {onSelectLanguage && (
-                  <div className="pt-1">
+                  <div className="space-y-1.5">
                     <label
                       htmlFor="drawer-lang-select"
-                      className="text-xs font-mono text-[var(--text-muted)] block mb-1.5"
+                      className="text-xs font-semibold text-[var(--ink-2)] block"
                     >
-                      Spoken Narration Language
+                      Audio Narration Language
                     </label>
                     <select
                       id="drawer-lang-select"
                       value={activeLanguage}
                       onChange={(e) => onSelectLanguage(e.target.value)}
-                      className="w-full h-12 px-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--gold)]"
+                      className="w-full h-12 px-3 rounded-[12px] bg-[var(--surface-2)] border border-[var(--line)] text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--gold)]"
                     >
                       {SUPPORTED_LANGUAGES.map((lang) => (
                         <option key={lang.code} value={lang.code}>
@@ -542,27 +460,91 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                     </select>
                   </div>
                 )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={onToggleMute}
+                    className="min-h-[48px] px-3 rounded-[12px] bg-[var(--surface-2)] border border-[var(--line)] text-sm font-semibold text-[var(--ink)] flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {isMuted ? (
+                      <VolumeX className="w-4 h-4 text-[var(--danger)]" />
+                    ) : (
+                      <Volume2 className="w-4 h-4 text-[var(--gold)]" />
+                    )}
+                    <span>{isMuted ? 'Muted' : 'Audio On'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onStartTour();
+                    }}
+                    className="min-h-[48px] px-3 rounded-[12px] bg-[var(--surface-2)] border border-[var(--line)] text-sm font-semibold text-[var(--ink)] flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 text-[var(--gold)]" />
+                    <span>Audio Tour</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenChat();
+                  }}
+                  className="w-full min-h-[48px] px-4 rounded-[12px] bg-[var(--surface-2)] border border-[var(--line)] text-sm font-semibold text-[var(--gold-text)] flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Ask {personaName || 'Camellia'} AI</span>
+                </button>
+
+                {onOpenAuthModal && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenAuthModal(currentUser ? 'signin' : 'signup');
+                    }}
+                    className="w-full min-h-[48px] px-4 rounded-[12px] bg-[var(--surface-2)] border border-[var(--line)] text-sm font-semibold text-[var(--ink)] flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {currentUser ? (
+                      <>
+                        <UserCheck className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                        <span className="truncate">
+                          {currentUser.displayName || currentUser.email || 'Account'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="w-4 h-4 text-[var(--gold)] shrink-0" />
+                        <span>Sign In / Subscribe</span>
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* Pinned Bottom Actions: Download CV & Book a Call */}
-            <div className="p-4 border-t border-[var(--border)] bg-[var(--bg-elevated)] space-y-3 safe-pb">
-              <a
-                href="/#cv-download-bar"
-                onClick={handleCvClick}
-                className="w-full h-12 px-6 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors"
-              >
-                <Download className="w-5 h-5 shrink-0" />
-                <span>Download CV</span>
-              </a>
+            {/* Bottom Actions: Book a Call & Download CV */}
+            <div className="p-4 border-t border-[var(--line)] bg-[var(--surface-2)] space-y-2.5 safe-pb">
               <a
                 href="https://calendly.com/mrxshahin"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full h-12 px-6 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-raised)] border border-[var(--border)] text-[var(--text)] text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors"
+                className="w-full h-12 px-5 rounded-[12px] bg-[var(--surface)] border border-[var(--line)] text-[var(--ink)] text-sm font-semibold inline-flex items-center justify-center gap-2"
               >
-                <Calendar className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                <Calendar className="w-4 h-4 text-[var(--gold)] shrink-0" />
                 <span>Book a Call</span>
+              </a>
+              <a
+                href="/#cv-download-bar"
+                onClick={handleCvClick}
+                className="w-full h-12 px-5 rounded-[12px] bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--on-gold)] text-sm font-semibold inline-flex items-center justify-center gap-2"
+              >
+                <Download className="w-4 h-4 shrink-0" />
+                <span>Download CV</span>
               </a>
             </div>
           </aside>

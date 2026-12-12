@@ -132,7 +132,7 @@ export function generateIntelligentAnswer(
     return (
       "M R S's official Executive Curriculum Vitae (CV) is 100% FREE to download!\n\n" +
       "• Free Instant Download:\n" +
-      "You can download M R S's verified high-resolution A4 vector PDF directly from this website by clicking the 'Download Executive CV' button below the contact section (after completing a quick biometric human verification scan).\n\n" +
+      "You can download M R S's verified high-resolution A4 vector PDF directly from this website in the CV Download section (after completing a quick face verification via live camera or portrait photo to confirm a real human visitor).\n\n" +
       "• Custom CV Writing & Resume Overhaul Order Flow:\n" +
       "If you would like M R S to write, design, or format a custom executive CV for your own professional career:\n" +
       "1. Choose Your Scope: Document Formatting, Complete Content Rewrite, or ATS Optimization.\n" +
@@ -226,9 +226,9 @@ export function generateIntelligentAnswer(
   ) {
     return (
       "M R S's complete Executive Curriculum Vitae (CV) is available for instant download in high-resolution A4 vector PDF format:\n\n" +
-      "• How to Download: Scroll to the 'Download M R S Executive CV / Resume (PDF)' bar located after the Direct Contact & Message section. Complete the quick biometric face verification scan to confirm live human presence, and your synchronized A4 vector PDF will be generated immediately.\n" +
+      "• How to Download: Scroll to the 'Executive resume and credentials' CV section (#cv-download-bar). Complete a quick face verification (live camera scan or portrait photo, no social login required), and download your synchronized A4 PDF immediately.\n" +
       "• What It Includes: Full verified certifications, academic education background, Microsoft 365 proficiencies, IT troubleshooting experience, all digital platforms, and verified contact channels.\n" +
-      "• Real-Time Synchronization & Security: The PDF is automatically customized with live updates from the portfolio and protected with on-device biometric human verification."
+      "• Real-Time Synchronization & Security: The PDF is personalized and rate-limited fairly at one download per 10 minutes, and you can erase your verification pass and captured photo anytime."
     );
   }
 
@@ -242,7 +242,7 @@ export function generateIntelligentAnswer(
   ) {
     return (
       "M R S keeps detailed academic education records exclusively inside his downloadable **Executive CV (PDF)** rather than listing them directly on the website.\n\n" +
-      "You can download the complete A4 Executive CV anytime using the **Verify Face & Download Document** button in the CV section (#cv-download-bar) right below Contact."
+      "You can download the complete A4 Executive CV anytime using **Verify Face to download** in the CV section (#cv-download-bar)."
     );
   }
 

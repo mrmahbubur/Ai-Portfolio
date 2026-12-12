@@ -7,12 +7,7 @@ import { EnterSiteOverlay } from './components/EnterSiteOverlay';
 import { EmbedModal } from './components/EmbedModal';
 import { AuthModal } from './components/AuthModal';
 import { NewsletterSubscribePopup } from './components/NewsletterSubscribePopup';
-import {
-  FaceVerificationModal,
-  FaceVerificationAudit,
-  VERIFIED_PASS_STORAGE_KEY,
-} from './components/FaceVerificationModal';
-import { AdSlot, SponsoredLink, SponsorShowcase, InlineSponsorStrip } from './components/AdSlot';
+import { SponsorShowcase, AnnouncementBar } from './components/AdSlot';
 import { RouteContentView } from './components/RouteContentView';
 import { SectionErrorBoundary } from './components/SectionErrorBoundary';
 import { OG_IMAGE_PATH, normalizePathname, resolveSiteRoute } from './seo/siteCatalog';
@@ -95,8 +90,6 @@ export default function App() {
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const [initialSearchQuery, setInitialSearchQuery] = useState<string>('');
   const [isLiveVoiceOpen, setIsLiveVoiceOpen] = useState<boolean>(false);
-  const [isPersonaVerifyOpen, setIsPersonaVerifyOpen] = useState<boolean>(false);
-  const [verifiedPersonaPass, setVerifiedPersonaPass] = useState<FaceVerificationAudit | null>(null);
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
@@ -128,7 +121,7 @@ export default function App() {
 
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', theme === 'dark' ? '#09090B' : '#F6F8FC');
+      themeColorMeta.setAttribute('content', theme === 'dark' ? '#070D1F' : '#FAF8F3');
     }
 
     if (hasManualThemeOverride) {
@@ -432,46 +425,51 @@ export default function App() {
     };
   }, []);
 
-  // Validate any stored cryptographic face verification pass against backend on mount
+  // Progressive reveal enhancement (content is visible by default if JS fails; 1.2s safety timer guarantees full visibility)
   useEffect(() => {
-    let cancelled = false;
-    const validateStoredPass = async () => {
-      try {
-        const raw = sessionStorage.getItem(VERIFIED_PASS_STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw) as FaceVerificationAudit;
-        if (!parsed?.verificationToken) {
-          sessionStorage.removeItem(VERIFIED_PASS_STORAGE_KEY);
-          return;
-        }
-        const res = await fetch('/api/verify-human-face/token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ verificationToken: parsed.verificationToken }),
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const elements = Array.from(document.querySelectorAll<HTMLElement>('.reveal-section'));
+    if (elements.length === 0) return;
+
+    const forceAllVisible = () => {
+      elements.forEach((el) => el.classList.add('is-visible'));
+    };
+
+    if (
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
+      forceAllVisible();
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
         });
-        const data = await res.json().catch(() => null);
-        if (cancelled) return;
-        if (res.ok && data?.valid) {
-          setVerifiedPersonaPass({
-            ...parsed,
-            verificationId: data.verificationId || parsed.verificationId,
-            confidence: typeof data.confidence === 'number' ? data.confidence : parsed.confidence,
-            verifiedAt: data.verifiedAt || parsed.verifiedAt,
-            expiresAt: data.expiresAt || parsed.expiresAt,
-          });
-        } else {
-          sessionStorage.removeItem(VERIFIED_PASS_STORAGE_KEY);
-          setVerifiedPersonaPass(null);
-        }
-      } catch {
-        // Ignore storage / network transient failure
+      },
+      { rootMargin: '0px 0px -40px 0px', threshold: 0.05 }
+    );
+
+    elements.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 1.15) {
+        el.classList.add('is-visible');
+      } else {
+        observer.observe(el);
       }
-    };
-    validateStoredPass();
+    });
+
+    const fallbackTimer = window.setTimeout(forceAllVisible, 1200);
     return () => {
-      cancelled = true;
+      observer.disconnect();
+      window.clearTimeout(fallbackTimer);
     };
-  }, []);
+  }, [currentRoutePath]);
 
   useEffect(() => {
     let active = true;
@@ -702,8 +700,8 @@ export default function App() {
           localStorage.setItem('mrs_bio_profile_version', '4');
 
           if (isModified) {
-            setGravatarSyncNotice('Profile synchronized with Gravatar in real time.');
-            setTimeout(() => setGravatarSyncNotice(null), 4000);
+            setGravatarSyncNotice('Profile synchronized with Gravatar.');
+            setTimeout(() => setGravatarSyncNotice(null), 3000);
           } else if (isManual) {
             setGravatarSyncNotice('Profile is current and verified.');
             setTimeout(() => setGravatarSyncNotice(null), 3000);
@@ -1355,14 +1353,21 @@ export default function App() {
         </div>
       )}
 
-      {/* Toast Notice for Gravatar Live Sync */}
+      {/* Subtle Gravatar Live Sync Toast above bottom-right launcher */}
       {gravatarSyncNotice && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-[var(--panel-raised)]/95 backdrop-blur-md text-[var(--gold)] font-mono text-xs shadow-xl flex items-center gap-2 animate-fadeIn">
+        <div
+          role="status"
+          aria-live="polite"
+          className="no-print fixed bottom-[84px] right-4 z-[55] max-w-[calc(100vw-2rem)] px-3.5 py-2 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-[var(--gold-text)] text-xs font-medium shadow-[var(--shadow-card)] flex items-center gap-2"
+        >
           <span>{gravatarSyncNotice}</span>
         </div>
       )}
 
-      {/* Header: MRS | Portfolio · Blog · Profile with Theme and Language Controls */}
+      {/* 1. Single-Line Dismissible Announcement Bar */}
+      <AnnouncementBar />
+
+      {/* 2. Sticky Header: MRS | Home About Services Work Lab CV Contact */}
       <HeaderHUD
         isMuted={isMuted}
         onToggleMute={handleToggleMute}
@@ -1383,13 +1388,8 @@ export default function App() {
         }}
       />
 
-      {/* Lightweight Moving Sponsored Partner Ticker Flush Below Header */}
-      <div className="w-full">
-        <InlineSponsorStrip />
-      </div>
-
       {/* Main Full-Screen Portfolio Canvas or Dedicated Search-Ready Subpage */}
-      <main className="flex-1 w-full relative z-0">
+      <main className="flex-1 w-full relative z-0 pb-[88px] lg:pb-0">
         {activeRouteMeta.pageType === 'home' ? (
           <SectionErrorBoundary sectionName="Executive Portfolio">
             <GravatarProfile
@@ -1409,9 +1409,6 @@ export default function App() {
               onAnnounceDownload={(text) => speakText(text, undefined, activeLanguage)}
               onSectionClick={speakAbout}
               currentUser={currentUser}
-              verifiedPersonaPass={verifiedPersonaPass}
-              onOpenPersonaVerify={() => setIsPersonaVerifyOpen(true)}
-              onPassVerified={(audit) => setVerifiedPersonaPass(audit)}
               onOpenAuthModal={(tab) => {
                 setAuthModalTab(tab || 'signup');
                 setIsAuthModalOpen(true);
@@ -1426,32 +1423,12 @@ export default function App() {
                 setIsChatPanelOpen(true);
               }}
               renderBeforeFooter={
-                <div className="w-full">
-                  {/* Full 10-Partner Interactive Directory & Rotating Spotlight Banners */}
-                  <SectionErrorBoundary sectionName="Sponsored Partners Directory">
-                    <SponsorShowcase
-                      isHighlighted={activeExplainKey === 'sponsors'}
-                      onSectionClick={speakAbout}
-                    />
-                  </SectionErrorBoundary>
-
-                  {/* Pre-Footer Dual High-CTR Graphic Sponsor Banner Deck */}
-                  <div className="no-print editorial-container py-8 flex flex-col items-center space-y-5">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 w-full">
-                      <AdSlot
-                        format="300x250"
-                        contextZone="projects-media"
-                        initialIndex={0}
-                      />
-                      <AdSlot
-                        format="300x250"
-                        contextZone="hosting-community"
-                        initialIndex={1}
-                      />
-                    </div>
-                    <SponsoredLink label="Explore Featured Cloud & Remote Ops Sponsor Offer" />
-                  </div>
-                </div>
+                <SectionErrorBoundary sectionName="Partners and Sponsors">
+                  <SponsorShowcase
+                    isHighlighted={activeExplainKey === 'sponsors'}
+                    onSectionClick={speakAbout}
+                  />
+                </SectionErrorBoundary>
               }
             />
           </SectionErrorBoundary>
@@ -1531,20 +1508,6 @@ export default function App() {
         onClearAuthError={() => setAuthListenerError(null)}
         onUserChanged={(user) => applyAuthSessionUser(user)}
         onAnnounce={(text) => speakText(text)}
-      />
-
-      {/* Standalone Camellia Persona Identity Face Verification Modal */}
-      <FaceVerificationModal
-        isOpen={isPersonaVerifyOpen}
-        mode="persona_identity"
-        uid={currentUser?.uid}
-        onClose={() => setIsPersonaVerifyOpen(false)}
-        onVerified={(_faceCapture, audit) => {
-          if (audit) {
-            setVerifiedPersonaPass(audit);
-          }
-        }}
-        onAnnounce={(text) => speakText(text, undefined, activeLanguage)}
       />
 
       {/* Automated Newsletter Subscription Option (Triggered after 10+ minutes or 3+ visits) */}

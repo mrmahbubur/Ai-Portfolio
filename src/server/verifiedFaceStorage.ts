@@ -278,3 +278,64 @@ export function getVerifiedFacesLog(monthKey?: string): VerifiedFaceRecord[] {
     return [];
   }
 }
+
+/**
+ * Permanently erases a verified face record and its stored capture image using strict path confinement.
+ */
+export function eraseVerifiedFaceRecord(verificationId: string): {
+  deleted: boolean;
+  fileDeleted: boolean;
+} {
+  const cleanId = typeof verificationId === 'string' ? verificationId.trim() : '';
+  if (!/^[A-Za-z0-9_-]{3,128}$/.test(cleanId)) {
+    return { deleted: false, fileDeleted: false };
+  }
+
+  ensureFacesDir();
+  if (!fs.existsSync(FACES_LOG_FILE)) {
+    return { deleted: false, fileDeleted: false };
+  }
+
+  let deleted = false;
+  let fileDeleted = false;
+
+  try {
+    const raw = fs.readFileSync(FACES_LOG_FILE, 'utf-8');
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return { deleted: false, fileDeleted: false };
+    }
+
+    const logs = parsed as VerifiedFaceRecord[];
+    const remaining: VerifiedFaceRecord[] = [];
+    const facesRoot = path.resolve(FACES_DIR);
+
+    for (const entry of logs) {
+      if (entry && entry.id === cleanId) {
+        deleted = true;
+        if (typeof entry.fileName === 'string' && entry.fileName.trim()) {
+          const safeName = path.basename(entry.fileName.trim());
+          const resolvedFile = path.resolve(facesRoot, safeName);
+          if (resolvedFile.startsWith(facesRoot + path.sep) && fs.existsSync(resolvedFile)) {
+            try {
+              fs.unlinkSync(resolvedFile);
+              fileDeleted = true;
+            } catch {
+              // Non-fatal if already unlinked
+            }
+          }
+        }
+      } else {
+        remaining.push(entry);
+      }
+    }
+
+    if (deleted) {
+      fs.writeFileSync(FACES_LOG_FILE, JSON.stringify(remaining, null, 2), 'utf-8');
+    }
+  } catch (err) {
+    console.warn('[VerifiedFaceStorage] Failed erasing verified face record:', err);
+  }
+
+  return { deleted, fileDeleted };
+}

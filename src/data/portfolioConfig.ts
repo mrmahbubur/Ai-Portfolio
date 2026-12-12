@@ -96,8 +96,11 @@ export const PORTFOLIO_OWNER = {
   dataDeletionUrl: '/data-deletion',
 } as const;
 
+export const CV_VERIFICATION_MODE: 'face' | 'email' = 'face';
+
 export const FEATURE_FLAGS = {
   cvRateLimitMinutes: 10,
+  cvVerificationMode: CV_VERIFICATION_MODE,
 } as const;
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
@@ -309,9 +312,9 @@ export const GENERAL_FAQS: GeneralFaqItem[] = [
       'No — engagements can be one-off fixed troubleshooting sessions, document cleanups, or lightweight monthly web maintenance agreed transparently by email.',
   },
   {
-    question: 'Why is quick Face Verification required before downloading the full CV?',
+    question: 'Why does downloading the CV require quick face verification?',
     answer:
-      'Face Verification confirms a real human visitor via quick camera liveness or portrait check—preventing automated bots from scraping private education and contact credentials in bulk. No third-party social login is required, and you can clear your verification pass anytime.',
+      'It confirms a real human visitor is requesting the file and stops automated scraping. You can use a quick live camera scan or upload a clear portrait photo—no social login is needed, and your verification capture can be deleted anytime.',
   },
   {
     question: 'Can M R S manage WordPress, Blogger, and custom web portals together?',
@@ -322,13 +325,13 @@ export const GENERAL_FAQS: GeneralFaqItem[] = [
 
 export const STARTER_LAB_UPDATES: LabUpdateEntry[] = [
   {
-    id: 'lab-real-gemini4-biometric-engine',
-    title: 'Real Gemini 4 Multimodal Engine & Biometric Face Verification',
+    id: 'lab-real-gemini4-engine',
+    title: 'Real Gemini 4 Multimodal Engine & Verified Portfolio Platform',
     date: '2026-12-11',
     category: 'Release',
     status: 'Live',
     description:
-      'Upgraded live voice synthesis, semantic search, and CV protection with the Gemini 4 Hydro-Gen engine, interactive camera Face Verification, dual-theme contrast polish, and resilient SMTP diagnostics.',
+      'Upgraded live voice synthesis, semantic search, and CV delivery protection with authenticated access, dual-theme Navy & Gold typography polish, and resilient SMTP notifications.',
     link: 'https://mrxshahin.ai.studio/',
     featured: true,
     createdAt: '2026-12-11T10:00:00.000Z',

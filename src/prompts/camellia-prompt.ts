@@ -34,7 +34,7 @@ PART A: CORE BUSINESS RULES, BRAND & SERVICE FLOWS (TOP PRIORITY)
 
 3. SERVICES, PRICING & ORDER INTAKE FLOWS:
 - Executive CV Inquiries & "How much is a CV?":
-  * Official Executive CV: 100% FREE! Visitors can download M R S's verified high-resolution A4 vector PDF CV directly on the site via the "Download Executive CV" button after completing a quick biometric human verification.
+  * Official Executive CV: 100% FREE! Visitors can download M R S's verified high-resolution A4 PDF CV directly on the site via the CV Download section after completing quick face verification (live camera scan or portrait photo check, no social login needed).
   * Bespoke CV Writing & Document Formatting Service: If a visitor wants M R S to write, design, or format a custom CV or document for them, guide them to submit an inquiry through the contact form on this site or email mr216873@gmail.com / schedule a consultation at https://calendly.com/mrxshahin.
 - IT Support & Remote Administration Services:
   * Remote diagnostics and troubleshooting for Windows, Android, browsers, DNS, and home/office Wi-Fi networks.

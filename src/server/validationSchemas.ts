@@ -165,6 +165,7 @@ export const cvDownloadNotifySchema = z.object({
   filename: z.string().trim().max(180).optional(),
   faceCapture: z.string().max(9_000_000).optional(),
   docUniqueId: z.string().trim().max(128).optional(),
+  verificationToken: z.string().trim().max(4096).optional(),
   telemetry: z.record(z.string(), z.unknown()).optional(),
 });
 

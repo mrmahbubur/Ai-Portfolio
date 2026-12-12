@@ -36,7 +36,6 @@ import {
   INPUT_LIMITS,
 } from '../utils/inputSanitization';
 import { WebsiteThumbnail } from './WebsiteThumbnail';
-import { AdSlot } from './AdSlot';
 import { Container } from './Container';
 import { LabPage } from '../pages/LabPage';
 import { DataDeletionPage } from '../pages/DataDeletionPage';
@@ -162,7 +161,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
       case 'terms':
         return 'Usage Terms & Governance';
       case 'data-deletion':
-        return 'Biometric Face Verification & Privacy';
+        return 'Verification and Data Privacy';
       case 'disclosure':
         return 'Sponsored & Partner Transparency';
       case 'admin':
@@ -215,9 +214,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
           </div>
 
           <div className="max-w-4xl space-y-3">
-            <span className="text-[11px] font-mono text-[var(--gold)] font-semibold uppercase tracking-wider block">
-              {getHeaderEyebrow()}
-            </span>
+            <span className="eyebrow">{getHeaderEyebrow()}</span>
             <h1
               className="text-3xl sm:text-4xl lg:text-[2.75rem] font-heading font-bold tracking-tight text-[var(--text)] leading-[1.12]"
               style={{ textWrap: 'balance' }}
@@ -279,9 +276,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
         {routeMeta.pageType === 'about' && (
           <article className="space-y-8">
             <section className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3">
-              <span className="text-[11px] font-mono text-[var(--gold)] uppercase tracking-wider block">
-                Executive Overview
-              </span>
+              <span className="eyebrow">Executive overview</span>
               <h2 className="text-xl font-heading font-bold text-[var(--text)]">Direct Summary</h2>
               <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-4xl">
                 M R S is an independent Certified IT Support Professional, Remote Administrator, Documentation Specialist, and Web Manager delivering practical troubleshooting, Microsoft 365 workflow organization, and web operations across global time zones since 2018.
@@ -322,7 +317,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               <h2 className="text-lg font-heading font-bold text-[var(--text)]">
                 Verified Public Profiles
               </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs font-mono">
+              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs font-mono">
                 {[
                   { label: 'Gravatar Hub', url: profile.socials.gravatarUrl },
                   { label: 'LinkedIn', url: profile.socials.linkedinUrl },
@@ -352,9 +347,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
         {routeMeta.pageType === 'services' && (
           <article className="space-y-8">
             <section className="p-6 sm:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-3">
-              <span className="text-[11px] font-mono text-[var(--gold)] uppercase tracking-wider block">
-                Capabilities Summary
-              </span>
+              <span className="eyebrow">Capabilities summary</span>
               <h2 className="text-xl font-heading font-bold text-[var(--text)]">Direct Summary</h2>
               <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-4xl">
                 M R S delivers {servicesList.length} focused remote capabilities covering Windows and Android troubleshooting, Wi-Fi and browser fixes, Microsoft 365 document workflows, WordPress and Blogger administration, and clear technical writing. Designed for remote founders, distributed teams, and everyday PC or mobile users who need dependable resolution without full-time overhead.
@@ -445,8 +438,6 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                 </p>
               </details>
             </section>
-
-            <AdSlot format="728x90" contextZone="credentials-productivity" initialIndex={0} />
           </article>
         )}
 
@@ -474,10 +465,10 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                         customImage={proj.customThumbnail}
                         className="rounded-xl overflow-hidden"
                       />
-                      <span className="text-xs font-mono text-[var(--gold)] uppercase tracking-[0.08em] block">
+                      <span className="text-xs font-semibold text-[var(--gold-text)] block">
                         {proj.category}
                       </span>
-                      <h2 className="text-lg font-heading font-bold text-[var(--text)] leading-[1.3] line-clamp-2">
+                      <h2 className="text-lg font-heading font-bold text-[var(--text)] leading-[1.3]">
                         <a
                           href={`/platforms/${slug}`}
                           className="hover:text-[var(--gold)] transition-colors"
@@ -510,8 +501,6 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                 );
               })}
             </div>
-
-            <AdSlot format="728x90" contextZone="projects-media" initialIndex={0} />
           </article>
         )}
 
@@ -647,9 +636,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
         {routeMeta.pageType === 'guide-detail' && routeMeta.guide && (
           <article className="space-y-8 max-w-4xl">
             <section className="p-6 sm:p-7 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] space-y-2.5">
-              <span className="text-[11px] font-mono text-[var(--gold)] uppercase tracking-wider block">
-                Direct Answer Summary
-              </span>
+              <span className="eyebrow">Direct answer summary</span>
               <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
                 {routeMeta.guide.directAnswer}
               </p>
@@ -722,8 +709,6 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                 </details>
               ))}
             </section>
-
-            <AdSlot format="728x90" contextZone="hero-cloud" initialIndex={0} />
           </article>
         )}
 
@@ -1016,7 +1001,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
         <footer className="pt-12 border-t border-[var(--border)] text-xs text-[var(--text-muted)] space-y-8">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 text-left">
             <div className="space-y-2">
-              <h3 className="font-mono uppercase tracking-[0.08em] text-[var(--gold)] font-semibold">
+              <h3 className="text-sm font-semibold text-[var(--gold-text)]">
                 Explore
               </h3>
               <div className="flex flex-col gap-1 text-sm text-[var(--text-secondary)]">
@@ -1027,7 +1012,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               </div>
             </div>
             <div className="space-y-2">
-              <h3 className="font-mono uppercase tracking-[0.08em] text-[var(--gold)] font-semibold">
+              <h3 className="text-sm font-semibold text-[var(--gold-text)]">
                 Resources
               </h3>
               <div className="flex flex-col gap-1 text-sm text-[var(--text-secondary)]">
@@ -1038,7 +1023,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
               </div>
             </div>
             <div className="col-span-2 sm:col-span-1 space-y-2">
-              <h3 className="font-mono uppercase tracking-[0.08em] text-[var(--gold)] font-semibold">
+              <h3 className="text-sm font-semibold text-[var(--gold-text)]">
                 Direct Desk
               </h3>
               <p className="text-sm text-[var(--text-secondary)] leading-relaxed">

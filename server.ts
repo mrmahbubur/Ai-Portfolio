@@ -103,6 +103,7 @@ import { applyRouteSeoToHtml } from "./src/seo/staticRenderer.ts";
 import {
   storeAndEmailVerifiedPerson,
   getVerifiedFacesLog,
+  eraseVerifiedFaceRecord,
 } from "./src/server/verifiedFaceStorage.ts";
 import {
   verifyRealHumanFace,
@@ -1877,16 +1878,26 @@ async function sendCvDownloadNotificationEmail(info: {
   }
 
   const t = info.telemetry || {};
-  const tokenCheck = t.biometricTokenCheck as
-    | { valid?: boolean; payload?: { verificationId?: string; confidence?: number; method?: string } }
+  const verifiedAccount = t.verifiedAccount as
+    | {
+        uid?: string;
+        displayName?: string;
+        email?: string;
+        provider?: string;
+        verificationId?: string;
+        confidence?: number;
+      }
     | undefined;
-  const biometricAuditLabel = tokenCheck?.valid
-    ? `CRYPTOGRAPHIC PASS VERIFIED (${tokenCheck.payload?.verificationId || "PASS"} · ${tokenCheck.payload?.confidence || 0}% · ${tokenCheck.payload?.method || "AI Vision"})`
-    : hasFaceCapture
-    ? "GENUINE HUMAN VERIFIED (ICAO Doc 9303 & ISO/IEC 19794-5 Compliant - Face, Hair & Ears Attached)"
-    : "Standard Verification";
+  const isFacePass =
+    verifiedAccount?.provider === "face_verification" ||
+    Boolean(verifiedAccount?.verificationId);
+  const verificationAuditLabel = isFacePass
+    ? `FACE VERIFIED (${verifiedAccount?.displayName || "Face Verified Visitor"} · Confidence: ${verifiedAccount?.confidence ?? 95}% · ID: ${verifiedAccount?.verificationId || verifiedAccount?.uid || "verified"})`
+    : verifiedAccount?.uid
+    ? `AUTHENTICATED ACCOUNT (${verifiedAccount.provider || "account"} · ${verifiedAccount.displayName || "Verified Visitor"} · ${verifiedAccount.email || verifiedAccount.uid})`
+    : "Face Verification Pass Verified";
   const localTimeStr = t.localTime || now.toLocaleString("en-US", { timeZone: t.timezone || geo?.timezone || "UTC", dateStyle: "full", timeStyle: "long" });
-  const emailSubject = `[MRS CV Download] Doc #${docUniqueId}${tokenCheck?.valid || hasFaceCapture ? " · Human Verified" : ""} · ${parsed.deviceType} · ${geo?.city ? `${geo.city}, ${geo.country}` : parsed.os}`;
+  const emailSubject = `[MRS CV Download] Doc #${docUniqueId}${isFacePass ? " · Face Verified" : verifiedAccount?.uid ? " · Account Verified" : ""} · ${parsed.deviceType} · ${geo?.city ? `${geo.city}, ${geo.country}` : parsed.os}`;
 
   const sessionDurationStr = t.sessionDurationSeconds
     ? `${Math.floor(t.sessionDurationSeconds / 60)}m ${t.sessionDurationSeconds % 60}s (${t.sessionDurationSeconds} seconds total)`
@@ -1896,28 +1907,7 @@ async function sendCvDownloadNotificationEmail(info: {
   const safeLon = geo?.lon !== undefined && Number.isFinite(Number(geo.lon)) ? Number(geo.lon) : null;
   const mapLink = safeGoogleMapsHref(safeLat, safeLon);
 
-  // Prepare attachments if face capture image is present
   const attachments: Array<{ filename: string; content: Buffer; cid?: string; contentType?: string }> = [];
-  let faceCid = "";
-  if (hasFaceCapture && info.faceCapture) {
-    try {
-      const matches = info.faceCapture.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
-      if (matches) {
-        const ext = matches[1] === "png" ? "png" : "jpg";
-        const base64Data = matches[2];
-        const imgBuffer = Buffer.from(base64Data, "base64");
-        faceCid = "verified_face_capture_img@mrs";
-        attachments.push({
-          filename: `verified_visitor_face.${ext}`,
-          content: imgBuffer,
-          cid: faceCid,
-          contentType: `image/${matches[1]}`,
-        });
-      }
-    } catch (e) {
-      console.warn("Could not parse face capture buffer:", e);
-    }
-  }
 
   const textContent = `
 A visitor has downloaded your official Executive CV!
@@ -1925,10 +1915,10 @@ A visitor has downloaded your official Executive CV!
 === DOWNLOAD AUDIT ===
 • Unique Document Tracking Serial: ${docUniqueId} (Printed on downloaded PDF)
 • File Name: ${info.filename || "M R S CV.pdf"}
-• Download Method: ${info.downloadMethod || "Direct Server API"}
+• Download Method: ${info.downloadMethod || "Authenticated Server API"}
 • UTC Timestamp: ${dateFormatted}
 • Visitor Local Time: ${localTimeStr} (${t.timezone || geo?.timezone || "UTC"} ${t.timezoneOffset || ""})
-• Face Verification: ${biometricAuditLabel}
+• Verification Audit: ${verificationAuditLabel}
 
 === 1. GEOGRAPHICAL & NETWORK LOCATION ===
 • IP Address: ${info.ip}
@@ -2053,23 +2043,23 @@ Dispatched automatically from your M R S Portfolio Backend.
       </div>
 
       ${
-        faceCid
+        verifiedAccount?.uid || verifiedAccount?.verificationId
           ? `
-      <!-- Verified Visitor Biometric Face Capture Card -->
-      <div style="background: #16181E; border: 2px solid #60A5FA; border-radius: 12px; padding: 20px; margin-bottom: 20px; text-align: center; box-shadow: 0 4px 20px rgba(96, 165, 250, 0.18);">
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #272B38; padding-bottom: 10px; margin-bottom: 14px;">
-          <h3 style="margin: 0; font-size: 13px; text-transform: uppercase; color: #60A5FA; letter-spacing: 0.08em; font-weight: 800;">
-            👤 Verified Visitor Face Capture
+      <!-- Verified Visitor Identity Card -->
+      <div style="background: #16181E; border: 2px solid #D4AF5A; border-radius: 12px; padding: 18px; margin-bottom: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #272B38; padding-bottom: 10px; margin-bottom: 12px;">
+          <h3 style="margin: 0; font-size: 13px; text-transform: uppercase; color: #D4AF5A; letter-spacing: 0.08em; font-weight: 800;">
+            ${isFacePass ? "Face Verified Visitor" : "Authenticated Visitor Verification"}
           </h3>
-          <span style="background: #065F46; color: #34D399; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.05em;">
-            ✓ Human Verified
+          <span style="background: #065F46; color: #34D399; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 4px;">
+            ${isFacePass && verifiedAccount?.confidence ? `Verified (${escapeHtml(verifiedAccount.confidence)}%)` : "Verified"}
           </span>
         </div>
-        <div style="margin: 10px auto; display: inline-block; text-align: center;">
-          <img src="cid:${faceCid}" alt="Verified Visitor Face" style="max-width: 380px; width: 100%; border-radius: 10px; border: 2px solid #272B38; box-shadow: 0 6px 20px rgba(0,0,0,0.6); display: block; margin: 0 auto;" />
-        </div>
-        <p style="margin: 10px 0 0 0; font-size: 12px; color: #A1A1AA;">
-          Optical snapshot captured during ICAO Doc 9303 &amp; ISO/IEC 19794-5 biometric human verification (full face, hair, and both ears confirmed).
+        <p style="margin: 0; font-size: 13px; color: #F4F1E8;">
+          <strong>Visitor:</strong> ${escapeHtml(verifiedAccount?.displayName || "Verified Visitor")} (${escapeHtml(verifiedAccount?.provider || "face_verification")})
+        </p>
+        <p style="margin: 4px 0 0 0; font-size: 12px; color: #A9B2CC; font-family: monospace;">
+          ID: ${escapeHtml(verifiedAccount?.verificationId || verifiedAccount?.uid || "verified")}${verifiedAccount?.email ? ` · Email: ${escapeHtml(verifiedAccount.email)}` : ""}
         </p>
       </div>`
           : ""
@@ -2239,9 +2229,87 @@ async function ensureFreshGravatarCache(forceRefresh = false) {
   }
 }
 
-// Direct Backend CV Download Endpoint (GET)
+interface CvAuthContext {
+  uid: string;
+  source: string;
+  displayName?: string;
+  email?: string;
+  verificationId?: string;
+  confidence?: number;
+  hasFaceCapture?: boolean;
+}
+
+async function authenticateCvRequest(
+  req: express.Request
+): Promise<{ auth: CvAuthContext | null; errorStatus?: number; errorMessage?: string }> {
+  const headerPass =
+    typeof req.headers["x-biometric-pass"] === "string"
+      ? req.headers["x-biometric-pass"].trim()
+      : "";
+  const bodyPass =
+    typeof req.body?.verificationToken === "string"
+      ? req.body.verificationToken.trim()
+      : typeof req.body?.biometricToken === "string"
+      ? req.body.biometricToken.trim()
+      : "";
+  const candidatePass = headerPass || bodyPass;
+
+  if (candidatePass) {
+    const faceResult = verifyBiometricToken(candidatePass);
+    if (!faceResult.valid || !faceResult.payload) {
+      return {
+        auth: null,
+        errorStatus: 401,
+        errorMessage: faceResult.expired
+          ? "Face verification pass has expired. Please run quick face verification again."
+          : "Invalid face verification pass. Please verify your face before downloading the Executive CV.",
+      };
+    }
+    return {
+      auth: {
+        uid: faceResult.payload.uid || faceResult.payload.verificationId,
+        source: "face_verification",
+        displayName: "Face Verified Visitor",
+        verificationId: faceResult.payload.verificationId,
+        confidence: faceResult.payload.confidence,
+        hasFaceCapture: true,
+      },
+    };
+  }
+
+  const authSession = await authenticateAccountSession(req);
+  if (authSession) {
+    return {
+      auth: {
+        uid: authSession.uid,
+        source: authSession.source,
+        displayName: authSession.displayName,
+        email: authSession.email,
+      },
+    };
+  }
+
+  return {
+    auth: null,
+    errorStatus: 401,
+    errorMessage:
+      "Face verification required. Please verify your face before downloading the Executive CV.",
+  };
+}
+
+// Authenticated Backend CV Download Endpoint (GET) - Strictly requires face verification or signed-in session
 app.get("/api/download-cv", async (req, res) => {
   try {
+    const cvAuth = await authenticateCvRequest(req);
+    if (!cvAuth.auth) {
+      return res.status(cvAuth.errorStatus || 401).json({
+        error:
+          cvAuth.errorMessage ||
+          "Face verification required. Please verify your face before downloading the Executive CV.",
+      });
+    }
+    const authSession = cvAuth.auth;
+
     const forceRefresh = req.query.refresh === "1" || req.query.refresh === "true";
     await ensureFreshGravatarCache(forceRefresh);
     const liveProfile = getLiveProfileForCv();
@@ -2261,7 +2329,6 @@ app.get("/api/download-cv", async (req, res) => {
     const pdfBuffer = await compileProfileToCvPdfBuffer(liveProfile, watermarkOptions, docUniqueId);
     const filename = getCvFilename();
 
-    // Trigger silent background email notification with downloader device information
     const clientIp = extractClientIp(req);
     const userAgent = String(req.headers["user-agent"] || "Unknown User-Agent");
 
@@ -2272,17 +2339,28 @@ app.get("/api/download-cv", async (req, res) => {
       telemetry: {
         primaryLanguage: String(req.headers["accept-language"] || ""),
         referrer: String(req.headers["referer"] || req.headers["origin"] || "Direct Download"),
+        verifiedAccount: {
+          uid: authSession.uid,
+          displayName: authSession.displayName,
+          email: authSession.email,
+          provider: authSession.source,
+          verificationId: authSession.verificationId,
+          confidence: authSession.confidence,
+        },
       },
       filename,
       docUniqueId,
-      downloadMethod: "GET /api/download-cv (Direct HTTP Link)",
+      downloadMethod:
+        authSession.source === "face_verification"
+          ? "GET /api/download-cv (Face Verified)"
+          : "GET /api/download-cv (Authenticated Download)",
     }).catch((e) => console.error("Async CV download notification error:", e));
 
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("X-Document-Unique-Id", docUniqueId);
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
     res.setHeader("Content-Length", pdfBuffer.length);
-    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Cache-Control", "no-store, no-cache");
     res.end(pdfBuffer);
   } catch (error: any) {
     console.error("Backend PDF generation error:", error);
@@ -2290,9 +2368,19 @@ app.get("/api/download-cv", async (req, res) => {
   }
 });
 
-// Dynamic Backend CV PDF Generation Endpoint (POST)
+// Dynamic Backend CV PDF Generation Endpoint (POST) - Requires Face Verification Pass or Signed-In Auth
 app.post("/api/generate-cv-pdf", async (req, res) => {
   try {
+    const cvAuth = await authenticateCvRequest(req);
+    if (!cvAuth.auth) {
+      return res.status(cvAuth.errorStatus || 401).json({
+        error:
+          cvAuth.errorMessage ||
+          "Face verification required. Please verify your face before generating the Executive CV PDF.",
+      });
+    }
+    const authSession = cvAuth.auth;
+
     const docUniqueId = (typeof req.body?.docUniqueId === "string" && req.body.docUniqueId.trim())
       ? req.body.docUniqueId.trim()
       : generateUniqueCvDocId();
@@ -2323,21 +2411,23 @@ app.post("/api/generate-cv-pdf", async (req, res) => {
     const pdfBuffer = await compileProfileToCvPdfBuffer(customProfile, watermarkConfig, docUniqueId);
     const filename = getCvFilename();
 
-    // Trigger silent background email notification with downloader device information, face capture, and unique document serial
     const clientIp = extractClientIp(req);
     const userAgent = String(req.headers["user-agent"] || "Unknown User-Agent");
-    const telemetry = { ...(req.body?.telemetry || {}) };
-    const faceCapture = req.body?.faceCapture;
-    const rawToken = telemetry?.biometricAudit?.verificationToken;
-    if (typeof rawToken === "string" && rawToken.trim()) {
-      const tokenCheck = verifyBiometricToken(rawToken.trim());
-      telemetry.biometricTokenCheck = tokenCheck;
-      if (tokenCheck.valid && tokenCheck.payload) {
-        console.info(
-          `[CV Download] Cryptographic face pass verified: ${tokenCheck.payload.verificationId} (${tokenCheck.payload.confidence}%)`
-        );
-      }
-    }
+    const telemetry = {
+      ...(req.body?.telemetry || {}),
+      verifiedAccount: {
+        uid: authSession.uid,
+        displayName:
+          req.body?.telemetry?.verifiedAccount?.displayName || authSession.displayName,
+        email: req.body?.telemetry?.verifiedAccount?.email || authSession.email,
+        provider: authSession.source,
+        verificationId:
+          authSession.verificationId ||
+          req.body?.telemetry?.verifiedAccount?.verificationId,
+        confidence:
+          authSession.confidence ?? req.body?.telemetry?.verifiedAccount?.confidence,
+      },
+    };
 
     sendCvDownloadNotificationEmail({
       ip: clientIp,
@@ -2345,16 +2435,18 @@ app.post("/api/generate-cv-pdf", async (req, res) => {
       headers: req.headers,
       telemetry,
       filename,
-      faceCapture,
       docUniqueId,
-      downloadMethod: "POST /api/generate-cv-pdf (Interactive Download)",
+      downloadMethod:
+        authSession.source === "face_verification"
+          ? "POST /api/generate-cv-pdf (Face Verified)"
+          : "POST /api/generate-cv-pdf (Authenticated Download)",
     }).catch((e) => console.error("Async CV download notification error:", e));
 
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("X-Document-Unique-Id", docUniqueId);
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
     res.setHeader("Content-Length", pdfBuffer.length);
-    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Cache-Control", "no-store, no-cache");
     res.end(pdfBuffer);
   } catch (error: any) {
     console.error("Backend PDF generation POST error:", error);
@@ -2362,23 +2454,43 @@ app.post("/api/generate-cv-pdf", async (req, res) => {
   }
 });
 
-// Lightweight Telemetry Notification Endpoint for Client-Side Downloads
+// Telemetry Notification Endpoint for Client-Side / Storage Downloads - Requires Face Verification or Auth
 app.post("/api/notify-cv-download", async (req, res) => {
   try {
+    const cvAuth = await authenticateCvRequest(req);
+    if (!cvAuth.auth) {
+      return res.status(cvAuth.errorStatus || 401).json({
+        error: cvAuth.errorMessage || "Face verification required before logging CV downloads.",
+      });
+    }
+    const authSession = cvAuth.auth;
+
     const parsedNotify = cvDownloadNotifySchema.safeParse(req.body ?? {});
     if (!parsedNotify.success) {
       return res.status(400).json({ error: parsedNotify.error.issues[0]?.message || "Invalid download telemetry payload." });
     }
     const clientIp = extractClientIp(req);
     const userAgent = String(req.headers["user-agent"] || "Unknown User-Agent");
-    const telemetry = { ...(parsedNotify.data.telemetry || {}) } as Record<string, any>;
+    const telemetry = {
+      ...(parsedNotify.data.telemetry || {}),
+      verifiedAccount: {
+        uid: authSession.uid,
+        displayName:
+          (parsedNotify.data.telemetry as any)?.verifiedAccount?.displayName ||
+          authSession.displayName,
+        email:
+          (parsedNotify.data.telemetry as any)?.verifiedAccount?.email || authSession.email,
+        provider: authSession.source,
+        verificationId:
+          authSession.verificationId ||
+          (parsedNotify.data.telemetry as any)?.verifiedAccount?.verificationId,
+        confidence:
+          authSession.confidence ??
+          (parsedNotify.data.telemetry as any)?.verifiedAccount?.confidence,
+      },
+    } as Record<string, any>;
     const filename = parsedNotify.data.filename || getCvFilename();
-    const faceCapture = parsedNotify.data.faceCapture;
     const docUniqueId = parsedNotify.data.docUniqueId || generateUniqueCvDocId();
-    const rawToken = telemetry?.biometricAudit?.verificationToken;
-    if (typeof rawToken === "string" && rawToken.trim()) {
-      telemetry.biometricTokenCheck = verifyBiometricToken(rawToken.trim());
-    }
 
     sendCvDownloadNotificationEmail({
       ip: clientIp,
@@ -2386,15 +2498,17 @@ app.post("/api/notify-cv-download", async (req, res) => {
       headers: req.headers,
       telemetry,
       filename,
-      faceCapture,
       docUniqueId,
-      downloadMethod: "Client jsPDF Direct Generation",
+      downloadMethod:
+        authSession.source === "face_verification"
+          ? "Face Verified Client Download"
+          : "Authenticated Client Download",
     }).catch((e) => console.error("Async notify-cv-download error:", e));
 
     res.json({
       success: true,
       docUniqueId,
-      biometricTokenVerified: Boolean(telemetry.biometricTokenCheck?.valid),
+      accountVerified: true,
     });
   } catch (err: any) {
     console.error("Notify CV download error:", err);
@@ -2589,6 +2703,48 @@ app.post("/api/verify-human-face/token", (req, res) => {
     confidence: result.payload.confidence,
     issuedAt: result.payload.issuedAt,
     expiresAt: result.payload.expiresAt,
+  });
+});
+
+// Self-Service Verified Face Capture & Record Erasure Endpoint (requires matching signed biometric pass token)
+app.post("/api/verify-human-face/erase", (req, res) => {
+  const headerToken =
+    typeof req.headers["x-biometric-pass"] === "string"
+      ? req.headers["x-biometric-pass"].trim()
+      : "";
+  const bodyParsed = faceTokenSchema.safeParse(req.body ?? {});
+  const bodyToken = bodyParsed.success
+    ? bodyParsed.data.verificationToken || bodyParsed.data.token || ""
+    : "";
+  const candidateToken = headerToken || bodyToken;
+
+  if (!candidateToken) {
+    return res.status(401).json({
+      success: false,
+      error: "Signed face verification pass token is required to erase stored verification data.",
+    });
+  }
+
+  const result = verifyBiometricToken(candidateToken);
+  if (!result.payload?.verificationId) {
+    return res.status(401).json({
+      success: false,
+      error: "Invalid face verification pass token.",
+    });
+  }
+  if (!result.valid && !result.expired) {
+    return res.status(401).json({
+      success: false,
+      error: "Invalid face verification pass token.",
+    });
+  }
+
+  const erased = eraseVerifiedFaceRecord(result.payload.verificationId);
+  return res.json({
+    success: true,
+    verificationId: result.payload.verificationId,
+    deleted: erased.deleted,
+    fileDeleted: erased.fileDeleted,
   });
 });
 

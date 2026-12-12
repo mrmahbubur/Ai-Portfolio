@@ -39,17 +39,27 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
 
   return (
     <div
-      className={`relative w-full rounded-xl overflow-hidden bg-[var(--panel-raised)] group/thumb transition-all duration-200 aspect-[16/9] ${className}`}
+      className={`relative w-full rounded-xl overflow-hidden bg-[#0B1530] group/thumb transition-all duration-200 aspect-[16/9] ${className}`}
     >
-      {/* Clean Loading / Fallback Frame */}
+      {/* Clean Navy & Gold Executive Brand Fallback Pattern + Subtle Shimmer */}
       {!imageLoaded && (
-        <div className="absolute inset-0 bg-[var(--panel-raised)] flex flex-col items-center justify-center gap-1.5 px-4 text-center">
-          <div className="flex items-center gap-2 text-[var(--gold)] text-xs font-mono">
-            <Globe className="w-4 h-4 shrink-0" />
-            <span className="font-medium truncate max-w-[200px]">{domain}</span>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[#0B1530] flex flex-col items-center justify-center gap-2 px-4 text-center"
+        >
+          <div
+            className="absolute inset-0 opacity-20"
+            style={{
+              backgroundImage:
+                'linear-gradient(to right, rgba(212,175,90,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(212,175,90,0.22) 1px, transparent 1px)',
+              backgroundSize: '24px 24px',
+            }}
+          />
+          <div className="relative z-10 w-10 h-10 rounded-full bg-[#142042] border border-[#D4AF5A]/50 text-[#D4AF5A] flex items-center justify-center animate-pulse">
+            <Globe className="w-5 h-5" />
           </div>
-          <span className="text-[11px] text-[var(--text-muted)] truncate max-w-[220px]">
-            {title}
+          <span className="relative z-10 text-xs font-mono text-[#D4AF5A] font-medium truncate max-w-[220px]">
+            {domain}
           </span>
         </div>
       )}
@@ -68,24 +78,27 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
             setImageError(true);
           }
         }}
-        className={`w-full h-full object-cover object-top transition-transform duration-500 group-hover/thumb:scale-[1.03] ${
+        className={`w-full h-full object-cover object-top transition-transform duration-300 group-hover/thumb:scale-[1.02] ${
           imageLoaded ? 'opacity-100' : 'opacity-0'
         }`}
       />
 
-      {/* Measured Bottom Scrim for High-Contrast Metadata */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none" />
+      {/* Scrim for bottom metadata readability */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-t from-[#070D1F]/85 via-black/15 to-transparent pointer-events-none"
+      />
 
       {/* Center Hover Action */}
-      <div className="absolute inset-0 bg-[var(--bg)]/55 backdrop-blur-[2px] opacity-0 group-hover/thumb:opacity-100 transition-opacity duration-200 flex items-center justify-center z-20 pointer-events-none">
-        <div className="px-4 py-2 rounded-xl bg-[var(--gold)] text-[var(--gold-ink)] font-semibold text-xs flex items-center gap-2 shadow-lg">
+      <div className="absolute inset-0 bg-[#070D1F]/55 backdrop-blur-[2px] opacity-0 group-hover/thumb:opacity-100 transition-opacity duration-200 flex items-center justify-center z-20 pointer-events-none">
+        <div className="px-4 py-2 rounded-[10px] bg-[#D4AF5A] text-[#0B1530] font-semibold text-xs flex items-center gap-2 shadow-lg">
           <span>Open Website</span>
           <ExternalLink className="w-3.5 h-3.5" />
         </div>
       </div>
 
-      {/* Unboxed Bottom Metadata Strip (Zero-Pill) */}
-      <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-[11px] font-mono text-white/95 pointer-events-none z-10">
+      {/* Bottom Domain + Badge Overlay */}
+      <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-xs font-mono text-[#F4F1E8] pointer-events-none z-10">
         <div className="flex items-center gap-1.5 min-w-0 truncate">
           <img
             src={faviconUrl}
@@ -103,7 +116,7 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
           <span className="truncate font-medium">{domain}</span>
         </div>
         {badge && (
-          <span className="text-[10px] text-white/80 truncate shrink-0">
+          <span className="text-[11px] text-[#D4AF5A] font-medium truncate shrink-0">
             {badge}
           </span>
         )}

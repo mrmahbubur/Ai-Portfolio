@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  signOut as firebaseSignOut,
   setPersistence,
   browserLocalPersistence,
   browserSessionPersistence,
@@ -170,6 +171,11 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 export const googleAuthProvider = new GoogleAuthProvider();
+
+export async function signOutCvVerifier() {
+  clearStoredAuthUser();
+  return firebaseSignOut(auth);
+}
 
 export const ADMIN_EMAIL = 'mr216873@gmail.com';
 

@@ -367,7 +367,7 @@ Here is our official platform showcase briefing highlighting M R S's live system
 
 5. EXECUTIVE IT CREDENTIALS & CV
    360-Hour Certified Computer Specialist & MS Office Professional.
-   Verified download available with interactive biometric check on this site.
+   Verified download available after quick face verification on this site.
 
 EXPLORE ON THIS SITE:
 ${targetUrl}

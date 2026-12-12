@@ -120,7 +120,7 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
       {/* Intro & Subscribe Strip */}
       <div className="p-5 sm:p-6 lg:p-8 rounded-2xl bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow-card)] grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
         <div className="lg:col-span-7 space-y-3 min-w-0">
-          <div className="flex items-center gap-2 text-xs font-mono text-[var(--gold)] font-semibold uppercase tracking-[0.08em]">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--gold-text)]">
             <FlaskConical className="w-4 h-4 shrink-0" />
             <span>Lab: New Inventions and Updates</span>
           </div>
@@ -132,7 +132,7 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
         <form onSubmit={handleSubscribe} className="lg:col-span-5 space-y-3 min-w-0">
           <label
             htmlFor="lab-subscribe-email"
-            className="text-xs font-mono font-semibold text-[var(--text)] block uppercase tracking-[0.08em]"
+            className="text-sm font-semibold text-[var(--text)] block"
           >
             Subscribe for Lab Updates
           </label>
@@ -281,18 +281,18 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
                     <div className="flex flex-wrap md:flex-col items-center md:items-start gap-2">
                       <time
                         dateTime={item.date}
-                        className="font-mono text-xs sm:text-sm font-semibold text-[var(--text)] tabular-nums"
+                        className="font-mono text-xs sm:text-sm font-semibold text-[var(--text)] tabular-nums whitespace-nowrap"
                       >
                         {item.date}
                       </time>
                       {isLatest && (
-                        <span className="text-xs font-mono text-[var(--success-text)] font-bold uppercase tracking-[0.08em]">
+                        <span className="text-xs font-semibold text-[var(--success-text)]">
                           Latest
                         </span>
                       )}
                     </div>
-                    <div className="flex flex-wrap gap-2 text-xs font-mono">
-                      <span className="px-2.5 py-1 rounded-full bg-[var(--gold-tint)] text-[var(--gold)] font-semibold uppercase tracking-[0.08em]">
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      <span className="px-2.5 py-1 rounded-full bg-[var(--gold-tint)] text-[var(--gold-text)] font-semibold">
                         {item.category}
                       </span>
                       <span className="px-2.5 py-1 rounded-full bg-[var(--panel)] border border-[var(--border)] text-[var(--text-muted)]">

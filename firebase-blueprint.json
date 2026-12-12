@@ -333,19 +333,19 @@
         },
         "verificationId": {
           "type": "string",
-          "description": "Biometric Face Verification pass identifier.",
+          "description": "Verified session audit identifier.",
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9._-]+$"
         },
         "confidence": {
           "type": "number",
-          "description": "Neural face verification confidence score (0-100)."
+          "description": "Optional verification score (0-100)."
         },
         "provider": {
           "type": "string",
-          "enum": ["face_biometric", "google.com"],
-          "description": "Verification method used before download."
+          "enum": ["face_verification", "facebook.com", "google.com", "email", "password"],
+          "description": "Verification method or authentication provider used before download."
         },
         "fileName": {
           "type": "string",
@@ -374,7 +374,7 @@
           "description": "Epoch milliseconds for 10-minute rate limit comparison."
         }
       },
-      "required": ["uid", "name", "email", "provider", "fileName", "timestamp", "timestampMs"]
+      "required": ["uid", "name", "provider", "fileName", "timestamp", "timestampMs"]
     }
   },
   "firestore": {
