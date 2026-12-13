@@ -18,6 +18,7 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
 }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [fallbackError, setFallbackError] = useState(false);
 
   const getDomain = (rawUrl: string): string => {
     try {
@@ -55,7 +56,11 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
               backgroundSize: '24px 24px',
             }}
           />
-          <div className="relative z-10 w-10 h-10 rounded-full bg-[#142042] border border-[#D4AF5A]/50 text-[#D4AF5A] flex items-center justify-center animate-pulse">
+          <div
+            className={`relative z-10 w-10 h-10 rounded-full bg-[#142042] border border-[#D4AF5A]/50 text-[#D4AF5A] flex items-center justify-center ${
+              fallbackError ? '' : 'animate-pulse'
+            }`}
+          >
             <Globe className="w-5 h-5" />
           </div>
           <span className="relative z-10 text-xs font-mono text-[#D4AF5A] font-medium truncate max-w-[220px]">
@@ -65,23 +70,27 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
       )}
 
       {/* Live Website Screenshot */}
-      <img
-        src={imageError ? fallbackScreenshotUrl : primaryScreenshotUrl}
-        alt={`${title} website preview`}
-        width={800}
-        height={450}
-        referrerPolicy="no-referrer"
-        loading="lazy"
-        onLoad={() => setImageLoaded(true)}
-        onError={() => {
-          if (!imageError) {
-            setImageError(true);
-          }
-        }}
-        className={`w-full h-full object-cover object-top transition-transform duration-300 group-hover/thumb:scale-[1.02] ${
-          imageLoaded ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+      {!fallbackError && (
+        <img
+          src={imageError ? fallbackScreenshotUrl : primaryScreenshotUrl}
+          alt={`${title} website preview`}
+          width={800}
+          height={450}
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          onLoad={() => setImageLoaded(true)}
+          onError={() => {
+            if (!imageError) {
+              setImageError(true);
+            } else {
+              setFallbackError(true);
+            }
+          }}
+          className={`w-full h-full object-cover object-top transition-transform duration-300 group-hover/thumb:scale-[1.02] ${
+            imageLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
 
       {/* Scrim for bottom metadata readability */}
       <div

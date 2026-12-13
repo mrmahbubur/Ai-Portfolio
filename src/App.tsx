@@ -4,11 +4,8 @@ import { GravatarProfile } from './components/GravatarProfile';
 import { FloatingAssistant } from './components/FloatingAssistant';
 import { NeuralAmbientCanvas } from './components/NeuralAmbientCanvas';
 import { EnterSiteOverlay } from './components/EnterSiteOverlay';
-import { EmbedModal } from './components/EmbedModal';
-import { AuthModal } from './components/AuthModal';
 import { NewsletterSubscribePopup } from './components/NewsletterSubscribePopup';
 import { SponsorShowcase, AnnouncementBar } from './components/AdSlot';
-import { RouteContentView } from './components/RouteContentView';
 import { SectionErrorBoundary } from './components/SectionErrorBoundary';
 import { OG_IMAGE_PATH, normalizePathname, resolveSiteRoute } from './seo/siteCatalog';
 import { buildStructuredDataGraph } from './seo/structuredData';
@@ -51,6 +48,15 @@ const SemanticCommandPalette = React.lazy(() =>
 );
 const LiveVoiceModal = React.lazy(() =>
   import('./components/LiveVoiceModal').then((m) => ({ default: m.LiveVoiceModal }))
+);
+const RouteContentView = React.lazy(() =>
+  import('./components/RouteContentView').then((m) => ({ default: m.RouteContentView }))
+);
+const EmbedModal = React.lazy(() =>
+  import('./components/EmbedModal').then((m) => ({ default: m.EmbedModal }))
+);
+const AuthModal = React.lazy(() =>
+  import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
 );
 
 export default function App() {
@@ -131,17 +137,46 @@ export default function App() {
 
   const activeRouteMeta = resolveSiteRoute(currentRoutePath);
 
-  const navigateToRoute = useCallback((rawTarget: string) => {
-    const normalized = normalizePathname(rawTarget);
-    if (typeof window !== 'undefined') {
-      const currentNorm = normalizePathname(window.location.pathname);
-      if (currentNorm !== normalized) {
-        window.history.pushState({}, '', normalized);
+  const scrollToHashTarget = useCallback((hashId: string) => {
+    if (typeof document === 'undefined' || !hashId) return;
+    let attempts = 0;
+    const tryScroll = () => {
+      const targetEl = document.getElementById(hashId);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-    setCurrentRoutePath(normalized);
+      if (attempts < 20) {
+        attempts += 1;
+        window.setTimeout(tryScroll, 50);
+      }
+    };
+    window.requestAnimationFrame(tryScroll);
   }, []);
+
+  const navigateToRoute = useCallback(
+    (rawTarget: string) => {
+      const [pathAndQuery, rawHash = ''] = rawTarget.split('#');
+      const pathOnly = pathAndQuery.split('?')[0] || '/';
+      const normalized = normalizePathname(pathOnly);
+      const cleanHash = rawHash.trim();
+      if (typeof window !== 'undefined') {
+        const currentNorm = normalizePathname(window.location.pathname);
+        const nextUrl = cleanHash ? `${normalized}#${cleanHash}` : normalized;
+        const currentUrl = `${currentNorm}${window.location.hash}`;
+        if (currentUrl !== nextUrl) {
+          window.history.pushState({}, '', nextUrl);
+        }
+        if (cleanHash) {
+          scrollToHashTarget(cleanHash);
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+      setCurrentRoutePath(normalized);
+    },
+    [scrollToHashTarget]
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -162,6 +197,8 @@ export default function App() {
       const targetRoute = legacyHashMap[rawHash];
       window.history.replaceState({}, '', targetRoute);
       setCurrentRoutePath(targetRoute);
+    } else if (window.location.pathname === '/' && window.location.hash.length > 1) {
+      scrollToHashTarget(window.location.hash.slice(1));
     }
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -172,7 +209,11 @@ export default function App() {
     }
 
     const handlePopState = () => {
-      setCurrentRoutePath(normalizePathname(window.location.pathname));
+      const nextNorm = normalizePathname(window.location.pathname);
+      setCurrentRoutePath(nextNorm);
+      if (window.location.hash.length > 1) {
+        scrollToHashTarget(window.location.hash.slice(1));
+      }
     };
     const handleInternalAnchorClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
@@ -191,7 +232,7 @@ export default function App() {
       window.removeEventListener('popstate', handlePopState);
       document.removeEventListener('click', handleInternalAnchorClick);
     };
-  }, [navigateToRoute]);
+  }, [navigateToRoute, scrollToHashTarget]);
 
   useEffect(() => {
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
@@ -1434,24 +1475,26 @@ export default function App() {
           </SectionErrorBoundary>
         ) : (
           <SectionErrorBoundary sectionName="Subpage View">
-            <RouteContentView
-              routeMeta={activeRouteMeta}
-              profile={profile}
-              labUpdates={labUpdates}
-              labLoading={labLoading}
-              hasFirestoreDocs={hasFirestoreDocs}
-              siteSettings={siteSettings}
-              onCreateUpdate={createUpdate}
-              onEditUpdate={editUpdate}
-              onRemoveUpdate={removeUpdate}
-              onUploadUpdateImage={uploadUpdateImage}
-              onSeedStarterUpdates={seedStarterUpdates}
-              onSaveSettings={saveSettings}
-              onUploadCvPdf={uploadCvPdf}
-              onSectionClick={speakAbout}
-              onOpenChat={handleOpenChat}
-              onSendInquiry={handleSendInquiry}
-            />
+            <React.Suspense fallback={null}>
+              <RouteContentView
+                routeMeta={activeRouteMeta}
+                profile={profile}
+                labUpdates={labUpdates}
+                labLoading={labLoading}
+                hasFirestoreDocs={hasFirestoreDocs}
+                siteSettings={siteSettings}
+                onCreateUpdate={createUpdate}
+                onEditUpdate={editUpdate}
+                onRemoveUpdate={removeUpdate}
+                onUploadUpdateImage={uploadUpdateImage}
+                onSeedStarterUpdates={seedStarterUpdates}
+                onSaveSettings={saveSettings}
+                onUploadCvPdf={uploadCvPdf}
+                onSectionClick={speakAbout}
+                onOpenChat={handleOpenChat}
+                onSendInquiry={handleSendInquiry}
+              />
+            </React.Suspense>
           </SectionErrorBoundary>
         )}
       </main>
@@ -1492,23 +1535,31 @@ export default function App() {
         onOpenLiveVoice={handleOpenLiveVoice}
       />
 
-      {/* Embed Modal */}
-      <EmbedModal
-        isOpen={isEmbedModalOpen}
-        onClose={() => setIsEmbedModalOpen(false)}
-      />
+      {/* Embed Modal (Lazy-Loaded) */}
+      <React.Suspense fallback={null}>
+        {isEmbedModalOpen && (
+          <EmbedModal
+            isOpen={isEmbedModalOpen}
+            onClose={() => setIsEmbedModalOpen(false)}
+          />
+        )}
+      </React.Suspense>
 
-      {/* Sign Up / Sign In & Subscriber Modal */}
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-        initialTab={authModalTab}
-        currentUser={currentUser}
-        authError={authListenerError}
-        onClearAuthError={() => setAuthListenerError(null)}
-        onUserChanged={(user) => applyAuthSessionUser(user)}
-        onAnnounce={(text) => speakText(text)}
-      />
+      {/* Sign Up / Sign In & Subscriber Modal (Lazy-Loaded) */}
+      <React.Suspense fallback={null}>
+        {isAuthModalOpen && (
+          <AuthModal
+            isOpen={isAuthModalOpen}
+            onClose={() => setIsAuthModalOpen(false)}
+            initialTab={authModalTab}
+            currentUser={currentUser}
+            authError={authListenerError}
+            onClearAuthError={() => setAuthListenerError(null)}
+            onUserChanged={(user) => applyAuthSessionUser(user)}
+            onAnnounce={(text) => speakText(text)}
+          />
+        )}
+      </React.Suspense>
 
       {/* Automated Newsletter Subscription Option (Triggered after 10+ minutes or 3+ visits) */}
       <NewsletterSubscribePopup

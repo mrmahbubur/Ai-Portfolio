@@ -57,7 +57,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { collection, addDoc } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType, type AuthSessionUser } from '../lib/firebase';
+import { db, type AuthSessionUser } from '../lib/firebase';
 import {
   INPUT_LIMITS,
   isValidEmailAddress,
@@ -204,54 +204,60 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
       INPUT_LIMITS.SUBJECT_MAX
     );
 
-    const result = await onSendInquiry(trimmedName, cleanedEmail, trimmedMessage);
-    if (result && result.success === false) {
+    try {
+      const result = await onSendInquiry(trimmedName, cleanedEmail, trimmedMessage);
+      if (result && result.success === false) {
+        setInquiryStatus('idle');
+        setInquiryError(
+          result.error || 'Unable to process your inquiry. Please verify your inputs.'
+        );
+        return;
+      }
+
+      try {
+        await addDoc(collection(db, 'inquiries'), {
+          name: trimmedName,
+          email: cleanedEmail,
+          subject: trimmedSubject,
+          message: trimmedMessage,
+          createdAt: new Date().toISOString(),
+        });
+      } catch (fErr) {
+        console.warn('Non-fatal Firestore inquiry notice:', fErr);
+      }
+
+      const emailSubject = `Portfolio Inquiry from ${trimmedName}`;
+      const emailBody = `Hello M R S,\n\nSender: ${trimmedName}\nEmail: ${cleanedEmail}\nDate: ${new Date().toUTCString()}\n\nMessage:\n${trimmedMessage}\n\n--\nSent via M R S Interactive Portfolio`;
+      const gmailUrl = sanitizeGmailComposeHref({
+        url: result?.directGmailUrl,
+        to: recipientEmail,
+        subject: trimmedSubject || emailSubject,
+        body: emailBody,
+      });
+      const mailtoUrl =
+        sanitizeSafeHref(result?.mailtoUrl, true) ||
+        sanitizeMailtoHref(recipientEmail, trimmedSubject || emailSubject, emailBody);
+
+      setLastDirectUrls({ gmailUrl, mailtoUrl });
+
+      if (result?.smtpDelivered) {
+        setInquiryStatus('smtp_success');
+        setTimeout(() => {
+          setInquiryStatus('idle');
+        }, 7000);
+        setInquiryName('');
+        setInquiryEmail('');
+        setInquiryNote('');
+      } else {
+        setInquiryStatus('direct_ready');
+      }
+    } catch (err) {
       setInquiryStatus('idle');
       setInquiryError(
-        result.error || 'Unable to process your inquiry. Please verify your inputs.'
+        err instanceof Error
+          ? err.message
+          : 'Unable to send your inquiry right now. Please try again.'
       );
-      return;
-    }
-
-    try {
-      await addDoc(collection(db, 'inquiries'), {
-        name: trimmedName,
-        email: cleanedEmail,
-        subject: trimmedSubject,
-        message: trimmedMessage,
-        createdAt: new Date().toISOString(),
-      });
-    } catch (fErr) {
-      if (fErr instanceof Error && fErr.message.toLowerCase().includes('permission')) {
-        handleFirestoreError(fErr, OperationType.CREATE, 'inquiries');
-      }
-      console.warn('Non-fatal Firestore inquiry notice:', fErr);
-    }
-
-    const emailSubject = `Portfolio Inquiry from ${trimmedName}`;
-    const emailBody = `Hello M R S,\n\nSender: ${trimmedName}\nEmail: ${cleanedEmail}\nDate: ${new Date().toUTCString()}\n\nMessage:\n${trimmedMessage}\n\n--\nSent via M R S Interactive Portfolio`;
-    const gmailUrl = sanitizeGmailComposeHref({
-      url: result?.directGmailUrl,
-      to: recipientEmail,
-      subject: trimmedSubject || emailSubject,
-      body: emailBody,
-    });
-    const mailtoUrl =
-      sanitizeSafeHref(result?.mailtoUrl, true) ||
-      sanitizeMailtoHref(recipientEmail, trimmedSubject || emailSubject, emailBody);
-
-    setLastDirectUrls({ gmailUrl, mailtoUrl });
-
-    if (result?.smtpDelivered) {
-      setInquiryStatus('smtp_success');
-      setTimeout(() => {
-        setInquiryStatus('idle');
-      }, 7000);
-      setInquiryName('');
-      setInquiryEmail('');
-      setInquiryNote('');
-    } else {
-      setInquiryStatus('direct_ready');
     }
   };
 

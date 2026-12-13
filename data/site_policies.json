@@ -1,9 +1,9 @@
 {
   "effectiveYear": 2026,
-  "lastRunTimestamp": "2026-12-12T13:52:53.560Z",
-  "lastMaintenanceRunAt": "2026-12-12T13:52:53.560Z",
-  "lastMaintenanceStatus": "applied",
-  "lastUpdatedIso": "2026-12-12",
+  "lastRunTimestamp": "2026-12-13T08:28:41.962Z",
+  "lastMaintenanceRunAt": "2026-12-13T08:28:41.962Z",
+  "lastMaintenanceStatus": "already_up_to_date",
+  "lastUpdatedIso": "2026-12-13",
   "copyrightText": "© 2024–2026 M R S. All Rights Reserved. IT Support, Remote Systems Administration & Web Solutions.",
   "ownerEmail": "mr216873@gmail.com",
   "policies": {
@@ -17,7 +17,7 @@
       "content": [
         "1. Scope of Engagement: M R S provides certified professional IT Support, Remote System Administration, Cloud and Microsoft 365 Management, and Web Development services. By accessing this platform or engaging services, you agree to these terms.",
         "2. Professional Code & Ethical Computing: All remote administration, diagnostics, and IT operations strictly adhere to industry safety standards, data integrity, and non-destructive troubleshooting protocols.",
-        "3. Document & CV Verification: Executive CV downloads and credential access require visitor authentication via Facebook Login (or verified email) to prevent unauthorized scraping and automated impersonation.",
+        "3. Document & CV Verification: Executive CV downloads and credential access require quick human face verification (live camera scan or portrait photo) to prevent unauthorized scraping and automated bots.",
         "4. Service Availability & SLA: Services and consultations are provided with high-availability remote diagnostic tools, dedicated ticketing tracking, and direct email escalation via mr216873@gmail.com.",
         "5. Annual Revalidation: These terms are automatically re-evaluated annually on the backend to maintain full alignment with current international technology and commercial guidelines."
       ]
@@ -25,30 +25,30 @@
     "privacy-policy": {
       "id": "privacy-policy",
       "title": "Global Privacy & Data Protection Policy",
-      "shortDescription": "Standards protecting visitor privacy, verification session records, and contact communications (2026 Edition).",
+      "shortDescription": "Standards protecting visitor privacy, face verification session passes, and contact communications (2026 Edition).",
       "lastUpdated": "January 1, 2026",
       "effectiveYear": 2026,
       "version": "2026.1.0",
       "content": [
         "1. Commitment to Privacy: M R S upholds strict confidentiality regarding all client data, system logs, network diagrams, and personal contact details.",
-        "2. Account Verification Processing: When visitor authentication is completed for CV downloads via Facebook Login, only public profile name, profile photo, and email (when permitted) are processed to confirm human access and prevent scraping.",
-        "3. No Third-Party Resale: Personal information, email addresses, and download logs are never sold, rented, or transferred to third-party data brokers.",
-        "4. Rights of Access & Deletion: Visitors may erase their session and download records via /data-deletion or email mr216873@gmail.com.",
+        "2. Face Verification Processing: When human presence verification is completed for CV downloads via live camera or portrait photo, only the submitted frame is analyzed to confirm a real human visitor and issue a short-lived signed download pass — no social login is required.",
+        "3. No Third-Party Resale: Personal information, email addresses, verification captures, and download logs are never sold, rented, or transferred to third-party data brokers.",
+        "4. Rights of Access & Deletion: Visitors may erase their verification pass, captured photo, and session records anytime via /data-deletion or email mr216873@gmail.com.",
         "5. Automated Annual Review: Privacy safeguards and regulatory compliance are automatically updated on an annual basis by the backend governance engine."
       ]
     },
     "verification-policy": {
       "id": "verification-policy",
-      "title": "Verification & Anti-Scraping Privacy Standards",
-      "shortDescription": "Protocols governing visitor verification via Facebook Login, rate limiting, and recruiter integrity (2026 Standards).",
+      "title": "Face Verification & Anti-Scraping Standards",
+      "shortDescription": "Protocols governing human face verification, rate limiting, and visitor privacy (2026 Standards).",
       "lastUpdated": "January 1, 2026",
       "effectiveYear": 2026,
       "version": "2026.1.0",
       "content": [
-        "1. Purpose: Sign-in verification guarantees that requests for executive credentials originate from genuine human visitors, recruiters, and clients, deterring automated scraping bots.",
-        "2. Scope Minimization: Verification via Facebook Login requests only public_profile and email scopes — never posting rights or friend lists.",
-        "3. Rate Limiting & Watermarking: Verified accounts are rate-limited cleanly (1 CV download every 10 minutes) with document serial watermarking for audit traceability.",
-        "4. Self-Service Data Deletion: Visitors may sign out and remove matching download records anytime from the CV card or /data-deletion page."
+        "1. Purpose: Quick face verification confirms that requests for executive credentials originate from genuine human visitors, recruiters, and clients, deterring automated scraping bots without requiring a social account.",
+        "2. Verification Options: Visitors may complete a live dual-frame camera check or upload a standard JPEG, PNG, or WebP portrait image verified server-side.",
+        "3. Rate Limiting & Watermarking: Verified passes are valid for 30 minutes and rate-limited fairly (1 CV download every 10 minutes) with unique document serial tracking.",
+        "4. Self-Service Data Deletion: Visitors may revoke their verification pass and permanently erase stored capture files anytime from the CV card or /data-deletion page."
       ]
     },
     "cookie-ads-policy": {
@@ -80,7 +80,7 @@
     }
   },
   "legalComplianceStandards": [
-    "OAuth 2.0 Scope-Minimized Verification (public_profile & email only)",
+    "Server-Side Vision Face Verification & HMAC Signed Pass Tokens",
     "WCAG 2.1 AA Contrast & Keyboard Accessibility Standards",
     "GDPR & CCPA Data Transparency & Self-Service Deletion Compliant",
     "Automated Backend Annual Governance System"

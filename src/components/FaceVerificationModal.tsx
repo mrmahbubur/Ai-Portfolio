@@ -185,8 +185,10 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraRequestIdRef = useRef<number>(0);
 
   const stopCamera = useCallback(() => {
+    cameraRequestIdRef.current += 1;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => {
         try {
@@ -216,6 +218,7 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
     }
 
     stopCamera();
+    const requestId = ++cameraRequestIdRef.current;
     setCameraStarting(true);
 
     try {
@@ -227,13 +230,26 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
         },
         audio: false,
       });
+      if (requestId !== cameraRequestIdRef.current) {
+        stream.getTracks().forEach((track) => {
+          try {
+            track.stop();
+          } catch {}
+        });
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play().catch(() => {});
       }
+      if (requestId !== cameraRequestIdRef.current) {
+        stopCamera();
+        return;
+      }
       setCameraReady(true);
     } catch (err) {
+      if (requestId !== cameraRequestIdRef.current) return;
       const msg =
         err instanceof Error && err.name === 'NotAllowedError'
           ? 'Camera permission was declined. Allow camera access or switch to Upload Portrait Photo.'
@@ -242,7 +258,9 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
           : 'Could not start live camera preview. You can switch to Upload Portrait Photo.';
       setCameraError(msg);
     } finally {
-      setCameraStarting(false);
+      if (requestId === cameraRequestIdRef.current) {
+        setCameraStarting(false);
+      }
     }
   }, [stopCamera]);
 
@@ -279,6 +297,7 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
     setErrorMsg(null);
     setSuccessMsg(null);
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     const mime = file.type.toLowerCase();

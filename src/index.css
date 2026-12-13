@@ -30,6 +30,7 @@
   --accent-strong: #B8913A;
   --accent-ink: #0B1530;
   --accent-tint: rgba(212, 175, 90, 0.14);
+  --accent-glow: rgba(212, 175, 90, 0.45);
   --gold-hover: #E0BF72;
   --gold-dim: #B8913A;
   --gold-ink: var(--on-gold);
@@ -111,6 +112,7 @@
   --accent-strong: #8A6A1F;
   --accent-ink: #0B1530;
   --accent-tint: rgba(184, 145, 58, 0.13);
+  --accent-glow: rgba(184, 145, 58, 0.4);
   --gold-hover: #A47E2C;
   --gold-dim: #8A6A1F;
   --gold-ink: var(--on-gold);

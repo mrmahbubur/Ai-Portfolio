@@ -5485,18 +5485,41 @@ app.post("/api/semantic-search", async (req, res) => {
       });
     }
 
+    const buildLexicalFallbackResults = () =>
+      catalog
+        .map((doc) => ({
+          doc,
+          score: lexicalSimilarity(query, `${doc.title} ${doc.subtitle} ${doc.searchBody}`),
+        }))
+        .filter((item) => item.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 8)
+        .map(({ doc, score }) => ({
+          id: doc.id,
+          type: doc.type,
+          title: doc.title,
+          subtitle: doc.subtitle,
+          scrollTarget: doc.scrollTarget,
+          routePath: doc.routePath,
+          explainKey: doc.explainKey,
+          url: doc.url,
+          score: Number(Math.max(0.25, score).toFixed(3)),
+        }));
+
     if (!hasValidGeminiKey()) {
-      return res.status(503).json({
-        success: false,
-        error: "Neural semantic search is not configured on the server.",
+      return res.json({
+        success: true,
+        engine: "lexical-fallback",
+        results: buildLexicalFallbackResults(),
       });
     }
 
     const catalogVectors = await ensureSemanticCatalogVectors();
     if (!catalogVectors || catalogVectors.length === 0) {
-      return res.status(503).json({
-        success: false,
-        error: "Neural semantic search index is temporarily unavailable.",
+      return res.json({
+        success: true,
+        engine: "lexical-fallback",
+        results: buildLexicalFallbackResults(),
       });
     }
 
@@ -5540,9 +5563,10 @@ app.post("/api/semantic-search", async (req, res) => {
       }
     }
 
-    return res.status(503).json({
-      success: false,
-      error: "Neural semantic search service is temporarily unavailable.",
+    return res.json({
+      success: true,
+      engine: "lexical-fallback",
+      results: buildLexicalFallbackResults(),
     });
   } catch (err: any) {
     console.error("Semantic search error:", err);
@@ -5646,6 +5670,9 @@ async function startServer() {
       } catch (err) {
         next(err);
       }
+    });
+    app.all("/api/*", (_req, res) => {
+      return res.status(404).json({ error: "API endpoint not found" });
     });
     app.use(vite.middlewares);
   } else {

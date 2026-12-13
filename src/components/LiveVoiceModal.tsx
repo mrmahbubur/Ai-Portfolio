@@ -85,6 +85,8 @@ export const LiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
   const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const waveRafRef = useRef<number | null>(null);
   const isMicMutedRef = useRef<boolean>(false);
+  const sessionSeqRef = useRef<number>(0);
+  const visionSeqRef = useRef<number>(0);
 
   useEffect(() => {
     isMicMutedRef.current = isMicMuted;
@@ -149,6 +151,7 @@ export const LiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
   }, []);
 
   const stopVisionStream = useCallback(() => {
+    visionSeqRef.current += 1;
     if (videoTimerRef.current) {
       clearInterval(videoTimerRef.current);
       videoTimerRef.current = null;
@@ -164,6 +167,7 @@ export const LiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
   }, []);
 
   const teardownSession = useCallback(() => {
+    sessionSeqRef.current += 1;
     stopVisionStream();
     flushPlaybackQueue();
 
@@ -265,6 +269,7 @@ export const LiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
 
   const startLiveSession = useCallback(async () => {
     teardownSession();
+    const sessionSeq = ++sessionSeqRef.current;
     setStatus('connecting');
     setErrorMsg(null);
     setTranscripts([]);
@@ -278,6 +283,10 @@ export const LiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
           channelCount: 1,
         },
       });
+      if (sessionSeq !== sessionSeqRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       micStreamRef.current = stream;
 
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
@@ -351,6 +360,7 @@ export const LiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
           const blobUrl = URL.createObjectURL(blob);
           workletBlobUrlRef.current = blobUrl;
           await inputCtx.audioWorklet.addModule(blobUrl);
+          if (sessionSeq !== sessionSeqRef.current) return;
           const workletNode = new AudioWorkletNode(inputCtx, 'pcm-capture-processor');
           workletNode.port.onmessage = (e) => {
             if (e.data instanceof ArrayBuffer) {
@@ -394,6 +404,7 @@ export const LiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
       return;
     }
     stopVisionStream();
+    const visionSeq = ++visionSeqRef.current;
 
     try {
       const stream =
@@ -401,12 +412,21 @@ export const LiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
           ? await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
           : await navigator.mediaDevices.getDisplayMedia({ video: true });
 
+      if (visionSeq !== visionSeqRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+
       videoStreamRef.current = stream;
       setVisionMode(mode);
 
       if (videoElementRef.current) {
         videoElementRef.current.srcObject = stream;
         await videoElementRef.current.play().catch(() => {});
+      }
+      if (visionSeq !== visionSeqRef.current) {
+        stopVisionStream();
+        return;
       }
 
       stream.getVideoTracks()[0]?.addEventListener('ended', () => {

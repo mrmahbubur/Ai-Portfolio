@@ -122,17 +122,24 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
     }
 
     setContactStatus('sending');
-    const result = await onSendInquiry(name, email, message);
-    if (result && result.success === false) {
+    try {
+      const result = await onSendInquiry(name, email, message);
+      if (result && result.success === false) {
+        setContactStatus('error');
+        setContactError(result.error || 'Could not dispatch inquiry.');
+        return;
+      }
+      setContactStatus('sent');
+      setContactName('');
+      setContactEmail('');
+      setContactMessage('');
+      setContactFieldErrors({});
+    } catch (err) {
       setContactStatus('error');
-      setContactError(result.error || 'Could not dispatch inquiry.');
-      return;
+      setContactError(
+        err instanceof Error ? err.message : 'Unable to send inquiry right now. Please try again.'
+      );
     }
-    setContactStatus('sent');
-    setContactName('');
-    setContactEmail('');
-    setContactMessage('');
-    setContactFieldErrors({});
   };
 
   const servicesList = profile.whatICanHelpWith || [];
