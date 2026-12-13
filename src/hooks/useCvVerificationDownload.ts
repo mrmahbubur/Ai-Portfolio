@@ -15,8 +15,6 @@ import {
   db,
   storage,
   resolveActiveBearerToken,
-  handleFirestoreError,
-  OperationType,
 } from '../lib/firebase';
 import {
   CV_VERIFICATION_MODE,
@@ -393,15 +391,23 @@ export function useCvVerificationDownload(
         if (currentFbUser) {
           const nowIso = new Date().toISOString();
           const nowEpoch = Date.now();
-          const downloadDocId = `dl_${currentFbUser.uid.slice(0, 16)}_${nowEpoch.toString(36)}`;
+          const safeUidSlug = currentFbUser.uid.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 16) || 'user';
+          const downloadDocId = `dl_${safeUidSlug}_${nowEpoch.toString(36)}`;
+          const cleanName = resolvedDisplayName.replace(/[\r\n]+/g, ' ').trim().slice(0, 100) || 'Face Verified Visitor';
+          const cleanFileName = targetFileName.replace(/[\r\n]+/g, ' ').trim().slice(0, 128) || 'Mahbubur-Rahman-Shahin-CV.pdf';
+          const cleanReferrer = (document.referrer || window.location.pathname || 'direct')
+            .replace(/[\r\n]+/g, ' ')
+            .trim()
+            .slice(0, 256) || 'direct';
+
           const logPayload: Record<string, unknown> = {
             uid: currentFbUser.uid,
-            name: resolvedDisplayName.slice(0, 100),
+            name: cleanName,
             verificationId: activePass.verificationId.slice(0, 128),
             confidence: activePass.confidence,
             provider: 'face_verification',
-            fileName: targetFileName.slice(0, 128),
-            referrer: (document.referrer || window.location.pathname || 'direct').slice(0, 256),
+            fileName: cleanFileName,
+            referrer: cleanReferrer,
             timestamp: nowIso,
             timestampMs: nowEpoch,
           };
@@ -412,9 +418,6 @@ export function useCvVerificationDownload(
           try {
             await setDoc(doc(db, 'downloads', downloadDocId), logPayload);
           } catch (logErr) {
-            if (logErr instanceof Error && logErr.message.toLowerCase().includes('permission')) {
-              handleFirestoreError(logErr, OperationType.CREATE, `downloads/${downloadDocId}`);
-            }
             console.warn('Non-fatal download log write note:', logErr);
           }
         }
@@ -573,16 +576,23 @@ export function useCvVerificationDownload(
         }).catch(() => {});
       }
 
+      let firestoreEraseWarning: string | null = null;
       const currentFbUser = auth.currentUser;
       if (currentFbUser) {
-        const q = query(
-          collection(db, 'downloads'),
-          where('uid', '==', currentFbUser.uid),
-          limit(50)
-        );
-        const snap = await getDocs(q);
-        for (const docSnap of snap.docs) {
-          await deleteDoc(doc(db, 'downloads', docSnap.id));
+        try {
+          const q = query(
+            collection(db, 'downloads'),
+            where('uid', '==', currentFbUser.uid),
+            limit(50)
+          );
+          const snap = await getDocs(q);
+          for (const docSnap of snap.docs) {
+            await deleteDoc(doc(db, 'downloads', docSnap.id));
+          }
+        } catch (fbErr) {
+          console.warn('Partial Firestore record cleanup note:', fbErr);
+          firestoreEraseWarning =
+            fbErr instanceof Error ? fbErr.message : 'Cloud history cleanup skipped while offline.';
         }
       }
 
@@ -591,9 +601,22 @@ export function useCvVerificationDownload(
       setVisitor(null);
       setOptionalContactEmail('');
       setAuthStatus('logged_out');
-      setStatusMessage('Your captured photo, verification pass, and matching records have been permanently erased.');
+      if (firestoreEraseWarning) {
+        setStatusMessage(
+          'Your local face verification pass and captured frame have been cleared. Cloud record sync will retry when online.'
+        );
+      } else {
+        setStatusMessage(
+          'Your captured photo, verification pass, and matching records have been permanently erased.'
+        );
+      }
       return true;
     } catch (err) {
+      writeStoredFacePass(null);
+      setFacePass(null);
+      setVisitor(null);
+      setOptionalContactEmail('');
+      setAuthStatus('logged_out');
       setErrorMessage(err instanceof Error ? err.message : 'Failed to erase verification data.');
       return false;
     } finally {

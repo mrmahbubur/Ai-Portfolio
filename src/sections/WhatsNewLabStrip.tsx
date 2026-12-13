@@ -57,9 +57,16 @@ export const WhatsNewLabStrip: React.FC<WhatsNewLabStripProps> = ({ updates, loa
         payload.uid = auth.currentUser.uid;
       }
 
-      await setDoc(doc(db, 'subscribers', subscriberId), payload).catch(() => {});
+      let firestoreSaved = false;
+      await setDoc(doc(db, 'subscribers', subscriberId), payload)
+        .then(() => {
+          firestoreSaved = true;
+        })
+        .catch(() => {});
 
-      await fetch('/api/subscribers', {
+      let serverSaved = false;
+      let serverError: string | null = null;
+      const serverRes = await fetch('/api/subscribers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -68,7 +75,22 @@ export const WhatsNewLabStrip: React.FC<WhatsNewLabStripProps> = ({ updates, loa
           receiveBlogUpdates: true,
           siteUrl: window.location.origin,
         }),
-      }).catch(() => {});
+      }).catch(() => null);
+
+      if (serverRes) {
+        const data = await serverRes.json().catch(() => null);
+        if (serverRes.ok && data?.success) {
+          serverSaved = true;
+        } else if (typeof data?.error === 'string' && data.error.trim()) {
+          serverError = data.error.trim();
+        }
+      }
+
+      if (!serverSaved && !firestoreSaved) {
+        setSubStatus('error');
+        setSubMessage(serverError || 'Unable to subscribe right now. Please try again.');
+        return;
+      }
 
       setSubStatus('success');
       setSubMessage(`Subscribed ${cleaned} to Lab releases.`);

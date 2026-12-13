@@ -963,6 +963,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleSendTestUpdate = async () => {
     if (!currentUser?.email) return;
     setTestEmailStatus('sending');
+    setErrorMsg(null);
     try {
       const res = await fetch('/api/subscribers/test-email', {
         method: 'POST',
@@ -973,15 +974,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           siteUrl: resolveBrowserOrigin(),
         }),
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         setTestEmailStatus('sent');
         onAnnounce?.('Sample launch update email dispatched to your inbox.');
       } else {
         setTestEmailStatus('error');
+        setErrorMsg(data?.error || 'Could not send sample email. Please try again.');
       }
-    } catch (err) {
+    } catch {
       setTestEmailStatus('error');
+      setErrorMsg('Network error while dispatching sample email.');
     }
   };
 

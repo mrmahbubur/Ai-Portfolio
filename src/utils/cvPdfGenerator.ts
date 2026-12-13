@@ -4,6 +4,7 @@ import { applyCustomPdfFonts } from './pdfFonts';
 import { generateUniqueCvDocId } from './cvTracking';
 import { getRealTimeCvProjects } from './cvProjects';
 import { buildRealTimeCvContent } from './cvContent';
+import { drawCvBackgroundWatermark } from './cvWatermark';
 
 /**
  * Loads an image from a URL or fallback and converts to Base64 with circular clipping for jsPDF
@@ -93,6 +94,15 @@ export async function generateMrsCvPdf(
   const mainX = 74;
   const mainWidth = 126;
   const rightMargin = mainX + mainWidth;
+
+  // 0. Layer 0: Base page sheet + subtle diagonal watermark strictly BEHIND all text and sidebar
+  drawCvBackgroundWatermark(doc, watermarkConfig, {
+    pageWidth,
+    pageHeight,
+    mainX,
+    mainWidth,
+    sansFont,
+  });
 
   // 1. Top Slim Royal Cobalt Accent Band (across entire page header)
   doc.setFillColor(29, 78, 216); // Royal Cobalt (#1D4ED8)
@@ -396,35 +406,6 @@ export async function generateMrsCvPdf(
   doc.setFontSize(5.8);
   doc.setTextColor(29, 78, 216);
   doc.text(`DOC SERIAL: ${activeDocId}`, rightMargin, 11.2, { align: 'right' });
-
-  // --- SUBTLE FIXED CONFIDENTIAL WATERMARK ---
-  if (watermarkConfig?.enabled !== false) {
-    const rawWatermark = (watermarkConfig?.text || 'M R S • CONFIDENTIAL').trim().toUpperCase();
-    const tone = watermarkConfig?.tone || 'subtle-gold';
-    const position = watermarkConfig?.position || 'diagonal-center';
-
-    // Apply delicate, readable watermark tone
-    if (tone === 'subtle-gold') {
-      doc.setTextColor(238, 244, 255); // Delicate Cobalt whisper tint
-    } else if (tone === 'extra-faint') {
-      doc.setTextColor(246, 248, 252); // Extra-Faint Whisper Slate
-    } else {
-      doc.setTextColor(235, 240, 248); // Neutral Slate
-    }
-
-    doc.setFont(sansFont, 'bold');
-    const centerX = mainX + mainWidth / 2;
-
-    if (position === 'triple-diagonal') {
-      doc.setFontSize(14);
-      doc.text(rawWatermark, centerX, 75, { align: 'center', angle: -32 });
-      doc.text(rawWatermark, centerX, 155, { align: 'center', angle: -32 });
-      doc.text(rawWatermark, centerX, 235, { align: 'center', angle: -32 });
-    } else {
-      doc.setFontSize(21);
-      doc.text(rawWatermark, centerX, pageHeight / 2 + 10, { align: 'center', angle: -34 });
-    }
-  }
 
   let mainY = 14;
 

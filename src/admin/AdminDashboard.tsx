@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -36,8 +36,6 @@ import {
   googleAuthProvider,
   isVerifiedAdminUser,
   ADMIN_EMAIL,
-  handleFirestoreError,
-  OperationType,
 } from '../lib/firebase';
 import {
   LabUpdateCategory,
@@ -107,6 +105,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const [activeTab, setActiveTab] = useState<AdminTab>('updates');
   const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   // Lab Form state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -155,12 +154,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return () => unsub();
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
   const authorizedAdmin = isVerifiedAdminUser(fbUser);
 
-  const notify = (type: 'success' | 'error', text: string) => {
+  const notify = useCallback((type: 'success' | 'error', text: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
     setToast({ type, text });
-    window.setTimeout(() => setToast(null), 5000);
-  };
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 5000);
+  }, []);
 
   const loadDownloads = useCallback(async () => {
     if (!authorizedAdmin) return;
@@ -174,11 +187,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       rows.sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
       setDownloads(rows);
     } catch (err) {
-      handleFirestoreError(err, OperationType.LIST, 'downloads');
+      console.error('[AdminDashboard] Failed to load download logs:', err);
+      notify('error', err instanceof Error ? err.message : 'Unable to load CV download logs.');
     } finally {
       setDownloadsLoading(false);
     }
-  }, [authorizedAdmin]);
+  }, [authorizedAdmin, notify]);
 
   const loadSubscribers = useCallback(async () => {
     if (!authorizedAdmin) return;
@@ -192,11 +206,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       rows.sort((a, b) => (b.subscribedAt || '').localeCompare(a.subscribedAt || ''));
       setSubscribers(rows);
     } catch (err) {
-      handleFirestoreError(err, OperationType.LIST, 'subscribers');
+      console.error('[AdminDashboard] Failed to load subscribers:', err);
+      notify('error', err instanceof Error ? err.message : 'Unable to load subscribers.');
     } finally {
       setSubscribersLoading(false);
     }
-  }, [authorizedAdmin]);
+  }, [authorizedAdmin, notify]);
 
   useEffect(() => {
     if (!authorizedAdmin) return;
@@ -863,15 +878,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         {new Date(row.timestamp).toLocaleString()}
                       </td>
                       <td className="py-2.5 pr-4 font-semibold text-[var(--text)]">{row.name}</td>
-                      <td className="py-2.5 pr-4 font-mono">{row.email}</td>
+                      <td className="py-2.5 pr-4 font-mono">{row.email || '—'}</td>
                       <td className="py-2.5 pr-4 font-mono text-[var(--gold)]">{row.provider}</td>
                       <td className="py-2.5 pr-4 truncate max-w-[160px]">{row.referrer || 'direct'}</td>
                       <td className="py-2.5 text-right">
                         <button
                           type="button"
                           onClick={async () => {
-                            await deleteDoc(doc(db, 'downloads', row.id));
-                            await loadDownloads();
+                            try {
+                              await deleteDoc(doc(db, 'downloads', row.id));
+                              await loadDownloads();
+                              notify('success', 'Download record removed.');
+                            } catch (err) {
+                              notify('error', err instanceof Error ? err.message : 'Unable to remove download record.');
+                            }
                           }}
                           className="text-[var(--danger-text)] hover:underline cursor-pointer"
                         >
@@ -933,8 +953,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <button
                           type="button"
                           onClick={async () => {
-                            await deleteDoc(doc(db, 'subscribers', sub.id));
-                            await loadSubscribers();
+                            try {
+                              await deleteDoc(doc(db, 'subscribers', sub.id));
+                              await loadSubscribers();
+                              notify('success', 'Subscriber deleted.');
+                            } catch (err) {
+                              notify('error', err instanceof Error ? err.message : 'Unable to delete subscriber.');
+                            }
                           }}
                           className="text-[var(--danger-text)] hover:underline cursor-pointer"
                         >

@@ -12,6 +12,7 @@ class AudioEngine {
   private activeAbortController: AbortController | null = null;
   private speechCadenceInterval: ReturnType<typeof setInterval> | null = null;
   private speechWatchdogTimeout: ReturnType<typeof setTimeout> | null = null;
+  private speechChunkGapTimeout: ReturnType<typeof setTimeout> | null = null;
   private lastBoundaryTimestamp: number = 0;
   private audioProcessInterval: number | null = null;
   private onAudioLevelCallback: ((level: number, phoneme: number) => void) | null = null;
@@ -42,6 +43,7 @@ class AudioEngine {
         this.analyser = this.ctx.createAnalyser();
         this.analyser.fftSize = 256;
         this.analyser.smoothingTimeConstant = 0.8;
+        this.analyser.connect(this.ctx.destination);
         this.dataArray = new Uint8Array(this.analyser.frequencyBinCount);
       }
     }
@@ -240,7 +242,6 @@ class AudioEngine {
       const source = this.ctx.createBufferSource();
       source.buffer = audioBuffer;
       source.connect(this.analyser);
-      this.analyser.connect(this.ctx.destination);
 
       this.currentSource = source;
       this.startAnalyserPolling();
@@ -299,7 +300,6 @@ class AudioEngine {
         try {
           const mediaSource = this.ctx.createMediaElementSource(audio);
           mediaSource.connect(this.analyser);
-          this.analyser.connect(this.ctx.destination);
           this.startAnalyserPolling();
           connectedToAnalyser = true;
         } catch (_) {}
@@ -352,22 +352,7 @@ class AudioEngine {
     }
   }
 
-  // High-fidelity speech engine strictly locked to the single face verifying voice instructions across all operations
-  public async speakWithClaudeAIVoice(
-    text: string,
-    options?: { rate?: number; pitch?: number; languageCode?: string; onStart?: () => void; onEnd?: () => void }
-  ): Promise<void> {
-    if (this.isMuted) {
-      options?.onEnd?.();
-      return;
-    }
-
-    // Cancel all previous speech/audio immediately so two voices NEVER speak simultaneously
-    this.stopCurrentAudio();
-    this.unlockAudioContext();
-    const sessionId = ++this.currentSessionId;
-
-    // Clean text and ensure clear "M R S" and tech acronym pronunciation
+  private normalizeSpeechText(text: string): string {
     let cleanText = text.replace(/[*#_`~[\]()<>{}^]/g, ' ');
     cleanText = cleanText.replace(/\bMRS\b/gi, 'M R S');
     cleanText = cleanText.replace(/\bMrs\.\b/gi, 'M R S');
@@ -386,11 +371,30 @@ class AudioEngine {
     cleanText = cleanText.replace(/\bUX\b/g, 'U X');
     cleanText = cleanText.replace(/\bPC\b/g, 'P C');
     cleanText = cleanText.replace(/\bFAQ\b/g, 'F A Q');
+    cleanText = cleanText.replace(/\bFAQs\b/g, 'F A Qs');
     cleanText = cleanText.replace(/\b24\/7\b/g, 'twenty-four seven');
     cleanText = cleanText.replace(/&/g, ' and ');
     cleanText = cleanText.replace(/\+/g, ' plus ');
     cleanText = cleanText.replace(/%/g, ' percent ');
-    cleanText = cleanText.replace(/\s+/g, ' ').trim();
+    return cleanText.replace(/\s+/g, ' ').trim();
+  }
+
+  // High-fidelity speech engine strictly locked to the single face verifying voice instructions across all operations
+  public async speakWithClaudeAIVoice(
+    text: string,
+    options?: { rate?: number; pitch?: number; languageCode?: string; onStart?: () => void; onEnd?: () => void }
+  ): Promise<void> {
+    if (this.isMuted) {
+      options?.onEnd?.();
+      return;
+    }
+
+    // Cancel all previous speech/audio immediately so two voices NEVER speak simultaneously
+    this.stopCurrentAudio();
+    this.unlockAudioContext();
+    const sessionId = ++this.currentSessionId;
+
+    const cleanText = this.normalizeSpeechText(text);
 
     if (!cleanText) {
       options?.onEnd?.();
@@ -498,33 +502,19 @@ class AudioEngine {
       return;
     }
 
+    const activeSessionId =
+      sessionId !== undefined
+        ? sessionId
+        : (() => {
+            this.stopCurrentAudio();
+            return ++this.currentSessionId;
+          })();
+
     try {
       // Double check cancellation to guarantee no overlap
       window.speechSynthesis.cancel();
 
-      let cleanText = text.replace(/[*#_`~[\]()<>{}^]/g, ' ');
-      cleanText = cleanText.replace(/\bMRS\b/gi, 'M R S');
-      cleanText = cleanText.replace(/\bMrs\.\b/gi, 'M R S');
-      cleanText = cleanText.replace(/\bMrs\b/gi, 'M R S');
-      cleanText = cleanText.replace(/\bmrs\b/gi, 'M R S');
-      cleanText = cleanText.replace(/\bM\.R\.S\.\b/gi, 'M R S');
-      cleanText = cleanText.replace(/\bM\.R\.S\b/gi, 'M R S');
-      cleanText = cleanText.replace(/\bIT\b/g, 'I T');
-      cleanText = cleanText.replace(/\bAI\b/g, 'A I');
-      cleanText = cleanText.replace(/\bAPI\b/g, 'A P I');
-      cleanText = cleanText.replace(/\bAPIs\b/g, 'A P Is');
-      cleanText = cleanText.replace(/\bPDF\b/g, 'P D F');
-      cleanText = cleanText.replace(/\bPDFs\b/g, 'P D Fs');
-      cleanText = cleanText.replace(/\bSEO\b/g, 'S E O');
-      cleanText = cleanText.replace(/\bUI\b/g, 'U I');
-      cleanText = cleanText.replace(/\bUX\b/g, 'U X');
-      cleanText = cleanText.replace(/\bPC\b/g, 'P C');
-      cleanText = cleanText.replace(/\bFAQ\b/g, 'F A Q');
-      cleanText = cleanText.replace(/\b24\/7\b/g, 'twenty-four seven');
-      cleanText = cleanText.replace(/&/g, ' and ');
-      cleanText = cleanText.replace(/\+/g, ' plus ');
-      cleanText = cleanText.replace(/%/g, ' percent ');
-      cleanText = cleanText.replace(/\s+/g, ' ').trim();
+      const cleanText = this.normalizeSpeechText(text);
 
       if (!cleanText) {
         options?.onEnd?.();
@@ -680,14 +670,18 @@ class AudioEngine {
           clearTimeout(this.speechWatchdogTimeout);
           this.speechWatchdogTimeout = null;
         }
+        if (this.speechChunkGapTimeout) {
+          clearTimeout(this.speechChunkGapTimeout);
+          this.speechChunkGapTimeout = null;
+        }
         this.onAudioLevelCallback?.(0, 0);
-        if (sessionId === undefined || sessionId === this.currentSessionId) {
+        if (activeSessionId === this.currentSessionId) {
           options?.onEnd?.();
         }
       };
 
       const speakNextChunk = () => {
-        if (ended || (sessionId !== undefined && sessionId !== this.currentSessionId)) {
+        if (ended || activeSessionId !== this.currentSessionId) {
           cleanup();
           return;
         }
@@ -724,7 +718,7 @@ class AudioEngine {
         };
 
         utterance.onstart = () => {
-          if (sessionId !== undefined && sessionId !== this.currentSessionId) {
+          if (activeSessionId !== this.currentSessionId) {
             cleanup();
             return;
           }
@@ -746,14 +740,32 @@ class AudioEngine {
         };
 
         utterance.onend = () => {
+          if (this.speechWatchdogTimeout) {
+            clearTimeout(this.speechWatchdogTimeout);
+            this.speechWatchdogTimeout = null;
+          }
+          if (this.speechChunkGapTimeout) {
+            clearTimeout(this.speechChunkGapTimeout);
+            this.speechChunkGapTimeout = null;
+          }
           // Natural conversational breath pause (160ms) between sentences
-          setTimeout(() => {
+          this.speechChunkGapTimeout = setTimeout(() => {
+            this.speechChunkGapTimeout = null;
             speakNextChunk();
           }, 160);
         };
 
         utterance.onerror = () => {
-          setTimeout(() => {
+          if (this.speechWatchdogTimeout) {
+            clearTimeout(this.speechWatchdogTimeout);
+            this.speechWatchdogTimeout = null;
+          }
+          if (this.speechChunkGapTimeout) {
+            clearTimeout(this.speechChunkGapTimeout);
+            this.speechChunkGapTimeout = null;
+          }
+          this.speechChunkGapTimeout = setTimeout(() => {
+            this.speechChunkGapTimeout = null;
             speakNextChunk();
           }, 80);
         };
@@ -823,6 +835,10 @@ class AudioEngine {
     if (this.speechWatchdogTimeout) {
       clearTimeout(this.speechWatchdogTimeout);
       this.speechWatchdogTimeout = null;
+    }
+    if (this.speechChunkGapTimeout) {
+      clearTimeout(this.speechChunkGapTimeout);
+      this.speechChunkGapTimeout = null;
     }
     this.stopAnalyserPolling();
   }

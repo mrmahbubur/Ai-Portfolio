@@ -238,7 +238,7 @@ export async function testFirestoreConnection() {
       setTimeout(() => reject(new Error('Connection check timeout')), 2500)
     );
     await Promise.race([
-      getDocFromServer(doc(db, 'test', 'connection')),
+      getDocFromServer(doc(db, 'settings', 'site')),
       timeoutPromise
     ]);
   } catch (error) {

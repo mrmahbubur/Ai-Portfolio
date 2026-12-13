@@ -98,7 +98,7 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
         {/* ========================================================= */}
         {/* LEFT SIDEBAR (Obsidian Carbon #09090B, Width: 70mm / ~33.5%) */}
         {/* ========================================================= */}
-        <aside className="w-[70mm] min-w-[70mm] max-w-[70mm] h-full bg-[#09090B] text-[#FAFAFA] border-r border-[#60A5FA]/35 p-[5mm] flex flex-col justify-between box-border overflow-hidden select-text">
+        <aside className="w-[70mm] min-w-[70mm] max-w-[70mm] h-full bg-[#09090B] text-[#FAFAFA] border-r border-[#60A5FA]/35 p-[5mm] flex flex-col justify-between box-border overflow-hidden select-text relative z-20">
           {/* Header Profile Info in Sidebar */}
           <div className="space-y-[2.2mm]">
             {/* Circular Avatar Photo with Royal Cobalt Ring */}
@@ -284,51 +284,54 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
         {/* ========================================================= */}
         {/* RIGHT MAIN COLUMN (Crisp White #FFFFFF, Width: 140mm / ~66.5%) */}
         {/* ========================================================= */}
-        <main className="w-[140mm] min-w-[140mm] max-w-[140mm] h-full bg-[#FFFFFF] text-[#0F172A] p-[5.5mm] flex flex-col justify-between box-border overflow-hidden select-text relative">
-          {/* Subtle Fixed Confidential Watermark Layer */}
+        <main className="w-[140mm] min-w-[140mm] max-w-[140mm] h-full bg-[#FFFFFF] text-[#0F172A] p-[5.5mm] flex flex-col justify-between box-border overflow-hidden select-text relative isolate">
+          {/* Subtle Fixed Confidential Watermark Layer (strictly z-0 behind all CV text z-10) */}
           {watermarkConfig?.enabled !== false && (() => {
             const wmText = (watermarkConfig?.text || 'M R S • CONFIDENTIAL').toUpperCase();
             const tone = watermarkConfig?.tone || 'subtle-gold';
             const position = watermarkConfig?.position || 'diagonal-center';
+            const isLongWm = wmText.length > 28;
 
             let colorClass = 'text-[#1D4ED8]/[0.08]';
             if (tone === 'extra-faint') colorClass = 'text-slate-400/[0.035]';
             else if (tone === 'subtle-slate') colorClass = 'text-slate-500/[0.075]';
 
             return (
-              <div
-                className="absolute inset-0 pointer-events-none select-none overflow-hidden z-0 flex items-center justify-center"
-                aria-hidden="true"
-              >
-                {position === 'triple-diagonal' ? (
-                  <div className="flex flex-col gap-[48mm] items-center justify-center transform -rotate-[32deg]">
-                    <span className={`font-sans font-extrabold tracking-[0.22em] text-[13pt] uppercase whitespace-nowrap ${colorClass}`}>
-                      {wmText}
-                    </span>
-                    <span className={`font-sans font-extrabold tracking-[0.22em] text-[13pt] uppercase whitespace-nowrap ${colorClass}`}>
-                      {wmText}
-                    </span>
-                    <span className={`font-sans font-extrabold tracking-[0.22em] text-[13pt] uppercase whitespace-nowrap ${colorClass}`}>
-                      {wmText}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="transform -rotate-[34deg]">
-                    <span className={`font-sans font-extrabold tracking-[0.24em] text-[19pt] uppercase whitespace-nowrap ${colorClass}`}>
-                      {wmText}
-                    </span>
-                  </div>
-                )}
-
-                {/* Top Right Confidential Micro-badge */}
+              <>
                 <div
-                  className={`absolute top-[2.5mm] right-[5.5mm] text-[5pt] font-mono font-bold tracking-widest uppercase ${
+                  className="absolute inset-0 pointer-events-none select-none overflow-hidden z-0 flex items-center justify-center"
+                  aria-hidden="true"
+                >
+                  {position === 'triple-diagonal' ? (
+                    <div className="flex flex-col gap-[48mm] items-center justify-center transform -rotate-[32deg]">
+                      <span className={`font-sans font-extrabold tracking-[0.18em] ${isLongWm ? 'text-[9.5pt]' : 'text-[13pt]'} uppercase whitespace-nowrap ${colorClass}`}>
+                        {wmText}
+                      </span>
+                      <span className={`font-sans font-extrabold tracking-[0.18em] ${isLongWm ? 'text-[9.5pt]' : 'text-[13pt]'} uppercase whitespace-nowrap ${colorClass}`}>
+                        {wmText}
+                      </span>
+                      <span className={`font-sans font-extrabold tracking-[0.18em] ${isLongWm ? 'text-[9.5pt]' : 'text-[13pt]'} uppercase whitespace-nowrap ${colorClass}`}>
+                        {wmText}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="transform -rotate-[34deg]">
+                      <span className={`font-sans font-extrabold tracking-[0.2em] ${isLongWm ? 'text-[12pt]' : 'text-[18pt]'} uppercase whitespace-nowrap ${colorClass}`}>
+                        {wmText}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Top Right Confidential Micro-badge above watermark */}
+                <div
+                  className={`absolute top-[2.5mm] right-[5.5mm] z-10 pointer-events-none select-none text-[5pt] font-mono font-bold tracking-widest uppercase ${
                     tone === 'subtle-slate' ? 'text-slate-400' : 'text-[#1D4ED8]'
                   } opacity-90`}
                 >
                   CONFIDENTIAL · OFFICIAL DOCUMENT
                 </div>
-              </div>
+              </>
             );
           })()}
 
@@ -505,7 +508,7 @@ export const PrintableExecutiveCv: React.FC<PrintableExecutiveCvProps> = ({
           </div>
 
           {/* Clean Footer Timestamp */}
-          <div className="pt-[1.5mm] border-t border-[#E2E8F0] flex items-center justify-between text-[5.5pt] text-[#94A3B8] font-sans">
+          <div className="relative z-10 pt-[1.5mm] border-t border-[#E2E8F0] flex items-center justify-between text-[5.5pt] text-[#94A3B8] font-sans">
             <span>Official Executive CV · Verified by M R S</span>
             <span>Synchronized {dateStr}</span>
           </div>
