@@ -130,6 +130,7 @@ const helmetMiddleware = helmet({
         'https://*.doubleclick.net',
         'https://*.googlesyndication.com',
         'https://www.merchant-center-analytics.goog',
+        'https://cdn.withpersona.com',
       ],
       styleSrc: [
         "'self'",
@@ -211,6 +212,7 @@ const helmetMiddleware = helmet({
         'https://www.merchant-center-analytics.goog',
         'https://pagead2.googlesyndication.com',
         'https://*.googlesyndication.com',
+        'https://*.withpersona.com',
         'https:',
       ],
       frameSrc: [
@@ -222,6 +224,8 @@ const helmetMiddleware = helmet({
         'https://www.googletagmanager.com',
         'https://tagmanager.google.com',
         'https://tagassistant.google.com',
+        'https://*.withpersona.com',
+        'https://withpersona.com',
         'https:',
       ],
       formAction: ["'self'", 'https://mail.google.com'],
@@ -387,6 +391,7 @@ export function adaptiveRateLimiter(req: Request, res: Response, next: NextFunct
     normalizedPath.startsWith('/api/subscribe');
   const isSensitiveVerification =
     normalizedPath.startsWith('/api/verify-human-face') ||
+    normalizedPath.startsWith('/api/persona') ||
     normalizedPath.startsWith('/api/generate-cv-pdf') ||
     normalizedPath.startsWith('/api/notify-cv-download');
 

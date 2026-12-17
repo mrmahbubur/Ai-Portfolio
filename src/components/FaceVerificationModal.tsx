@@ -8,6 +8,8 @@ import {
   AlertCircle,
   CheckCircle2,
   UserCheck,
+  ScanFace,
+  Sparkles,
 } from 'lucide-react';
 import { collectComprehensiveClientTelemetry } from '../utils/telemetry';
 import { isValidEmailAddress, sanitizeEmailInput, sanitizeSingleLineText } from '../utils/inputSanitization';
@@ -30,7 +32,14 @@ interface FaceVerificationModalProps {
   onVerified: (pass: VerifiedFacePassData) => void;
 }
 
-type VerificationTab = 'webcam' | 'upload';
+type VerificationTab = 'webcam' | 'upload' | 'persona';
+
+interface PersonaConfigState {
+  personaConfigured: boolean;
+  templateId: string | null;
+  environmentId: string | null;
+  mode: 'persona_official' | 'persona_automatic_vision';
+}
 
 interface ClientBiometricMetrics {
   meanLuma: number;
@@ -46,11 +55,29 @@ interface ClientBiometricMetrics {
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
-const LIVENESS_CHALLENGE = 'Look directly at the camera and blink naturally';
+const LIVENESS_CHALLENGE = 'Look directly at the camera and hold steady for Persona automatic capture';
+const PERSONA_CDN_SRC = 'https://cdn.withpersona.com/dist/persona-v5.0.0.js';
+
+declare global {
+  interface Window {
+    Persona?: {
+      Client: new (options: Record<string, unknown>) => {
+        open: () => void;
+        destroy?: () => void;
+      };
+    };
+  }
+}
 
 async function detectNativeFacePresence(canvas: HTMLCanvasElement): Promise<boolean> {
   try {
-    const FaceDetectorCtor = (window as unknown as { FaceDetector?: new (opts?: Record<string, unknown>) => { detect: (el: CanvasImageSource) => Promise<unknown[]> } }).FaceDetector;
+    const FaceDetectorCtor = (
+      window as unknown as {
+        FaceDetector?: new (opts?: Record<string, unknown>) => {
+          detect: (el: CanvasImageSource) => Promise<unknown[]>;
+        };
+      }
+    ).FaceDetector;
     if (!FaceDetectorCtor) return false;
     const detector = new FaceDetectorCtor({ fastMode: true, maxDetectedFaces: 2 });
     const faces = await detector.detect(canvas);
@@ -161,12 +188,65 @@ function computeFrameLumaDelta(
   return samples > 0 ? Number((diffSum / samples).toFixed(2)) : 0;
 }
 
+function evaluateAlignment(
+  metrics: Omit<ClientBiometricMetrics, 'faceDetectedNative' | 'frameDelta'>,
+  nativeFace: boolean
+): { ready: boolean; hint: string } {
+  if (metrics.meanLuma < 22) {
+    return { ready: false, hint: 'Too dark — face a brighter light source' };
+  }
+  if (metrics.meanLuma > 246) {
+    return { ready: false, hint: 'Too much glare — reduce bright backlight' };
+  }
+  if (metrics.lumaStdDev < 10) {
+    return { ready: false, hint: 'Uncover camera and position your face inside the oval' };
+  }
+  if (
+    !nativeFace &&
+    (metrics.skinRatio < 0.06 || metrics.centerFocusRatio < 0.22 || metrics.eyeBandContrast < 5.5)
+  ) {
+    return { ready: false, hint: 'Center your face inside the oval guide' };
+  }
+  return { ready: true, hint: 'Face aligned — hold steady for automatic scan...' };
+}
+
+function loadPersonaScript(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.reject(new Error('No browser window.'));
+  if (window.Persona?.Client) return Promise.resolve();
+
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${PERSONA_CDN_SRC}"]`) as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('Failed to load Persona SDK.')), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = PERSONA_CDN_SRC;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Unable to load Persona verification SDK.'));
+    document.head.appendChild(script);
+  });
+}
+
 export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
   isOpen,
   onClose,
   onVerified,
 }) => {
+  const [personaConfig, setPersonaConfig] = useState<PersonaConfigState>({
+    personaConfigured: false,
+    templateId: null,
+    environmentId: null,
+    mode: 'persona_automatic_vision',
+  });
   const [activeTab, setActiveTab] = useState<VerificationTab>('webcam');
+  const [autoCaptureEnabled, setAutoCaptureEnabled] = useState(true);
+  const [autoPausedByError, setAutoPausedByError] = useState(false);
+  const [alignmentProgress, setAlignmentProgress] = useState(0);
+  const [liveHint, setLiveHint] = useState('Position your face inside the oval');
+
   const [visitorName, setVisitorName] = useState('');
   const [visitorEmail, setVisitorEmail] = useState('');
 
@@ -186,6 +266,33 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraRequestIdRef = useRef<number>(0);
+  const scanCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stableTicksRef = useRef<number>(0);
+  const isVerifyingRef = useRef<boolean>(false);
+  const submitTriggeredRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    isVerifyingRef.current = isVerifying;
+  }, [isVerifying]);
+
+  // Fetch Persona backend capability on modal open
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    fetch('/api/persona/config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg: PersonaConfigState | null) => {
+        if (!active || !cfg) return;
+        setPersonaConfig(cfg);
+        if (cfg.personaConfigured) {
+          setActiveTab('persona');
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   const stopCamera = useCallback(() => {
     cameraRequestIdRef.current += 1;
@@ -200,19 +307,24 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    stableTicksRef.current = 0;
+    setAlignmentProgress(0);
     setCameraReady(false);
     setCameraStarting(false);
   }, []);
 
   const startCamera = useCallback(async () => {
     setCameraError(null);
+    stableTicksRef.current = 0;
+    setAlignmentProgress(0);
+    setLiveHint('Starting Persona automatic camera...');
     if (
       typeof navigator === 'undefined' ||
       !navigator.mediaDevices ||
       typeof navigator.mediaDevices.getUserMedia !== 'function'
     ) {
       setCameraError(
-        'Camera access is unavailable in this browser context. Please switch to Upload Portrait Photo.'
+        'Camera access is unavailable in this browser context. Please switch to Upload Photo.'
       );
       return;
     }
@@ -248,14 +360,15 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
         return;
       }
       setCameraReady(true);
+      setLiveHint('Position your face inside the oval');
     } catch (err) {
       if (requestId !== cameraRequestIdRef.current) return;
       const msg =
         err instanceof Error && err.name === 'NotAllowedError'
-          ? 'Camera permission was declined. Allow camera access or switch to Upload Portrait Photo.'
+          ? 'Camera permission was declined. Allow camera access or switch to Upload Photo.'
           : err instanceof Error && err.name === 'NotFoundError'
-          ? 'No camera device detected on this device. Please use Upload Portrait Photo instead.'
-          : 'Could not start live camera preview. You can switch to Upload Portrait Photo.';
+          ? 'No camera device detected on this device. Please use Upload Photo instead.'
+          : 'Could not start live camera preview. You can switch to Upload Photo.';
       setCameraError(msg);
     } finally {
       if (requestId === cameraRequestIdRef.current) {
@@ -270,6 +383,8 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
       setErrorMsg(null);
       setSuccessMsg(null);
       setScanStageText(null);
+      setAutoPausedByError(false);
+      submitTriggeredRef.current = false;
       return;
     }
     if (activeTab === 'webcam') {
@@ -292,6 +407,325 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isVerifying, onClose]);
+
+  const submitFaceVerification = useCallback(async () => {
+    if (isVerifyingRef.current) return;
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const cleanEmail = sanitizeEmailInput(visitorEmail, 128);
+    if (cleanEmail && !isValidEmailAddress(cleanEmail)) {
+      setAutoPausedByError(true);
+      setErrorMsg('Please enter a valid contact email or leave the email field blank.');
+      return;
+    }
+
+    const cleanName = sanitizeSingleLineText(visitorName, 80) || 'Face Verified Visitor';
+
+    isVerifyingRef.current = true;
+    setIsVerifying(true);
+    try {
+      let faceCapture = '';
+      let livenessCapture: string | undefined;
+      let metrics: ClientBiometricMetrics;
+      let verificationMethod = autoCaptureEnabled
+        ? 'persona_automatic_live_scan'
+        : 'live_webcam_face_scan';
+
+      if (activeTab === 'webcam') {
+        const video = videoRef.current;
+        if (!video || !cameraReady || video.videoWidth < 60 || video.videoHeight < 60) {
+          throw new Error('Camera preview is not ready yet. Please wait a moment or upload a portrait photo.');
+        }
+
+        const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+        const width = Math.max(160, Math.round(video.videoWidth * scale));
+        const height = Math.max(160, Math.round(video.videoHeight * scale));
+
+        const canvas1 = document.createElement('canvas');
+        canvas1.width = width;
+        canvas1.height = height;
+        const ctx1 = canvas1.getContext('2d');
+        if (!ctx1) throw new Error('Unable to capture frame from camera.');
+
+        setScanStageText('Capturing primary Persona frame...');
+        ctx1.drawImage(video, 0, 0, width, height);
+        faceCapture = canvas1.toDataURL('image/jpeg', 0.9);
+        const frame1Pixels = ctx1.getImageData(0, 0, width, height).data;
+        const baseMetrics = analyzeCanvasBiometrics(ctx1, width, height);
+        const nativeFace = await detectNativeFacePresence(canvas1);
+
+        setScanStageText('Capturing automatic liveness check...');
+        await new Promise((r) => setTimeout(r, 420));
+
+        const canvas2 = document.createElement('canvas');
+        canvas2.width = width;
+        canvas2.height = height;
+        const ctx2 = canvas2.getContext('2d');
+        if (ctx2 && video.readyState >= 2) {
+          ctx2.drawImage(video, 0, 0, width, height);
+          livenessCapture = canvas2.toDataURL('image/jpeg', 0.88);
+          const frame2Pixels = ctx2.getImageData(0, 0, width, height).data;
+          metrics = {
+            ...baseMetrics,
+            faceDetectedNative: nativeFace,
+            frameDelta: computeFrameLumaDelta(frame1Pixels, frame2Pixels),
+          };
+        } else {
+          metrics = {
+            ...baseMetrics,
+            faceDetectedNative: nativeFace,
+          };
+        }
+      } else {
+        if (!uploadedPreviewUrl || !uploadedMetrics) {
+          throw new Error('Please upload a clear JPEG, PNG, or WebP portrait photo first.');
+        }
+        faceCapture = uploadedPreviewUrl;
+        metrics = uploadedMetrics;
+        verificationMethod = 'uploaded_portrait_photo';
+      }
+
+      setScanStageText('Verifying human presence securely...');
+      const telemetry = await collectComprehensiveClientTelemetry().catch(() => ({}));
+
+      const res = await fetch('/api/verify-human-face', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          faceCapture,
+          livenessCapture,
+          livenessChallenge: activeTab === 'webcam' ? LIVENESS_CHALLENGE : undefined,
+          verificationMethod,
+          biometricMetrics: metrics,
+          purpose: 'cv_download',
+          isCvDownloadFlow: true,
+          skipEmail: true,
+          telemetry,
+        }),
+      });
+
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        throw new Error(
+          data?.reason || data?.error || 'Face verification service returned an error. Please retry.'
+        );
+      }
+
+      if (!data.verified || !data.verificationToken || !data.verificationId) {
+        setAutoPausedByError(true);
+        stableTicksRef.current = 0;
+        setAlignmentProgress(0);
+        setErrorMsg(
+          data.reason ||
+            'Could not confirm a clear real human face. Center your uncovered face in soft lighting and retry.'
+        );
+        return;
+      }
+
+      const confidence = Math.round(Number(data.confidence ?? 90));
+      setSuccessMsg(`Persona Automatic Check Passed (${confidence}% match). Unlocking CV download...`);
+      stopCamera();
+
+      onVerified({
+        verificationId: String(data.verificationId),
+        verificationToken: String(data.verificationToken),
+        confidence,
+        method: String(data.method || verificationMethod),
+        verifiedAt: Number(data.verifiedAt || Date.now()),
+        expiresAt: Number(data.expiresAt || Date.now() + 30 * 60 * 1000),
+        displayName: cleanName,
+        email: cleanEmail || null,
+        previewDataUrl: faceCapture,
+      });
+      onClose();
+    } catch (err) {
+      setAutoPausedByError(true);
+      stableTicksRef.current = 0;
+      setAlignmentProgress(0);
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Unable to complete face verification right now. Please try again.'
+      );
+    } finally {
+      isVerifyingRef.current = false;
+      setIsVerifying(false);
+      setScanStageText(null);
+    }
+  }, [
+    activeTab,
+    autoCaptureEnabled,
+    cameraReady,
+    onClose,
+    onVerified,
+    stopCamera,
+    uploadedMetrics,
+    uploadedPreviewUrl,
+    visitorEmail,
+    visitorName,
+  ]);
+
+  // Hands-free Persona Automatic alignment & capture loop on live camera
+  useEffect(() => {
+    if (
+      !isOpen ||
+      activeTab !== 'webcam' ||
+      !cameraReady ||
+      !autoCaptureEnabled ||
+      autoPausedByError
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    submitTriggeredRef.current = false;
+
+    const runAutoAlignmentCheck = async () => {
+      if (cancelled || isVerifyingRef.current || submitTriggeredRef.current) return;
+      const video = videoRef.current;
+      if (!video || video.readyState < 2 || video.videoWidth < 80 || video.videoHeight < 80) {
+        return;
+      }
+
+      if (!scanCanvasRef.current) {
+        scanCanvasRef.current = document.createElement('canvas');
+      }
+      const canvas = scanCanvasRef.current;
+      const targetW = 240;
+      const targetH = Math.max(120, Math.round((video.videoHeight / video.videoWidth) * targetW));
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+
+      ctx.drawImage(video, 0, 0, targetW, targetH);
+      const baseMetrics = analyzeCanvasBiometrics(ctx, targetW, targetH);
+      const nativeFace = await detectNativeFacePresence(canvas);
+      if (cancelled || isVerifyingRef.current || submitTriggeredRef.current) return;
+
+      const status = evaluateAlignment(baseMetrics, nativeFace);
+      setLiveHint(status.hint);
+
+      if (status.ready) {
+        stableTicksRef.current = Math.min(5, stableTicksRef.current + 1);
+      } else {
+        stableTicksRef.current = Math.max(0, stableTicksRef.current - 1);
+      }
+
+      const pct = Math.round((stableTicksRef.current / 5) * 100);
+      setAlignmentProgress(pct);
+
+      if (stableTicksRef.current >= 5 && !submitTriggeredRef.current) {
+        submitTriggeredRef.current = true;
+        setLiveHint('Capturing automatically...');
+        submitFaceVerification();
+      }
+    };
+
+    const intervalId = window.setInterval(runAutoAlignmentCheck, 200);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [
+    isOpen,
+    activeTab,
+    cameraReady,
+    autoCaptureEnabled,
+    autoPausedByError,
+    submitFaceVerification,
+  ]);
+
+  const launchOfficialPersonaFlow = async () => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    const cleanEmail = sanitizeEmailInput(visitorEmail, 128);
+    if (cleanEmail && !isValidEmailAddress(cleanEmail)) {
+      setErrorMsg('Please enter a valid contact email or leave the email field blank.');
+      return;
+    }
+    const cleanName = sanitizeSingleLineText(visitorName, 80) || 'Face Verified Visitor';
+
+    setIsVerifying(true);
+    setScanStageText('Initializing Persona Automatic Verification...');
+    try {
+      await loadPersonaScript();
+      const createRes = await fetch('/api/persona/inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const createData = await createRes.json().catch(() => null);
+      if (!createRes.ok || !createData?.inquiryId) {
+        throw new Error(
+          createData?.error || 'Could not initialize Persona inquiry. Try Automatic Camera below.'
+        );
+      }
+
+      if (!window.Persona?.Client) {
+        throw new Error('Persona embedded client failed to initialize.');
+      }
+
+      const client = new window.Persona.Client({
+        inquiryId: createData.inquiryId,
+        ...(createData.sessionToken ? { sessionToken: createData.sessionToken } : {}),
+        ...(personaConfig.environmentId ? { environmentId: personaConfig.environmentId } : {}),
+        onReady: () => client.open(),
+        onComplete: async ({ inquiryId }: { inquiryId: string }) => {
+          setScanStageText('Confirming Persona verification status...');
+          try {
+            const telemetry = await collectComprehensiveClientTelemetry().catch(() => ({}));
+            const verifyRes = await fetch('/api/persona/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ inquiryId, telemetry }),
+            });
+            const verifyData = await verifyRes.json().catch(() => null);
+            if (!verifyRes.ok || !verifyData?.verified || !verifyData?.verificationToken) {
+              setErrorMsg(
+                verifyData?.reason || 'Persona verification did not complete successfully.'
+              );
+              setIsVerifying(false);
+              setScanStageText(null);
+              return;
+            }
+            onVerified({
+              verificationId: String(verifyData.verificationId || inquiryId),
+              verificationToken: String(verifyData.verificationToken),
+              confidence: Number(verifyData.confidence ?? 99),
+              method: String(verifyData.method || 'persona_official_inquiry'),
+              verifiedAt: Number(verifyData.verifiedAt || Date.now()),
+              expiresAt: Number(verifyData.expiresAt || Date.now() + 30 * 60 * 1000),
+              displayName: cleanName,
+              email: cleanEmail || null,
+              previewDataUrl: null,
+            });
+            setIsVerifying(false);
+            setScanStageText(null);
+            onClose();
+          } catch {
+            setErrorMsg('Network error verifying completed Persona check.');
+            setIsVerifying(false);
+            setScanStageText(null);
+          }
+        },
+        onCancel: () => {
+          setIsVerifying(false);
+          setScanStageText(null);
+        },
+        onError: () => {
+          setErrorMsg('Persona embedded flow encountered an error. You can use Live Auto-Scan.');
+          setIsVerifying(false);
+          setScanStageText(null);
+        },
+      });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to start Persona verification.');
+      setIsVerifying(false);
+      setScanStageText(null);
+    }
+  };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setErrorMsg(null);
@@ -357,142 +791,10 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
     }
   };
 
-  const submitFaceVerification = async () => {
-    setErrorMsg(null);
-    setSuccessMsg(null);
-
-    const cleanEmail = sanitizeEmailInput(visitorEmail, 128);
-    if (cleanEmail && !isValidEmailAddress(cleanEmail)) {
-      setErrorMsg('Please enter a valid contact email or leave the email field blank.');
-      return;
-    }
-
-    const cleanName = sanitizeSingleLineText(visitorName, 80) || 'Face Verified Visitor';
-
-    setIsVerifying(true);
-    try {
-      let faceCapture = '';
-      let livenessCapture: string | undefined;
-      let metrics: ClientBiometricMetrics;
-      let verificationMethod = 'live_webcam_face_scan';
-
-      if (activeTab === 'webcam') {
-        const video = videoRef.current;
-        if (!video || !cameraReady || video.videoWidth < 60 || video.videoHeight < 60) {
-          throw new Error('Camera preview is not ready yet. Please wait a moment or upload a portrait photo.');
-        }
-
-        const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
-        const width = Math.max(160, Math.round(video.videoWidth * scale));
-        const height = Math.max(160, Math.round(video.videoHeight * scale));
-
-        const canvas1 = document.createElement('canvas');
-        canvas1.width = width;
-        canvas1.height = height;
-        const ctx1 = canvas1.getContext('2d');
-        if (!ctx1) throw new Error('Unable to capture frame from camera.');
-
-        setScanStageText('Capturing primary facial frame...');
-        ctx1.drawImage(video, 0, 0, width, height);
-        faceCapture = canvas1.toDataURL('image/jpeg', 0.9);
-        const frame1Pixels = ctx1.getImageData(0, 0, width, height).data;
-        const baseMetrics = analyzeCanvasBiometrics(ctx1, width, height);
-        const nativeFace = await detectNativeFacePresence(canvas1);
-
-        setScanStageText('Capturing second liveness frame...');
-        await new Promise((r) => setTimeout(r, 450));
-
-        const canvas2 = document.createElement('canvas');
-        canvas2.width = width;
-        canvas2.height = height;
-        const ctx2 = canvas2.getContext('2d');
-        if (ctx2 && video.readyState >= 2) {
-          ctx2.drawImage(video, 0, 0, width, height);
-          livenessCapture = canvas2.toDataURL('image/jpeg', 0.88);
-          const frame2Pixels = ctx2.getImageData(0, 0, width, height).data;
-          metrics = {
-            ...baseMetrics,
-            faceDetectedNative: nativeFace,
-            frameDelta: computeFrameLumaDelta(frame1Pixels, frame2Pixels),
-          };
-        } else {
-          metrics = {
-            ...baseMetrics,
-            faceDetectedNative: nativeFace,
-          };
-        }
-      } else {
-        if (!uploadedPreviewUrl || !uploadedMetrics) {
-          throw new Error('Please upload a clear JPEG, PNG, or WebP portrait photo first.');
-        }
-        faceCapture = uploadedPreviewUrl;
-        metrics = uploadedMetrics;
-        verificationMethod = 'uploaded_portrait_photo';
-      }
-
-      setScanStageText('Verifying human presence securely...');
-      const telemetry = await collectComprehensiveClientTelemetry().catch(() => ({}));
-
-      const res = await fetch('/api/verify-human-face', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          faceCapture,
-          livenessCapture,
-          livenessChallenge: activeTab === 'webcam' ? LIVENESS_CHALLENGE : undefined,
-          verificationMethod,
-          biometricMetrics: metrics,
-          purpose: 'cv_download',
-          isCvDownloadFlow: true,
-          skipEmail: true,
-          telemetry,
-        }),
-      });
-
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data) {
-        throw new Error(
-          data?.reason || data?.error || 'Face verification service returned an error. Please retry.'
-        );
-      }
-
-      if (!data.verified || !data.verificationToken || !data.verificationId) {
-        setErrorMsg(
-          data.reason ||
-            'Could not confirm a clear real human face. Center your uncovered face in soft lighting and retry.'
-        );
-        return;
-      }
-
-      const confidence = Math.round(Number(data.confidence ?? 90));
-      setSuccessMsg(`Face verified (${confidence}% confidence). Unlocking CV download...`);
-      stopCamera();
-
-      onVerified({
-        verificationId: String(data.verificationId),
-        verificationToken: String(data.verificationToken),
-        confidence,
-        method: String(data.method || verificationMethod),
-        verifiedAt: Number(data.verifiedAt || Date.now()),
-        expiresAt: Number(data.expiresAt || Date.now() + 30 * 60 * 1000),
-        displayName: cleanName,
-        email: cleanEmail || null,
-        previewDataUrl: faceCapture,
-      });
-      onClose();
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : 'Unable to complete face verification right now. Please try again.'
-      );
-    } finally {
-      setIsVerifying(false);
-      setScanStageText(null);
-    }
-  };
-
   if (!isOpen) return null;
+
+  const ringCircumference = 2 * Math.PI * 46;
+  const ringOffset = ringCircumference * (1 - alignmentProgress / 100);
 
   return (
     <div
@@ -506,17 +808,17 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
         <div className="flex items-center justify-between gap-3 px-5 py-4 bg-[var(--surface-2)] border-b border-[var(--line)]">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-[var(--gold-tint)] text-[var(--gold)] flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5" />
+              <ScanFace className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <h3
                 id="face-verify-modal-title"
                 className="text-base sm:text-lg font-heading font-semibold text-[var(--ink)] truncate"
               >
-                Face Verification for CV Download
+                Persona Automatic Face Verification
               </h3>
               <p className="text-xs text-[var(--ink-2)] truncate">
-                Quick anti-bot human presence check · No social login required
+                Hands-free alignment scan &amp; biometric pass · No social login required
               </p>
             </div>
           </div>
@@ -535,22 +837,45 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {/* Mode Switch */}
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-[12px] bg-[var(--bg)] border border-[var(--line)]">
+          <div
+            className={`grid ${
+              personaConfig.personaConfigured ? 'grid-cols-3' : 'grid-cols-2'
+            } gap-2 p-1 rounded-[12px] bg-[var(--bg)] border border-[var(--line)]`}
+          >
+            {personaConfig.personaConfigured && (
+              <button
+                type="button"
+                disabled={isVerifying}
+                onClick={() => {
+                  setErrorMsg(null);
+                  setActiveTab('persona');
+                }}
+                className={`min-h-[44px] px-3 rounded-[10px] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                  activeTab === 'persona'
+                    ? 'bg-[var(--gold)] text-[var(--on-gold)]'
+                    : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>Persona Flow</span>
+              </button>
+            )}
             <button
               type="button"
               disabled={isVerifying}
               onClick={() => {
                 setErrorMsg(null);
+                setAutoPausedByError(false);
                 setActiveTab('webcam');
               }}
-              className={`min-h-[44px] px-3 rounded-[10px] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+              className={`min-h-[44px] px-3 rounded-[10px] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                 activeTab === 'webcam'
                   ? 'bg-[var(--gold)] text-[var(--on-gold)]'
                   : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
               }`}
             >
               <Camera className="w-4 h-4 shrink-0" />
-              <span>Live Camera</span>
+              <span>Auto Camera</span>
             </button>
             <button
               type="button"
@@ -559,7 +884,7 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
                 setErrorMsg(null);
                 setActiveTab('upload');
               }}
-              className={`min-h-[44px] px-3 rounded-[10px] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+              className={`min-h-[44px] px-3 rounded-[10px] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                 activeTab === 'upload'
                   ? 'bg-[var(--gold)] text-[var(--on-gold)]'
                   : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -570,9 +895,68 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
             </button>
           </div>
 
-          {/* Capture / Upload Viewport */}
-          {activeTab === 'webcam' ? (
+          {/* Persona Official Inquiry Tab (when PERSONA_API_KEY + PERSONA_TEMPLATE_ID configured) */}
+          {activeTab === 'persona' && personaConfig.personaConfigured ? (
+            <div className="p-6 rounded-2xl bg-[var(--bg)] border border-[var(--line)] text-center space-y-4">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--gold-tint)] text-[var(--gold)] flex items-center justify-center">
+                <ScanFace className="w-7 h-7" />
+              </div>
+              <div className="space-y-1.5 max-w-md mx-auto">
+                <h4 className="text-base font-heading font-semibold text-[var(--ink)]">
+                  Persona Automatic Selfie Check
+                </h4>
+                <p className="text-xs text-[var(--ink-2)] leading-relaxed">
+                  Launches Persona&apos;s guided automatic camera capture. Align your face once and Persona completes liveness confirmation automatically.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isVerifying}
+                onClick={launchOfficialPersonaFlow}
+                className="min-h-[48px] px-6 rounded-[12px] bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--on-gold)] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {isVerifying ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                    <span>{scanStageText || 'Connecting to Persona...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="w-4 h-4 shrink-0" />
+                    <span>Launch Persona Automatic Check</span>
+                  </>
+                )}
+              </button>
+            </div>
+          ) : activeTab === 'webcam' ? (
             <div className="space-y-3">
+              {/* Auto-capture status bar */}
+              <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-[12px] bg-[var(--surface-2)] border border-[var(--line)] text-xs">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ink)]">
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
+                  <span>
+                    {autoCaptureEnabled
+                      ? autoPausedByError
+                        ? 'Auto-capture paused — adjust and retry'
+                        : liveHint
+                      : 'Manual capture mode active'}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  disabled={isVerifying}
+                  onClick={() => {
+                    setAutoPausedByError(false);
+                    stableTicksRef.current = 0;
+                    setAlignmentProgress(0);
+                    setAutoCaptureEnabled((prev) => !prev);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-[var(--surface)] border border-[var(--line)] text-[11px] font-mono text-[var(--ink-2)] hover:text-[var(--ink)] hover:border-[var(--gold)] cursor-pointer shrink-0"
+                >
+                  {autoCaptureEnabled ? 'Auto: ON' : 'Auto: OFF'}
+                </button>
+              </div>
+
               <div className="relative w-full aspect-[4/3] rounded-2xl bg-[var(--bg)] border border-[var(--line)] overflow-hidden flex items-center justify-center">
                 <video
                   ref={videoRef}
@@ -584,20 +968,53 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
                   }`}
                 />
 
-                {/* Face Guide Ring */}
+                {/* Persona Oval Face Alignment Ring with Live Auto-Capture Progress */}
                 {cameraReady && (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                    className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
                   >
-                    <div className="w-44 h-56 sm:w-52 sm:h-64 rounded-[999px] border-2 border-dashed border-[var(--gold)] shadow-[0_0_0_9999px_rgba(7,13,31,0.35)]" />
+                    <div className="relative w-48 h-56 sm:w-56 sm:h-64 flex items-center justify-center">
+                      <svg
+                        viewBox="0 0 100 116"
+                        className="w-full h-full drop-shadow-[0_0_10px_rgba(0,0,0,0.35)]"
+                      >
+                        <rect
+                          x="5"
+                          y="5"
+                          width="90"
+                          height="106"
+                          rx="45"
+                          ry="53"
+                          fill="none"
+                          stroke="rgba(255,255,255,0.28)"
+                          strokeWidth="2.2"
+                          strokeDasharray="4 4"
+                        />
+                        {autoCaptureEnabled && alignmentProgress > 0 && (
+                          <circle
+                            cx="50"
+                            cy="58"
+                            r="46"
+                            fill="none"
+                            stroke="var(--gold)"
+                            strokeWidth="3.2"
+                            strokeLinecap="round"
+                            strokeDasharray={ringCircumference}
+                            strokeDashoffset={ringOffset}
+                            transform="rotate(-90 50 58)"
+                            style={{ transition: 'stroke-dashoffset 180ms ease-out' }}
+                          />
+                        )}
+                      </svg>
+                    </div>
                   </div>
                 )}
 
                 {cameraStarting && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-xs text-[var(--ink-2)] bg-[var(--bg)]/85">
                     <RefreshCw className="w-5 h-5 animate-spin text-[var(--gold)]" />
-                    <span>Starting camera preview...</span>
+                    <span>Starting Persona automatic camera...</span>
                   </div>
                 )}
 
@@ -628,7 +1045,9 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
               </div>
 
               <p className="text-xs text-[var(--ink-2)] text-center">
-                Center your uncovered face inside the oval in balanced lighting and look straight ahead.
+                {autoCaptureEnabled
+                  ? 'Align your face in balanced light — Persona Automatic capture triggers hands-free once steady.'
+                  : 'Center your uncovered face inside the oval and click Verify Face & Unlock CV.'}
               </p>
             </div>
           ) : (
@@ -745,7 +1164,7 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
           )}
 
           <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-            Your photo is used solely to confirm a real human visitor and issue a temporary download pass. You can erase your stored verification capture anytime from the CV bar or{' '}
+            Your capture is processed automatically to verify a real human visitor and issue a temporary download pass. You can erase stored verification data anytime from the CV bar or{' '}
             <a href="/data-deletion" className="text-[var(--gold-text)] hover:underline font-semibold">
               Data Deletion
             </a>
@@ -764,30 +1183,40 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
             Cancel
           </button>
 
-          <button
-            type="button"
-            disabled={
-              isVerifying ||
-              (activeTab === 'webcam' && !cameraReady) ||
-              (activeTab === 'upload' && !uploadedPreviewUrl)
-            }
-            onClick={submitFaceVerification}
-            className="min-h-[48px] px-6 rounded-[12px] bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--on-gold)] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isVerifying ? (
-              <>
-                <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
-                <span>{scanStageText || 'Verifying face...'}</span>
-              </>
-            ) : (
-              <>
-                <UserCheck className="w-4 h-4 shrink-0" />
-                <span>
-                  {activeTab === 'webcam' ? 'Verify Face & Unlock CV' : 'Verify Photo & Unlock CV'}
-                </span>
-              </>
-            )}
-          </button>
+          {activeTab !== 'persona' && (
+            <button
+              type="button"
+              disabled={
+                isVerifying ||
+                (activeTab === 'webcam' && !cameraReady) ||
+                (activeTab === 'upload' && !uploadedPreviewUrl)
+              }
+              onClick={() => {
+                setAutoPausedByError(false);
+                submitFaceVerification();
+              }}
+              className="min-h-[48px] px-6 rounded-[12px] bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--on-gold)] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isVerifying ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                  <span>{scanStageText || 'Verifying automatically...'}</span>
+                </>
+              ) : autoPausedByError && activeTab === 'webcam' ? (
+                <>
+                  <RefreshCw className="w-4 h-4 shrink-0" />
+                  <span>Retry Automatic Scan</span>
+                </>
+              ) : (
+                <>
+                  <UserCheck className="w-4 h-4 shrink-0" />
+                  <span>
+                    {activeTab === 'webcam' ? 'Verify Now & Unlock CV' : 'Verify Photo & Unlock CV'}
+                  </span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

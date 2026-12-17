@@ -74,6 +74,9 @@ export const serverConfig = {
     process.env.SESSION_SECRET ||
     RUNTIME_FALLBACK_SECRET
   ).trim(),
+  personaApiKey: (process.env.PERSONA_API_KEY || '').trim(),
+  personaTemplateId: (process.env.PERSONA_TEMPLATE_ID || '').trim(),
+  personaEnvironmentId: (process.env.PERSONA_ENVIRONMENT_ID || '').trim(),
   databaseUrl: normalizeDatabaseUrl(process.env.DATABASE_URL),
   sqlHost: (process.env.SQL_HOST || '').trim(),
   sqlPort: parseServerPort(process.env.SQL_PORT, 5432),
@@ -88,6 +91,14 @@ export const serverConfig = {
 
 export function hasValidGeminiKey(): boolean {
   return Boolean(serverConfig.geminiApiKey && serverConfig.geminiApiKey !== 'MY_GEMINI_API_KEY');
+}
+
+export function isPersonaConfigured(): boolean {
+  return Boolean(
+    serverConfig.personaApiKey &&
+      serverConfig.personaTemplateId &&
+      !/^(YOUR_|PLACEHOLDER|MY_)/i.test(serverConfig.personaApiKey)
+  );
 }
 
 export function isSqlConfigured(): boolean {

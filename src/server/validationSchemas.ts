@@ -174,6 +174,19 @@ export const transcribeSchema = z.object({
   mimeType: z.string().trim().max(128).optional().default('audio/webm'),
 });
 
+export const personaInquiryCreateSchema = z.object({
+  referenceId: z.string().trim().regex(/^[A-Za-z0-9._-]{3,128}$/).optional(),
+  note: z.string().trim().max(256).optional(),
+});
+
+export const personaVerifySchema = z.object({
+  inquiryId: z
+    .string()
+    .trim()
+    .regex(/^inq_[A-Za-z0-9_-]{4,128}$/, 'Invalid Persona inquiry identifier.'),
+  telemetry: z.record(z.string(), z.unknown()).optional(),
+});
+
 export const semanticSearchSchema = z.object({
   query: z.string().max(300).optional(),
 });

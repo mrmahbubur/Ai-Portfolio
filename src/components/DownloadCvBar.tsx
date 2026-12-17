@@ -147,7 +147,7 @@ export const DownloadCvBar: React.FC<DownloadCvBarProps> = ({
               <div className="text-sm text-[var(--ink-2)] leading-relaxed space-y-2 pt-3 border-t border-[var(--line)]">
                 <p>
                   {CV_VERIFICATION_MODE === 'face'
-                    ? 'Complete quick face verification (live camera scan or portrait photo) to confirm a real human visitor and prevent scraping — 1 download per 10 minutes, no social login needed.'
+                    ? 'Complete quick Persona automatic face verification (hands-free camera scan or portrait photo) to confirm a real human visitor — 1 download per 10 minutes, no social login needed.'
                     : 'Sign in with your email account to confirm a real visitor request and prevent scraping (1 download per 10 minutes).'}
                 </p>
                 <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">

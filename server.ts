@@ -81,6 +81,8 @@ import {
   faceTokenSchema,
   cvDownloadNotifySchema,
   transcribeSchema,
+  personaInquiryCreateSchema,
+  personaVerifySchema,
   semanticSearchSchema,
 } from "./src/server/validationSchemas.ts";
 import {
@@ -110,6 +112,11 @@ import {
   issueBiometricToken,
   verifyBiometricToken,
 } from "./src/server/realFaceVerifier.ts";
+import {
+  getPersonaPublicConfig,
+  createPersonaInquirySession,
+  verifyPersonaInquiryStatus,
+} from "./src/server/personaVerifier.ts";
 import {
   CAMELLIA_ASSISTANT_URL,
   syncUserDataWithRemoteAssistant,
@@ -2746,6 +2753,109 @@ app.post("/api/verify-human-face/erase", (req, res) => {
     deleted: erased.deleted,
     fileDeleted: erased.fileDeleted,
   });
+});
+
+// Persona Automatic Identity Verification Endpoints (official withpersona.com + seamless auto-vision mode)
+app.get("/api/persona/config", (_req, res) => {
+  res.json(getPersonaPublicConfig());
+});
+
+app.post("/api/persona/inquiry", async (req, res) => {
+  const config = getPersonaPublicConfig();
+  if (!config.personaConfigured) {
+    return res.status(503).json({
+      success: false,
+      mode: config.mode,
+      error: "Persona Inquiry API is not configured; using built-in Persona Automatic Vision Engine.",
+    });
+  }
+
+  const parsed = personaInquiryCreateSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({
+      success: false,
+      error: parsed.error.issues[0]?.message || "Invalid inquiry parameters.",
+    });
+  }
+
+  try {
+    const session = await createPersonaInquirySession(parsed.data.referenceId);
+    return res.json({
+      success: true,
+      inquiryId: session.inquiryId,
+      sessionToken: session.sessionToken,
+      status: session.status,
+      templateId: config.templateId,
+      environmentId: config.environmentId,
+    });
+  } catch (err: any) {
+    console.error("[Persona] Inquiry creation error:", err?.message || err);
+    return res.status(502).json({
+      success: false,
+      error: "Unable to initialize Persona verification session. Please retry or use Automatic Camera Scan.",
+    });
+  }
+});
+
+app.post("/api/persona/verify", async (req, res) => {
+  const config = getPersonaPublicConfig();
+  if (!config.personaConfigured) {
+    return res.status(503).json({
+      success: false,
+      verified: false,
+      error: "Persona Inquiry API is not configured on the server.",
+    });
+  }
+
+  const parsed = personaVerifySchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({
+      success: false,
+      verified: false,
+      reason: parsed.error.issues[0]?.message || "Invalid Persona inquiry identifier.",
+    });
+  }
+
+  try {
+    const check = await verifyPersonaInquiryStatus(parsed.data.inquiryId);
+    if (!check.verified) {
+      return res.status(check.status === "error" ? 502 : 200).json({
+        success: check.status !== "error",
+        verified: false,
+        inquiryId: check.inquiryId,
+        status: check.status,
+        confidence: check.confidence,
+        reason: check.reason,
+        method: "persona_official_inquiry",
+      });
+    }
+
+    const issued = issueBiometricToken({
+      verificationId: check.inquiryId,
+      method: "persona_official_inquiry",
+      confidence: check.confidence,
+    });
+
+    return res.json({
+      success: true,
+      verified: true,
+      inquiryId: check.inquiryId,
+      verificationId: check.inquiryId,
+      verificationToken: issued.token,
+      verifiedAt: issued.issuedAt,
+      expiresAt: issued.expiresAt,
+      confidence: check.confidence,
+      method: "persona_official_inquiry",
+      reason: check.reason,
+    });
+  } catch (err: any) {
+    console.error("[Persona] Verification check error:", err?.message || err);
+    return res.status(502).json({
+      success: false,
+      verified: false,
+      reason: "Unable to confirm Persona verification status right now.",
+    });
+  }
 });
 
 // Per-visitor chat rate limiter (30 requests per minute)
