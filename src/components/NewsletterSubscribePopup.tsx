@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Bell, Mail, X, CheckCircle2, Sparkles, Loader2 } from 'lucide-react';
 import {
@@ -24,6 +24,18 @@ export const NewsletterSubscribePopup: React.FC<NewsletterSubscribePopupProps> =
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [triggerReason, setTriggerReason] = useState<'time' | 'visits' | 'manual'>('time');
+  const isVisibleRef = useRef<boolean>(false);
+  const successCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    isVisibleRef.current = isVisible;
+  }, [isVisible]);
+
+  useEffect(() => {
+    return () => {
+      if (successCloseTimerRef.current) clearTimeout(successCloseTimerRef.current);
+    };
+  }, []);
 
   // Trigger evaluation: >10 minutes (600s) spent OR 3+ visits
   useEffect(() => {
@@ -44,16 +56,27 @@ export const NewsletterSubscribePopup: React.FC<NewsletterSubscribePopupProps> =
       localStorage.setItem('mrs_visit_count', currentVisits.toString());
     }
 
-    // 4. If visits >= 3 and not snoozed, trigger after a brief polite delay
+    // 4. Manual trigger event listener for testing & direct navigation
+    const handleManualTrigger = () => {
+      setTriggerReason('manual');
+      setIsVisible(true);
+    };
+    window.addEventListener('mrs:show-newsletter', handleManualTrigger);
+
+    // 5. If visits >= 3 and not snoozed, trigger after a brief polite delay
+    let visitTimer: ReturnType<typeof setTimeout> | null = null;
     if (currentVisits >= 3 && !isSnoozed) {
-      const visitTimer = setTimeout(() => {
+      visitTimer = setTimeout(() => {
         setTriggerReason('visits');
         setIsVisible(true);
       }, 4000);
-      return () => clearTimeout(visitTimer);
+      return () => {
+        if (visitTimer) clearTimeout(visitTimer);
+        window.removeEventListener('mrs:show-newsletter', handleManualTrigger);
+      };
     }
 
-    // 5. Track time spent (10 minutes = 600 seconds cumulative or in session)
+    // 6. Track time spent (10 minutes = 600 seconds cumulative or in session)
     let cumulativeSeconds = parseInt(localStorage.getItem('mrs_time_spent_seconds') || '0', 10);
 
     const interval = setInterval(() => {
@@ -71,25 +94,19 @@ export const NewsletterSubscribePopup: React.FC<NewsletterSubscribePopupProps> =
 
       // Check if threshold exceeded (10 minutes = 600 seconds)
       const currentSnooze = parseInt(localStorage.getItem('mrs_newsletter_snoozed_until') || '0', 10);
-      if (cumulativeSeconds >= 600 && Date.now() >= currentSnooze && !isVisible) {
+      if (cumulativeSeconds >= 600 && Date.now() >= currentSnooze && !isVisibleRef.current) {
         setTriggerReason('time');
         setIsVisible(true);
         clearInterval(interval);
       }
     }, 1000);
 
-    // 6. Manual trigger event listener for testing & direct navigation
-    const handleManualTrigger = () => {
-      setTriggerReason('manual');
-      setIsVisible(true);
-    };
-    window.addEventListener('mrs:show-newsletter', handleManualTrigger);
-
     return () => {
+      if (visitTimer) clearTimeout(visitTimer);
       clearInterval(interval);
       window.removeEventListener('mrs:show-newsletter', handleManualTrigger);
     };
-  }, [isVisible]);
+  }, []);
 
   const handleClose = useCallback(() => {
     setIsVisible(false);
@@ -142,7 +159,8 @@ export const NewsletterSubscribePopup: React.FC<NewsletterSubscribePopupProps> =
         }
 
         // Automatically hide the option after successful submission
-        setTimeout(() => {
+        if (successCloseTimerRef.current) clearTimeout(successCloseTimerRef.current);
+        successCloseTimerRef.current = setTimeout(() => {
           setIsVisible(false);
         }, 1600);
       } else {

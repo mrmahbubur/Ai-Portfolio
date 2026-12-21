@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import nodemailer, { type SendMailOptions, type Transporter } from 'nodemailer';
-import { serverConfig } from './config.ts';
+import { isSendPulseConfigured, serverConfig } from './config.ts';
+import { sendEmail as sendSendPulseEmail } from './sendpulse.ts';
 
 export type SmtpAuthState = 'unconfigured' | 'ready' | 'verified' | 'auth_rejected';
 
@@ -88,6 +89,75 @@ export interface SafeSendMailResult {
   error?: string;
 }
 
+function normalizeSendPulseAddressListFromMailOptions(
+  field: SendMailOptions['to'] | SendMailOptions['replyTo']
+): Array<{ email: string; name?: string }> {
+  if (!field) return [];
+  const rawList = Array.isArray(field) ? field.flat() : [field];
+  const recipients: Array<{ email: string; name?: string }> = [];
+  for (const item of rawList) {
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      const match = trimmed.match(/^(.*?)<([^<>]+)>$/);
+      const email = (match ? match[2] : trimmed).trim();
+      const name = match ? match[1].replace(/^["']|["']$/g, '').trim() : '';
+      if (email) {
+        recipients.push(name ? { email, name } : { email });
+      }
+    } else if (
+      item &&
+      typeof item === 'object' &&
+      !Array.isArray(item) &&
+      'address' in item &&
+      typeof item.address === 'string'
+    ) {
+      const email = item.address.trim();
+      const name = typeof item.name === 'string' ? item.name.trim() : '';
+      if (email) {
+        recipients.push(name ? { email, name } : { email });
+      }
+    }
+  }
+  return recipients;
+}
+
+async function trySendPulseFallback(
+  mailOptions: SendMailOptions,
+  contextTag: string
+): Promise<SafeSendMailResult | null> {
+  if (!isSendPulseConfigured()) return null;
+  if (Array.isArray(mailOptions.attachments) && mailOptions.attachments.length > 0) {
+    return null;
+  }
+
+  const toRecipients = normalizeSendPulseAddressListFromMailOptions(mailOptions.to);
+  if (toRecipients.length === 0) return null;
+
+  const replyToRecipients = normalizeSendPulseAddressListFromMailOptions(mailOptions.replyTo);
+  const subject = typeof mailOptions.subject === 'string' ? mailOptions.subject : 'Notification';
+  const html = typeof mailOptions.html === 'string' ? mailOptions.html : undefined;
+  const text = typeof mailOptions.text === 'string' ? mailOptions.text : undefined;
+  if (!html && !text) return null;
+
+  try {
+    const res = await sendSendPulseEmail({
+      to: toRecipients,
+      subject,
+      html,
+      text,
+      ...(replyToRecipients[0] ? { replyTo: replyToRecipients[0] } : {}),
+    });
+    return {
+      ok: true,
+      messageId: res.id || `sendpulse-${Date.now()}`,
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[${contextTag}] SendPulse fallback error: ${message}`);
+    return null;
+  }
+}
+
 export async function sendSmtpMailSafely(
   mailOptions: SendMailOptions,
   contextTag: string,
@@ -99,6 +169,9 @@ export async function sendSmtpMailSafely(
       : getSmtpTransporter({ allowRetryAfterAuthError: options?.allowRetryAfterAuthError });
 
   if (!transporter) {
+    const sendPulseRes = await trySendPulseFallback(mailOptions, contextTag);
+    if (sendPulseRes) return sendPulseRes;
+
     return {
       ok: false,
       authRejected: smtpAuthState === 'auth_rejected',
@@ -122,12 +195,18 @@ export async function sendSmtpMailSafely(
   } catch (err: unknown) {
     if (isSmtpAuthError(err)) {
       markSmtpAuthRejected();
+      const sendPulseRes = await trySendPulseFallback(mailOptions, contextTag);
+      if (sendPulseRes) return sendPulseRes;
+
       return {
         ok: false,
         authRejected: true,
         error: 'Gmail SMTP credentials rejected (535 Invalid login).',
       };
     }
+
+    const sendPulseRes = await trySendPulseFallback(mailOptions, contextTag);
+    if (sendPulseRes) return sendPulseRes;
 
     const message = err instanceof Error ? err.message : String(err);
     console.info(`[${contextTag}] SMTP dispatch notice (fallback active): ${message}`);
@@ -144,6 +223,7 @@ export function getSmtpHealthStatus() {
     smtpConfigured: Boolean(serverConfig.gmailAppPassword),
     smtpAuthValid: smtpAuthState === 'ready' || smtpAuthState === 'verified',
     smtpStatus: smtpAuthState,
+    sendpulseConfigured: isSendPulseConfigured(),
     credentialFingerprint: getSmtpCredentialFingerprint(),
   };
 }

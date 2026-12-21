@@ -58,8 +58,16 @@ import {
   verifyAccountSessionToken,
   revokeAccountSessionToken,
 } from "./src/server/accounts.ts";
-import { serverConfig, hasValidGeminiKey, isSqlConfigured } from "./src/server/config.ts";
+import { serverConfig, hasValidGeminiKey, isSqlConfigured, isSendPulseConfigured, isSendPulseMcpConfigured } from "./src/server/config.ts";
 import { getSmtpTransporter, sendSmtpMailSafely, getSmtpHealthStatus } from "./src/server/smtpMailer.ts";
+import { verifyAuth as verifySendPulseAuth, sendEmail as sendSendPulseEmail, SendPulseApiError } from "./src/server/sendpulse.ts";
+import {
+  callSendPulseMcpTool,
+  getSendPulseMcpPublicStatus,
+  listSendPulseMcpTools,
+  SendPulseMcpError,
+  verifySendPulseMcp,
+} from "./src/server/sendpulseMcp.ts";
 import {
   inquirySchema,
   signupSchema,
@@ -84,6 +92,7 @@ import {
   personaInquiryCreateSchema,
   personaVerifySchema,
   semanticSearchSchema,
+  sendpulseMcpCallSchema,
 } from "./src/server/validationSchemas.ts";
 import {
   recordCompletedHelp,
@@ -403,6 +412,8 @@ app.get(["/health", "/api/health"], (req, res) => {
     smtpConfigured: smtpHealth.smtpConfigured,
     smtpAuthValid: smtpHealth.smtpAuthValid,
     smtpStatus: smtpHealth.smtpStatus,
+    sendpulseConfigured: isSendPulseConfigured(),
+    sendpulseMcpConfigured: isSendPulseMcpConfigured(),
     sqlConfigured: isSqlConfigured(),
     destinationEmail: serverConfig.gmailRecipient,
   });
@@ -2229,10 +2240,17 @@ async function ensureFreshGravatarCache(forceRefresh = false) {
   const syncedAtMs = latestGravatarCache?.syncedAt ? Date.parse(latestGravatarCache.syncedAt) : 0;
   const isStale = !latestGravatarCache?.profile || !syncedAtMs || Date.now() - syncedAtMs > 15000;
   if (forceRefresh || isStale) {
-    await Promise.race([
-      executeGravatarAutoSyncCycle(),
-      new Promise<void>((resolve) => setTimeout(resolve, 3500)),
-    ]);
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        executeGravatarAutoSyncCycle(),
+        new Promise<void>((resolve) => {
+          timerId = setTimeout(resolve, 3500);
+        }),
+      ]);
+    } finally {
+      if (timerId !== undefined) clearTimeout(timerId);
+    }
   }
 }
 
@@ -3196,10 +3214,16 @@ app.post("/api/chat/stream", async (req, res) => {
         const streamPromise = chat.sendMessageStream({
           message: currentMessageParts,
         });
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Request timed out")), 20000)
-        );
-        const responseStream = await Promise.race([streamPromise, timeoutPromise]);
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(() => reject(new Error("Request timed out")), 20000);
+        });
+        let responseStream: Awaited<typeof streamPromise>;
+        try {
+          responseStream = await Promise.race([streamPromise, timeoutPromise]);
+        } finally {
+          if (timeoutId !== undefined) clearTimeout(timeoutId);
+        }
 
         for await (const chunk of responseStream) {
           if (clientClosed) break;
@@ -3358,10 +3382,15 @@ app.post("/api/chat", async (req, res) => {
         const contentPromise = chat.sendMessage({
           message: currentMessageParts,
         });
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Request timed out")), 35000)
-        );
-        response = await Promise.race([contentPromise, timeoutPromise]);
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(() => reject(new Error("Request timed out")), 35000);
+        });
+        try {
+          response = await Promise.race([contentPromise, timeoutPromise]);
+        } finally {
+          if (timeoutId !== undefined) clearTimeout(timeoutId);
+        }
         break;
       } catch (retryErr: any) {
         chatAttempt++;
@@ -4188,6 +4217,171 @@ app.get("/api/email/preview-update", (req, res) => {
     project: sampleProject,
     siteUrl,
   });
+});
+
+// Verify SendPulse Bearer API key authentication (Protected Admin Endpoint)
+app.get("/api/email/sendpulse-verify", requireAdminAuthorization, async (req, res) => {
+  try {
+    const result = await verifySendPulseAuth();
+    res.json({
+      success: true,
+      authenticated: result.authenticated,
+      user: result.user,
+    });
+  } catch (err: unknown) {
+    if (err instanceof SendPulseApiError) {
+      const httpStatus = err.status >= 400 && err.status < 600 ? err.status : 503;
+      return res.status(httpStatus).json({
+        success: false,
+        code: err.code,
+        error: err.message,
+        ...(err.retryAfterSeconds ? { retryAfterSeconds: err.retryAfterSeconds } : {}),
+      });
+    }
+    res.status(500).json({
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to verify SendPulse authentication.",
+    });
+  }
+});
+
+// Send a test transactional email via SendPulse REST API (Protected Admin Endpoint)
+app.post("/api/email/sendpulse-test", requireAdminAuthorization, async (req, res) => {
+  try {
+    const parsedTestEmail = testEmailSchema.safeParse(req.body ?? {});
+    if (!parsedTestEmail.success) {
+      return res.status(400).json({
+        success: false,
+        error: parsedTestEmail.error.issues[0]?.message || "Please provide a valid recipient email address.",
+      });
+    }
+
+    const toEmail = stripCrlf(parsedTestEmail.data.email, 128).replace(/\s+/g, "").toLowerCase();
+    const toName =
+      typeof parsedTestEmail.data.name === "string"
+        ? stripHtmlTags(stripCrlf(parsedTestEmail.data.name, 100)).slice(0, 100) || undefined
+        : undefined;
+
+    const sendRes = await sendSendPulseEmail({
+      to: toName ? { email: toEmail, name: toName } : { email: toEmail },
+      subject: "SendPulse API Test Email",
+      text: "Hello! This test email confirms your SendPulse Bearer API integration is active.",
+      html: "<p>Hello!</p><p>This test email confirms your <strong>SendPulse Bearer API</strong> integration is active.</p>",
+    });
+
+    res.json({
+      success: true,
+      id: sendRes.id,
+      result: sendRes.result,
+    });
+  } catch (err: unknown) {
+    if (err instanceof SendPulseApiError) {
+      const httpStatus = err.status >= 400 && err.status < 600 ? err.status : 400;
+      return res.status(httpStatus).json({
+        success: false,
+        code: err.code,
+        error: err.message,
+        ...(err.retryAfterSeconds ? { retryAfterSeconds: err.retryAfterSeconds } : {}),
+      });
+    }
+    res.status(500).json({
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to send SendPulse test email.",
+    });
+  }
+});
+
+// SendPulse MCP headless configuration status (Protected Admin Endpoint)
+app.get("/api/mcp/sendpulse/status", requireAdminAuthorization, (_req, res) => {
+  res.json({
+    success: true,
+    ...getSendPulseMcpPublicStatus(),
+  });
+});
+
+// Verify SendPulse MCP connection & run read-only discovery (Protected Admin Endpoint)
+app.get("/api/mcp/sendpulse/verify", requireAdminAuthorization, async (_req, res) => {
+  try {
+    const summary = await verifySendPulseMcp();
+    res.json({
+      success: true,
+      ...summary,
+    });
+  } catch (err: unknown) {
+    if (err instanceof SendPulseMcpError) {
+      const httpStatus = err.status >= 400 && err.status < 600 ? err.status : 503;
+      return res.status(httpStatus).json({
+        success: false,
+        code: err.code,
+        error: err.message,
+      });
+    }
+    res.status(500).json({
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to verify SendPulse MCP connection.",
+    });
+  }
+});
+
+// List tools exposed by SendPulse MCP server (Protected Admin Endpoint)
+app.get("/api/mcp/sendpulse/tools", requireAdminAuthorization, async (_req, res) => {
+  try {
+    const tools = await listSendPulseMcpTools();
+    res.json({
+      success: true,
+      count: tools.length,
+      tools,
+    });
+  } catch (err: unknown) {
+    if (err instanceof SendPulseMcpError) {
+      const httpStatus = err.status >= 400 && err.status < 600 ? err.status : 503;
+      return res.status(httpStatus).json({
+        success: false,
+        code: err.code,
+        error: err.message,
+      });
+    }
+    res.status(500).json({
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to list SendPulse MCP tools.",
+    });
+  }
+});
+
+// Invoke a SendPulse MCP tool with explicit confirmation gating for destructive/sending calls (Protected Admin Endpoint)
+app.post("/api/mcp/sendpulse/call", requireAdminAuthorization, async (req, res) => {
+  try {
+    const parsed = sendpulseMcpCallSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        error: parsed.error.issues[0]?.message || "Invalid SendPulse MCP tool call payload.",
+      });
+    }
+
+    const result = await callSendPulseMcpTool(parsed.data.name, parsed.data.arguments, {
+      confirmed: parsed.data.confirm,
+    });
+
+    res.json({
+      success: true,
+      tool: parsed.data.name,
+      result,
+    });
+  } catch (err: unknown) {
+    if (err instanceof SendPulseMcpError) {
+      const httpStatus = err.status >= 400 && err.status < 600 ? err.status : 400;
+      return res.status(httpStatus).json({
+        success: false,
+        code: err.code,
+        error: err.message,
+      });
+    }
+    res.status(500).json({
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to execute SendPulse MCP tool call.",
+    });
+  }
 });
 
 // Synchronize verified Firebase user with subscriber registry and optional SQL database

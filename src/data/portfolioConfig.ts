@@ -113,7 +113,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   cvFileName: 'Mahbubur-Rahman-Shahin-CV.pdf',
   cvFileSize: '420 KB',
   cvLastUpdated: 'December 2026',
-  updatedAt: '2026-12-11T00:00:00.000Z',
+  updatedAt: '2026-12-17T00:00:00.000Z',
 };
 
 export const TRUST_STRIP_ITEMS: TrustBadgeItem[] = [
@@ -324,6 +324,19 @@ export const GENERAL_FAQS: GeneralFaqItem[] = [
 ];
 
 export const STARTER_LAB_UPDATES: LabUpdateEntry[] = [
+  {
+    id: 'lab-persona-biometric-cv',
+    title: 'Persona Automatic Biometric Pass & Layered Executive CV Engine',
+    date: '2026-12-17',
+    category: 'Release',
+    status: 'Live',
+    description:
+      'Launched Persona Automatic hands-free oval alignment scanning, official Persona Inquiry verification support, and Layer-0 background watermarking positioned cleanly beneath all A4 PDF typography.',
+    link: 'https://mrxshahin.ai.studio/',
+    featured: true,
+    createdAt: '2026-12-17T10:00:00.000Z',
+    isStarterFallback: true,
+  },
   {
     id: 'lab-real-gemini4-engine',
     title: 'Real Gemini 4 Multimodal Engine & Verified Portfolio Platform',

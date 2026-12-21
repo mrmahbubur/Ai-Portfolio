@@ -561,12 +561,21 @@ Keep "reason" concise (under 20 words) and helpful so the visitor knows how to a
             },
           },
         });
-        const response = await Promise.race([
-          aiCall,
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error('Gemini Vision biometric request timeout')), 9000)
-          ),
-        ]);
+        let geminiTimeoutId: ReturnType<typeof setTimeout> | undefined;
+        let response: Awaited<typeof aiCall>;
+        try {
+          response = await Promise.race([
+            aiCall,
+            new Promise<never>((_, reject) => {
+              geminiTimeoutId = setTimeout(
+                () => reject(new Error('Gemini Vision biometric request timeout')),
+                9000
+              );
+            }),
+          ]);
+        } finally {
+          if (geminiTimeoutId !== undefined) clearTimeout(geminiTimeoutId);
+        }
 
         const rawText = (response.text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
         if (rawText) {

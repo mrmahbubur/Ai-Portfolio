@@ -7,7 +7,7 @@ import {
   RefreshCw,
   AlertCircle,
 } from 'lucide-react';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import {
   LabUpdateCategory,
@@ -82,6 +82,7 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
     setSubStatus('submitting');
     try {
       const subscriberId = auth.currentUser?.uid || buildEmailDocId(cleaned);
+      const subDocRef = doc(db, 'subscribers', subscriberId);
       const payload: Record<string, unknown> = {
         email: cleaned,
         source: 'lab_updates',
@@ -94,11 +95,22 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
       }
 
       let firestoreSaved = false;
-      await setDoc(doc(db, 'subscribers', subscriberId), payload)
-        .then(() => {
-          firestoreSaved = true;
-        })
-        .catch(() => {});
+      try {
+        if (auth.currentUser?.uid) {
+          const existingSnap = await getDoc(subDocRef);
+          if (existingSnap.exists()) {
+            await updateDoc(subDocRef, {
+              receivePlatformUpdates: true,
+              receiveBlogUpdates: true,
+            });
+          } else {
+            await setDoc(subDocRef, payload);
+          }
+        } else {
+          await setDoc(subDocRef, payload);
+        }
+        firestoreSaved = true;
+      } catch {}
 
       let serverSaved = false;
       let serverError: string | null = null;

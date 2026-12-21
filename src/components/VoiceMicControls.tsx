@@ -25,6 +25,7 @@ export const VoiceMicControls: React.FC<VoiceMicControlsProps> = ({
   const [isListening, setIsListening] = useState(false);
   const [speechTranscript, setSpeechTranscript] = useState('');
   const [micSupported, setMicSupported] = useState(true);
+  const [micNotice, setMicNotice] = useState<string | null>(null);
   const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
@@ -103,9 +104,10 @@ export const VoiceMicControls: React.FC<VoiceMicControlsProps> = ({
   const toggleListening = () => {
     if (disabled) return;
     if (!micSupported) {
-      alert('Voice input is not supported on this browser. Please type your query in the input box below.');
+      setMicNotice('Voice input is not supported in this browser. Please type your query in the box above.');
       return;
     }
+    setMicNotice(null);
 
     if (isListening) {
       try {
@@ -229,6 +231,12 @@ export const VoiceMicControls: React.FC<VoiceMicControlsProps> = ({
               Done
             </button>
           </div>
+        )}
+
+        {micNotice && !isListening && (
+          <p className="mt-2 text-xs font-mono text-[var(--text-secondary)]" role="status">
+            {micNotice}
+          </p>
         )}
       </div>
 

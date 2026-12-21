@@ -190,3 +190,12 @@ export const personaVerifySchema = z.object({
 export const semanticSearchSchema = z.object({
   query: z.string().max(300).optional(),
 });
+
+export const sendpulseMcpCallSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9_.:-]{1,128}$/, 'Invalid MCP tool name.'),
+  arguments: z.record(z.string(), z.unknown()).optional().default({}),
+  confirm: z.boolean().optional().default(false),
+});

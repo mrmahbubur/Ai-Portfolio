@@ -29,7 +29,9 @@ import {
   Search,
   Database,
   Save,
+  Server,
 } from 'lucide-react';
+import { SystemsEmailPanel } from './SystemsEmailPanel';
 import {
   auth,
   db,
@@ -81,7 +83,7 @@ interface SubscriberRecord {
   receivePlatformUpdates: boolean;
 }
 
-type AdminTab = 'updates' | 'cv' | 'downloads' | 'subscribers';
+type AdminTab = 'updates' | 'cv' | 'downloads' | 'subscribers' | 'systems';
 
 function csvEscape(val: unknown): string {
   const s = String(val ?? '').replace(/"/g, '""');
@@ -377,6 +379,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             { id: 'cv', label: 'CV & Site Metrics', icon: FileText },
             { id: 'downloads', label: 'CV Downloads Log', icon: Download },
             { id: 'subscribers', label: 'Subscribers', icon: Users },
+            { id: 'systems', label: 'Systems & Email', icon: Server },
           ] as Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }>
         ).map((tab) => {
           const Icon = tab.icon;
@@ -973,6 +976,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </table>
           </div>
         </div>
+      )}
+
+      {/* TAB 5: SYSTEMS & EMAIL */}
+      {activeTab === 'systems' && fbUser && (
+        <SystemsEmailPanel user={fbUser} onNotify={notify} />
       )}
     </div>
   );

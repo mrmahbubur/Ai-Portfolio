@@ -39,6 +39,7 @@ export async function createPersonaInquirySession(referenceId?: string): Promise
 
   const createRes = await fetch(`${PERSONA_API_BASE}/inquiries`, {
     method: 'POST',
+    signal: AbortSignal.timeout(12000),
     headers: {
       Authorization: `Bearer ${serverConfig.personaApiKey}`,
       'Persona-Version': PERSONA_API_VERSION,
@@ -75,6 +76,7 @@ export async function createPersonaInquirySession(referenceId?: string): Promise
     `${PERSONA_API_BASE}/inquiries/${encodeURIComponent(inquiryId)}/resume`,
     {
       method: 'POST',
+      signal: AbortSignal.timeout(12000),
       headers: {
         Authorization: `Bearer ${serverConfig.personaApiKey}`,
         'Persona-Version': PERSONA_API_VERSION,
@@ -127,6 +129,7 @@ export async function verifyPersonaInquiryStatus(inquiryId: string): Promise<{
 
   const res = await fetch(`${PERSONA_API_BASE}/inquiries/${encodeURIComponent(cleanId)}`, {
     method: 'GET',
+    signal: AbortSignal.timeout(12000),
     headers: {
       Authorization: `Bearer ${serverConfig.personaApiKey}`,
       'Persona-Version': PERSONA_API_VERSION,

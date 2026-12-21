@@ -124,6 +124,9 @@ export const CamelliaChatPanel: React.FC<CamelliaChatPanelProps> = ({
   const recognitionRef = useRef<any>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<BlobPart[]>([]);
+  const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copiedCodeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAttemptRef = useRef<{
     text: string;
     attachments: ChatAttachment[];
@@ -163,18 +166,62 @@ export const CamelliaChatPanel: React.FC<CamelliaChatPanelProps> = ({
     }
   }, [activeLanguage]);
 
-  // Focus input on panel open
+  // Focus input on panel open and clean up active requests/recorders on close or unmount
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 150);
+      if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+      focusTimerRef.current = setTimeout(() => inputRef.current?.focus(), 150);
     } else {
+      if (focusTimerRef.current) {
+        clearTimeout(focusTimerRef.current);
+        focusTimerRef.current = null;
+      }
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
+      }
+      if (mediaRecorderRef.current) {
+        try {
+          if (mediaRecorderRef.current.state !== 'inactive') {
+            mediaRecorderRef.current.stop();
+          }
+          mediaRecorderRef.current.stream?.getTracks().forEach((t) => {
+            try {
+              t.stop();
+            } catch {}
+          });
+        } catch {}
+        mediaRecorderRef.current = null;
       }
       audioEngine.stopCurrentAudio();
       setSpeakingMessageId(null);
     }
+    return () => {
+      if (focusTimerRef.current) {
+        clearTimeout(focusTimerRef.current);
+        focusTimerRef.current = null;
+      }
+    };
   }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      if (copiedCodeTimerRef.current) clearTimeout(copiedCodeTimerRef.current);
+      if (mediaRecorderRef.current) {
+        try {
+          if (mediaRecorderRef.current.state !== 'inactive') {
+            mediaRecorderRef.current.stop();
+          }
+          mediaRecorderRef.current.stream?.getTracks().forEach((t) => {
+            try {
+              t.stop();
+            } catch {}
+          });
+        } catch {}
+        mediaRecorderRef.current = null;
+      }
+    };
+  }, []);
 
   // Speech Recognition setup
   useEffect(() => {
@@ -642,18 +689,38 @@ export const CamelliaChatPanel: React.FC<CamelliaChatPanelProps> = ({
     }
   };
 
+  const safeWriteClipboard = (text: string) => {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).catch(() => {});
+        return;
+      }
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    } catch {}
+  };
+
   // Copy Message Text
   const handleCopy = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
+    safeWriteClipboard(text);
     setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    copiedTimerRef.current = setTimeout(() => setCopiedId(null), 2000);
   };
 
   // Copy Code snippet
   const handleCopyCode = (codeKey: string, code: string) => {
-    navigator.clipboard.writeText(code);
+    safeWriteClipboard(code);
     setCopiedCodeIdx(codeKey);
-    setTimeout(() => setCopiedCodeIdx(null), 2000);
+    if (copiedCodeTimerRef.current) clearTimeout(copiedCodeTimerRef.current);
+    copiedCodeTimerRef.current = setTimeout(() => setCopiedCodeIdx(null), 2000);
   };
 
   // Read Aloud Message reusing the authentic Claude female voice profile

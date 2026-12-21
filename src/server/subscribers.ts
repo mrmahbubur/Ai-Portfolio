@@ -28,7 +28,8 @@ function ensureSubscribersFile() {
     }
     if (fs.existsSync(SUBSCRIBERS_FILE)) {
       const content = fs.readFileSync(SUBSCRIBERS_FILE, 'utf-8');
-      subscribersCache = JSON.parse(content);
+      const parsed = JSON.parse(content);
+      subscribersCache = Array.isArray(parsed) ? parsed : [];
     } else {
       subscribersCache = [];
       fs.writeFileSync(SUBSCRIBERS_FILE, JSON.stringify(subscribersCache, null, 2), 'utf-8');
@@ -462,7 +463,8 @@ function ensureUpdatesFile() {
       fs.mkdirSync(dataDir, { recursive: true });
     }
     if (fs.existsSync(UPDATES_FILE)) {
-      updatesCache = JSON.parse(fs.readFileSync(UPDATES_FILE, 'utf-8'));
+      const parsed = JSON.parse(fs.readFileSync(UPDATES_FILE, 'utf-8'));
+      updatesCache = Array.isArray(parsed) ? parsed : [];
     } else {
       updatesCache = [];
       fs.writeFileSync(UPDATES_FILE, JSON.stringify(updatesCache, null, 2), 'utf-8');

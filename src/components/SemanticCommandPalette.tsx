@@ -51,7 +51,8 @@ export const SemanticCommandPalette: React.FC<SemanticCommandPaletteProps> = ({
       if (initialQuery.trim()) {
         setQuery(initialQuery);
       }
-      setTimeout(() => inputRef.current?.focus(), 60);
+      const focusTimer = setTimeout(() => inputRef.current?.focus(), 60);
+      return () => clearTimeout(focusTimer);
     } else {
       setQuery('');
     }

@@ -225,7 +225,10 @@ function loadPersonaScript(): Promise<void> {
     script.src = PERSONA_CDN_SRC;
     script.async = true;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Unable to load Persona verification SDK.'));
+    script.onerror = () => {
+      script.remove();
+      reject(new Error('Unable to load Persona verification SDK.'));
+    };
     document.head.appendChild(script);
   });
 }
@@ -256,6 +259,7 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
 
   const [uploadedPreviewUrl, setUploadedPreviewUrl] = useState<string | null>(null);
   const [uploadedMetrics, setUploadedMetrics] = useState<ClientBiometricMetrics | null>(null);
+  const [uploadedHint, setUploadedHint] = useState<{ ready: boolean; text: string } | null>(null);
 
   const [isVerifying, setIsVerifying] = useState(false);
   const [scanStageText, setScanStageText] = useState<string | null>(null);
@@ -270,6 +274,12 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
   const stableTicksRef = useRef<number>(0);
   const isVerifyingRef = useRef<boolean>(false);
   const submitTriggeredRef = useRef<boolean>(false);
+  const personaClientRef = useRef<{ open: () => void; destroy?: () => void } | null>(null);
+  const isOpenRef = useRef<boolean>(isOpen);
+
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
 
   useEffect(() => {
     isVerifyingRef.current = isVerifying;
@@ -293,6 +303,15 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
       active = false;
     };
   }, [isOpen]);
+
+  const destroyPersonaClient = useCallback(() => {
+    if (personaClientRef.current) {
+      try {
+        personaClientRef.current.destroy?.();
+      } catch {}
+      personaClientRef.current = null;
+    }
+  }, []);
 
   const stopCamera = useCallback(() => {
     cameraRequestIdRef.current += 1;
@@ -351,9 +370,29 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
         return;
       }
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => {});
+      const videoEl = videoRef.current;
+      if (videoEl) {
+        videoEl.srcObject = stream;
+        if (videoEl.readyState < 2 || videoEl.videoWidth === 0) {
+          await new Promise<void>((resolve) => {
+            let settled = false;
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              videoEl.removeEventListener('loadedmetadata', finish);
+              videoEl.removeEventListener('canplay', finish);
+              resolve();
+            };
+            videoEl.addEventListener('loadedmetadata', finish, { once: true });
+            videoEl.addEventListener('canplay', finish, { once: true });
+            window.setTimeout(finish, 2500);
+          });
+        }
+        if (requestId !== cameraRequestIdRef.current) {
+          stopCamera();
+          return;
+        }
+        await videoEl.play().catch(() => {});
       }
       if (requestId !== cameraRequestIdRef.current) {
         stopCamera();
@@ -380,6 +419,7 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
   useEffect(() => {
     if (!isOpen) {
       stopCamera();
+      destroyPersonaClient();
       setErrorMsg(null);
       setSuccessMsg(null);
       setScanStageText(null);
@@ -394,8 +434,9 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
     }
     return () => {
       stopCamera();
+      destroyPersonaClient();
     };
-  }, [isOpen, activeTab, startCamera, stopCamera]);
+  }, [isOpen, activeTab, startCamera, stopCamera, destroyPersonaClient]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -667,12 +708,26 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
         throw new Error('Persona embedded client failed to initialize.');
       }
 
+      if (!isOpenRef.current) {
+        setIsVerifying(false);
+        setScanStageText(null);
+        return;
+      }
+
+      destroyPersonaClient();
       const client = new window.Persona.Client({
         inquiryId: createData.inquiryId,
         ...(createData.sessionToken ? { sessionToken: createData.sessionToken } : {}),
         ...(personaConfig.environmentId ? { environmentId: personaConfig.environmentId } : {}),
-        onReady: () => client.open(),
+        onReady: () => {
+          if (isOpenRef.current) {
+            client.open();
+          } else {
+            destroyPersonaClient();
+          }
+        },
         onComplete: async ({ inquiryId }: { inquiryId: string }) => {
+          if (!isOpenRef.current) return;
           setScanStageText('Confirming Persona verification status...');
           try {
             const telemetry = await collectComprehensiveClientTelemetry().catch(() => ({}));
@@ -682,6 +737,7 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
               body: JSON.stringify({ inquiryId, telemetry }),
             });
             const verifyData = await verifyRes.json().catch(() => null);
+            if (!isOpenRef.current) return;
             if (!verifyRes.ok || !verifyData?.verified || !verifyData?.verificationToken) {
               setErrorMsg(
                 verifyData?.reason || 'Persona verification did not complete successfully.'
@@ -690,6 +746,7 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
               setScanStageText(null);
               return;
             }
+            destroyPersonaClient();
             onVerified({
               verificationId: String(verifyData.verificationId || inquiryId),
               verificationToken: String(verifyData.verificationToken),
@@ -705,22 +762,29 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
             setScanStageText(null);
             onClose();
           } catch {
+            if (!isOpenRef.current) return;
             setErrorMsg('Network error verifying completed Persona check.');
             setIsVerifying(false);
             setScanStageText(null);
           }
         },
         onCancel: () => {
+          destroyPersonaClient();
+          if (!isOpenRef.current) return;
           setIsVerifying(false);
           setScanStageText(null);
         },
         onError: () => {
+          destroyPersonaClient();
+          if (!isOpenRef.current) return;
           setErrorMsg('Persona embedded flow encountered an error. You can use Live Auto-Scan.');
           setIsVerifying(false);
           setScanStageText(null);
         },
       });
+      personaClientRef.current = client;
     } catch (err) {
+      if (!isOpenRef.current) return;
       setErrorMsg(err instanceof Error ? err.message : 'Unable to start Persona verification.');
       setIsVerifying(false);
       setScanStageText(null);
@@ -777,14 +841,22 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
       const baseMetrics = analyzeCanvasBiometrics(ctx, targetW, targetH);
       const nativeFace = await detectNativeFacePresence(canvas);
 
+      const alignment = evaluateAlignment(baseMetrics, nativeFace);
       setUploadedPreviewUrl(normalizedDataUrl);
       setUploadedMetrics({
         ...baseMetrics,
         faceDetectedNative: nativeFace,
       });
+      setUploadedHint({
+        ready: alignment.ready,
+        text: alignment.ready
+          ? 'Portrait clarity & lighting look balanced — ready to verify.'
+          : alignment.hint.replace('inside the oval', 'clearly in frame'),
+      });
     } catch (err) {
       setUploadedPreviewUrl(null);
       setUploadedMetrics(null);
+      setUploadedHint(null);
       setErrorMsg(
         err instanceof Error ? err.message : 'Unable to process the selected image.'
       );
@@ -792,9 +864,6 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
   };
 
   if (!isOpen) return null;
-
-  const ringCircumference = 2 * Math.PI * 46;
-  const ringOffset = ringCircumference * (1 - alignmentProgress / 100);
 
   return (
     <div
@@ -992,17 +1061,20 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
                           strokeDasharray="4 4"
                         />
                         {autoCaptureEnabled && alignmentProgress > 0 && (
-                          <circle
-                            cx="50"
-                            cy="58"
-                            r="46"
+                          <rect
+                            x="5"
+                            y="5"
+                            width="90"
+                            height="106"
+                            rx="45"
+                            ry="53"
                             fill="none"
                             stroke="var(--gold)"
                             strokeWidth="3.2"
                             strokeLinecap="round"
-                            strokeDasharray={ringCircumference}
-                            strokeDashoffset={ringOffset}
-                            transform="rotate(-90 50 58)"
+                            pathLength={100}
+                            strokeDasharray="100"
+                            strokeDashoffset={100 - alignmentProgress}
                             style={{ transition: 'stroke-dashoffset 180ms ease-out' }}
                           />
                         )}
@@ -1060,6 +1132,15 @@ export const FaceVerificationModal: React.FC<FaceVerificationModalProps> = ({
                       alt="Selected portrait preview"
                       className="w-40 h-40 rounded-2xl object-cover border border-[var(--gold)]"
                     />
+                    {uploadedHint && (
+                      <p
+                        className={`text-xs font-medium ${
+                          uploadedHint.ready ? 'text-[var(--success)]' : 'text-[var(--ink-2)]'
+                        }`}
+                      >
+                        {uploadedHint.text}
+                      </p>
+                    )}
                     <button
                       type="button"
                       disabled={isVerifying}

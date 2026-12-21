@@ -7,6 +7,7 @@ class AudioEngine {
   private dataArray: Uint8Array | null = null;
   private currentSource: AudioBufferSourceNode | null = null;
   private currentAudioElement: HTMLAudioElement | null = null;
+  private currentMediaSource: MediaElementAudioSourceNode | null = null;
   private isMuted: boolean = false;
   private currentSessionId: number = 0;
   private activeAbortController: AbortController | null = null;
@@ -276,10 +277,17 @@ class AudioEngine {
       } catch (_) {}
       this.currentSource = null;
     }
+    if (this.currentMediaSource) {
+      try {
+        this.currentMediaSource.disconnect();
+      } catch (_) {}
+      this.currentMediaSource = null;
+    }
     if (this.currentAudioElement) {
       try {
         this.currentAudioElement.pause();
         this.currentAudioElement.currentTime = 0;
+        this.currentAudioElement.src = '';
       } catch (_) {}
       this.currentAudioElement = null;
     }
@@ -300,6 +308,7 @@ class AudioEngine {
         try {
           const mediaSource = this.ctx.createMediaElementSource(audio);
           mediaSource.connect(this.analyser);
+          this.currentMediaSource = mediaSource;
           this.startAnalyserPolling();
           connectedToAnalyser = true;
         } catch (_) {}
@@ -309,6 +318,12 @@ class AudioEngine {
         if (this.speechCadenceInterval) {
           clearInterval(this.speechCadenceInterval);
           this.speechCadenceInterval = null;
+        }
+        if (this.currentMediaSource) {
+          try {
+            this.currentMediaSource.disconnect();
+          } catch (_) {}
+          this.currentMediaSource = null;
         }
         this.stopAnalyserPolling();
       };
@@ -341,8 +356,11 @@ class AudioEngine {
       }
 
       audio.play().catch(() => {
-        stopMetering();
-        onEnd?.();
+        if (this.currentAudioElement === audio) {
+          this.currentAudioElement = null;
+          stopMetering();
+          onEnd?.();
+        }
       });
 
       return true;
@@ -710,6 +728,7 @@ class AudioEngine {
         const chunkWords = chunkText.split(/\s+/).length;
         const chunkMaxDuration = Math.max(3000, (chunkWords / 2.0) * 1000 + 4000);
         this.speechWatchdogTimeout = setTimeout(() => {
+          if (ended || activeSessionId !== this.currentSessionId) return;
           speakNextChunk();
         }, chunkMaxDuration);
 
@@ -748,9 +767,11 @@ class AudioEngine {
             clearTimeout(this.speechChunkGapTimeout);
             this.speechChunkGapTimeout = null;
           }
+          if (ended || activeSessionId !== this.currentSessionId) return;
           // Natural conversational breath pause (160ms) between sentences
           this.speechChunkGapTimeout = setTimeout(() => {
             this.speechChunkGapTimeout = null;
+            if (ended || activeSessionId !== this.currentSessionId) return;
             speakNextChunk();
           }, 160);
         };
@@ -764,8 +785,10 @@ class AudioEngine {
             clearTimeout(this.speechChunkGapTimeout);
             this.speechChunkGapTimeout = null;
           }
+          if (ended || activeSessionId !== this.currentSessionId) return;
           this.speechChunkGapTimeout = setTimeout(() => {
             this.speechChunkGapTimeout = null;
+            if (ended || activeSessionId !== this.currentSessionId) return;
             speakNextChunk();
           }, 80);
         };

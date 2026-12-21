@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   X,
   Mail,
@@ -139,6 +139,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           setReceiveBlogUpdates(Boolean(currentUser.receiveBlogUpdates));
         }
 
+        let cancelled = false;
         const fetchPreferences = async () => {
           if (!auth.currentUser || auth.currentUser.uid !== currentUser.uid) {
             // Hydrate server-backed session & subscriber preferences using Bearer token and HttpOnly cookie
@@ -148,7 +149,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 headers: buildAuthHeaders(sessionToken),
                 credentials: 'same-origin',
               });
+              if (cancelled) return;
               const sessionData = sessionRes.ok ? await sessionRes.json().catch(() => null) : null;
+              if (cancelled) return;
               if (sessionData?.authenticated && sessionData.user) {
                 if (sessionData.user.receivePlatformUpdates !== undefined) {
                   setReceivePlatformUpdates(Boolean(sessionData.user.receivePlatformUpdates));
@@ -161,10 +164,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 }
                 return;
               }
+              if (!currentUser.email) return;
               const statusRes = await fetch(
                 `/api/subscribers/status?email=${encodeURIComponent(currentUser.email)}`
               );
+              if (cancelled) return;
               const statusData = await statusRes.json().catch(() => null);
+              if (cancelled) return;
               if (statusData?.subscriber) {
                 setReceivePlatformUpdates(Boolean(statusData.subscriber.receivePlatformUpdates));
                 setReceiveBlogUpdates(Boolean(statusData.subscriber.receiveBlogUpdates));
@@ -175,9 +181,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             } catch {}
             return;
           }
-          const userPath = `users/${currentUser.uid}`;
           try {
             const userSnap = await getDoc(doc(db, 'users', currentUser.uid));
+            if (cancelled) return;
             if (userSnap.exists()) {
               const data = userSnap.data();
               if (data.receivePlatformUpdates !== undefined) {
@@ -191,16 +197,43 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               }
             }
           } catch (err) {
-            if (err instanceof Error && err.message.toLowerCase().includes('permission')) {
-              handleFirestoreError(err, OperationType.GET, userPath);
+            if (!cancelled) {
+              console.warn('Could not load Firestore preferences:', err);
             }
-            console.warn('Could not load Firestore preferences:', err);
           }
         };
         fetchPreferences();
+        return () => {
+          cancelled = true;
+        };
       }
     }
   }, [isOpen, initialTab, currentUser, authError]);
+
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleClose = useCallback(
+    (delayMs: number) => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = setTimeout(() => {
+        closeTimerRef.current = null;
+        onClose();
+      }, delayMs);
+    },
+    [onClose]
+  );
+
+  useEffect(() => {
+    if (!isOpen && closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [isOpen]);
 
   const loadEmailPreview = async () => {
     setIsLoadingPreview(true);
@@ -422,9 +455,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         onUserChanged?.(persistedUser);
         setSuccessMsg('Signed in successfully! Your subscriber preferences are active.');
         onAnnounce?.(`Welcome back! You are signed in.`);
-        setTimeout(() => {
-          onClose();
-        }, 1200);
+        scheduleClose(1200);
         return;
       }
 
@@ -462,9 +493,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         setSuccessMsg('Signed in successfully! Your update preferences are active.');
         onAnnounce?.(`Welcome back! You are connected to M R S's network.`);
-        setTimeout(() => {
-          onClose();
-        }, 1200);
+        scheduleClose(1200);
         return;
       } catch (fbErr: any) {
         const fbCode = String(fbErr?.code || '').toLowerCase();
@@ -675,9 +704,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       );
       setSuccessMsg('Authenticated with Google! You are connected for platform updates.');
       onAnnounce?.(`Welcome! You are connected with your Google account.`);
-      setTimeout(() => {
-        onClose();
-      }, 1200);
+      scheduleClose(1200);
     } catch (err: any) {
       console.error('Google sign in error:', err);
       setErrorMsg(
@@ -811,9 +838,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             await updateDoc(subRef, { name: safeName });
           }
         } catch (fsErr) {
-          if (fsErr instanceof Error && fsErr.message.toLowerCase().includes('permission')) {
-            handleFirestoreError(fsErr, OperationType.UPDATE, `users/${currentUser.uid}`);
-          }
+          console.warn('Firestore display name sync note:', fsErr);
         }
       }
 
@@ -827,7 +852,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setSuccessMsg('Display name updated successfully!');
       onUserChanged?.(persistedUser);
     } catch (err) {
-      setErrorMsg('Failed to update display name.');
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to update display name.');
     } finally {
       setIsUpdatingProfile(false);
     }
@@ -907,9 +932,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           }
         } catch (subErr) {
           console.warn('Firestore subscriber preference sync note:', subErr);
-          if (subErr instanceof Error && subErr.message.toLowerCase().includes('permission')) {
-            handleFirestoreError(subErr, OperationType.UPDATE, `users/${currentUser.uid}`);
-          }
         }
       }
 
@@ -950,9 +972,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       onUserChanged?.(null);
       setSuccessMsg('Signed out successfully.');
       onAnnounce?.('You have signed out successfully.');
-      setTimeout(() => {
-        onClose();
-      }, 900);
+      scheduleClose(900);
     } catch (err) {
       console.error('Sign out error:', err);
       setErrorMsg(formatFirebaseAuthError(err, 'Failed to sign out completely. Please refresh and try again.'));

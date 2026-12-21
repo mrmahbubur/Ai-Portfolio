@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, ExternalLink, Mail, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { Container } from '../components/Container';
 import { LabUpdateEntry } from '../data/portfolioConfig';
 import { isWithinLastDays } from '../hooks/useLabUpdates';
@@ -46,6 +46,7 @@ export const WhatsNewLabStrip: React.FC<WhatsNewLabStripProps> = ({ updates, loa
     setSubStatus('submitting');
     try {
       const subscriberId = auth.currentUser?.uid || buildEmailDocId(cleaned);
+      const subDocRef = doc(db, 'subscribers', subscriberId);
       const payload: Record<string, unknown> = {
         email: cleaned,
         source: 'lab_updates_home',
@@ -58,11 +59,22 @@ export const WhatsNewLabStrip: React.FC<WhatsNewLabStripProps> = ({ updates, loa
       }
 
       let firestoreSaved = false;
-      await setDoc(doc(db, 'subscribers', subscriberId), payload)
-        .then(() => {
-          firestoreSaved = true;
-        })
-        .catch(() => {});
+      try {
+        if (auth.currentUser?.uid) {
+          const existingSnap = await getDoc(subDocRef);
+          if (existingSnap.exists()) {
+            await updateDoc(subDocRef, {
+              receivePlatformUpdates: true,
+              receiveBlogUpdates: true,
+            });
+          } else {
+            await setDoc(subDocRef, payload);
+          }
+        } else {
+          await setDoc(subDocRef, payload);
+        }
+        firestoreSaved = true;
+      } catch {}
 
       let serverSaved = false;
       let serverError: string | null = null;

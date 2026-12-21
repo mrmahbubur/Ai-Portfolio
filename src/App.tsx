@@ -669,6 +669,23 @@ export default function App() {
   const [gravatarSyncNotice, setGravatarSyncNotice] = useState<string | null>(null);
 
   const lastSpokenTextRef = useRef<string>('');
+  const profileRef = useRef<BioProfile>(profile);
+  const gravatarNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchJumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
+
+  useEffect(() => {
+    return () => {
+      if (gravatarNoticeTimerRef.current) clearTimeout(gravatarNoticeTimerRef.current);
+      if (searchJumpTimerRef.current) clearTimeout(searchJumpTimerRef.current);
+      try {
+        speechRecRef.current?.stop();
+      } catch {}
+    };
+  }, []);
 
   // Live Gravatar profile synchronizer
   const applyGravatarData = useCallback(
@@ -676,80 +693,79 @@ export default function App() {
       if (data && data.success && data.profile) {
         setLastGravatarSync(new Date());
         const p = data.profile;
+        const prev = profileRef.current;
 
-        setProfile((prev) => {
-          const nextProjects =
-            Array.isArray(p.projects) && p.projects.length > 0
-              ? sanitizeProjectsWithUniqueIds(p.projects)
-              : prev.projects;
-          const nextInterests =
-            Array.isArray(p.interests) && p.interests.length > 0
-              ? normalizeInterestsList(p.interests)
-              : prev.interests;
-          const nextVerified =
-            Array.isArray(p.verifiedAccounts) && p.verifiedAccounts.length > 0
-              ? p.verifiedAccounts
-              : prev.verifiedAccounts;
-          const nextAvatarUrl =
-            p.avatarUrl && p.avatarUrl !== '/mrs_profile_avatar.jpg'
-              ? p.avatarUrl
-              : (prev.avatarUrl || '/mrs_profile_avatar.jpg');
+        const nextProjects =
+          Array.isArray(p.projects) && p.projects.length > 0
+            ? sanitizeProjectsWithUniqueIds(p.projects)
+            : prev.projects;
+        const nextInterests =
+          Array.isArray(p.interests) && p.interests.length > 0
+            ? normalizeInterestsList(p.interests)
+            : prev.interests;
+        const nextVerified =
+          Array.isArray(p.verifiedAccounts) && p.verifiedAccounts.length > 0
+            ? p.verifiedAccounts
+            : prev.verifiedAccounts;
+        const nextAvatarUrl =
+          p.avatarUrl && p.avatarUrl !== '/mrs_profile_avatar.jpg'
+            ? p.avatarUrl
+            : (prev.avatarUrl || '/mrs_profile_avatar.jpg');
 
-          const hasAvatarChange = Boolean(nextAvatarUrl && nextAvatarUrl !== prev.avatarUrl);
-          const hasBioChange = Boolean(p.gravatarBio && p.gravatarBio !== prev.gravatarBio);
-          const hasRoleChange = Boolean(p.roleTitle && p.roleTitle !== prev.roleTitle);
-          const hasLocationChange = Boolean(p.location && p.location !== prev.location);
-          const hasNameChange = Boolean(p.displayName && p.displayName !== prev.displayName);
-          const hasProjectsChange = JSON.stringify(nextProjects) !== JSON.stringify(prev.projects);
-          const hasInterestsChange = JSON.stringify(nextInterests) !== JSON.stringify(prev.interests);
-          const hasVerifiedChange = JSON.stringify(nextVerified) !== JSON.stringify(prev.verifiedAccounts);
+        const hasAvatarChange = Boolean(nextAvatarUrl && nextAvatarUrl !== prev.avatarUrl);
+        const hasBioChange = Boolean(p.gravatarBio && p.gravatarBio !== prev.gravatarBio);
+        const hasRoleChange = Boolean(p.roleTitle && p.roleTitle !== prev.roleTitle);
+        const hasLocationChange = Boolean(p.location && p.location !== prev.location);
+        const hasNameChange = Boolean(p.displayName && p.displayName !== prev.displayName);
+        const hasProjectsChange = JSON.stringify(nextProjects) !== JSON.stringify(prev.projects);
+        const hasInterestsChange = JSON.stringify(nextInterests) !== JSON.stringify(prev.interests);
+        const hasVerifiedChange = JSON.stringify(nextVerified) !== JSON.stringify(prev.verifiedAccounts);
 
-          const isModified =
-            hasAvatarChange ||
-            hasBioChange ||
-            hasRoleChange ||
-            hasLocationChange ||
-            hasNameChange ||
-            hasProjectsChange ||
-            hasInterestsChange ||
-            hasVerifiedChange;
+        const isModified =
+          hasAvatarChange ||
+          hasBioChange ||
+          hasRoleChange ||
+          hasLocationChange ||
+          hasNameChange ||
+          hasProjectsChange ||
+          hasInterestsChange ||
+          hasVerifiedChange;
 
-          const updated: BioProfile = {
-            ...prev,
-            ownerName: 'M R S',
-            displayName: p.displayName || prev.displayName || 'M R S',
-            personaName: (p.personaName && p.personaName !== 'M R S Assistant') ? p.personaName : 'Camellia',
-            avatarUrl: nextAvatarUrl,
-            gravatarBio: p.gravatarBio || prev.gravatarBio,
-            roleTitle: p.roleTitle || prev.roleTitle,
-            location: p.location || prev.location,
-            lastSyncedAt: data.syncedAt || new Date().toISOString(),
-            socials: {
-              ...prev.socials,
-              ...(p.socials || {}),
-            },
-            verifiedAccounts: nextVerified,
-            interests: nextInterests,
-            projects: nextProjects,
-            headerImage: p.headerImage || prev.headerImage,
-            backgroundColor: p.backgroundColor || prev.backgroundColor,
-            cryptoWallets: p.cryptoWallets || prev.cryptoWallets,
-          };
+        const updated: BioProfile = {
+          ...prev,
+          ownerName: 'M R S',
+          displayName: p.displayName || prev.displayName || 'M R S',
+          personaName: (p.personaName && p.personaName !== 'M R S Assistant') ? p.personaName : 'Camellia',
+          avatarUrl: nextAvatarUrl,
+          gravatarBio: p.gravatarBio || prev.gravatarBio,
+          roleTitle: p.roleTitle || prev.roleTitle,
+          location: p.location || prev.location,
+          lastSyncedAt: data.syncedAt || new Date().toISOString(),
+          socials: {
+            ...prev.socials,
+            ...(p.socials || {}),
+          },
+          verifiedAccounts: nextVerified,
+          interests: nextInterests,
+          projects: nextProjects,
+          headerImage: p.headerImage || prev.headerImage,
+          backgroundColor: p.backgroundColor || prev.backgroundColor,
+          cryptoWallets: p.cryptoWallets || prev.cryptoWallets,
+        };
 
-          updated.systemInstruction = buildSystemInstructionFromProfile(updated, activeLanguage);
-          localStorage.setItem('mrs_bio_profile', JSON.stringify(updated));
-          localStorage.setItem('mrs_bio_profile_version', '4');
+        updated.systemInstruction = buildSystemInstructionFromProfile(updated, activeLanguage);
+        profileRef.current = updated;
+        setProfile(updated);
+        localStorage.setItem('mrs_bio_profile', JSON.stringify(updated));
+        localStorage.setItem('mrs_bio_profile_version', '4');
 
-          if (isModified) {
-            setGravatarSyncNotice('Profile synchronized with Gravatar.');
-            setTimeout(() => setGravatarSyncNotice(null), 3000);
-          } else if (isManual) {
-            setGravatarSyncNotice('Profile is current and verified.');
-            setTimeout(() => setGravatarSyncNotice(null), 3000);
-          }
-
-          return updated;
-        });
+        if (isModified || isManual) {
+          setGravatarSyncNotice(
+            isModified ? 'Profile synchronized with Gravatar.' : 'Profile is current and verified.'
+          );
+          if (gravatarNoticeTimerRef.current) clearTimeout(gravatarNoticeTimerRef.current);
+          gravatarNoticeTimerRef.current = setTimeout(() => setGravatarSyncNotice(null), 3000);
+        }
       }
     },
     [activeLanguage]
@@ -1305,7 +1321,8 @@ export default function App() {
         } else if (selector) {
           if (currentRoutePath !== '/') {
             navigateToRoute('/');
-            setTimeout(() => {
+            if (searchJumpTimerRef.current) clearTimeout(searchJumpTimerRef.current);
+            searchJumpTimerRef.current = setTimeout(() => {
               const el = document.querySelector(selector);
               el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }, 80);

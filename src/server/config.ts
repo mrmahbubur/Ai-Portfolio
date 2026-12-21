@@ -77,6 +77,21 @@ export const serverConfig = {
   personaApiKey: (process.env.PERSONA_API_KEY || '').trim(),
   personaTemplateId: (process.env.PERSONA_TEMPLATE_ID || '').trim(),
   personaEnvironmentId: (process.env.PERSONA_ENVIRONMENT_ID || '').trim(),
+  sendpulseApiKey: (process.env.SENDPULSE_API_KEY || '').trim(),
+  sendpulseFromEmail: sanitizeEnvEmail(
+    process.env.SENDPULSE_API_FROM_EMAIL,
+    'devtest@sendpulseemail.com'
+  ),
+  sendpulseFromName: (process.env.SENDPULSE_API_FROM_NAME || '').trim(),
+  sendpulseBaseUrl: (
+    (process.env.SENDPULSE_API_BASE_URL || '').trim().replace(/\/+$/, '') ||
+    'https://api.sendpulse.com'
+  ),
+  sendpulseClientId: (process.env.SENDPULSE_CLIENT_ID || '').trim(),
+  sendpulseClientSecret: (process.env.SENDPULSE_CLIENT_SECRET || '').trim(),
+  sendpulseMcpUrl: (
+    (process.env.SENDPULSE_MCP_URL || '').trim() || 'https://mcp.sendpulse.com/mcp'
+  ),
   databaseUrl: normalizeDatabaseUrl(process.env.DATABASE_URL),
   sqlHost: (process.env.SQL_HOST || '').trim(),
   sqlPort: parseServerPort(process.env.SQL_PORT, 5432),
@@ -103,4 +118,24 @@ export function isPersonaConfigured(): boolean {
 
 export function isSqlConfigured(): boolean {
   return Boolean(serverConfig.databaseUrl || (serverConfig.sqlHost && serverConfig.sqlDbName));
+}
+
+export function isSendPulseConfigured(): boolean {
+  return Boolean(
+    serverConfig.sendpulseApiKey &&
+      !/^(YOUR_SENDPULSE_API_KEY|SENDPULSE_API_KEY|PLACEHOLDER|CHANGEME|MY_SENDPULSE_API_KEY)$/i.test(
+        serverConfig.sendpulseApiKey
+      )
+  );
+}
+
+export function isSendPulseMcpConfigured(): boolean {
+  const placeholder =
+    /^(YOUR_CLIENT_ID|YOUR_CLIENT_SECRET|SENDPULSE_CLIENT_ID|SENDPULSE_CLIENT_SECRET|PLACEHOLDER|CHANGEME|MY_CLIENT_ID|MY_CLIENT_SECRET)$/i;
+  return Boolean(
+    serverConfig.sendpulseClientId &&
+      serverConfig.sendpulseClientSecret &&
+      !placeholder.test(serverConfig.sendpulseClientId) &&
+      !placeholder.test(serverConfig.sendpulseClientSecret)
+  );
 }

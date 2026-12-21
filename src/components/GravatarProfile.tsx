@@ -151,6 +151,40 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
       .catch(() => {});
   }, []);
 
+  const walletTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inquiryTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const emailCopyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const linkCopyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const projectUrlTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (walletTimerRef.current) clearTimeout(walletTimerRef.current);
+      if (inquiryTimerRef.current) clearTimeout(inquiryTimerRef.current);
+      if (emailCopyTimerRef.current) clearTimeout(emailCopyTimerRef.current);
+      if (linkCopyTimerRef.current) clearTimeout(linkCopyTimerRef.current);
+      if (projectUrlTimerRef.current) clearTimeout(projectUrlTimerRef.current);
+    };
+  }, []);
+
+  const safeCopyText = (text: string) => {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).catch(() => {});
+        return;
+      }
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    } catch {}
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && inspectedProject) {
@@ -162,9 +196,10 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
   }, [inspectedProject]);
 
   const handleCopyWallet = (address: string, index: number) => {
-    navigator.clipboard.writeText(address);
+    safeCopyText(address);
     setCopiedWalletIndex(index);
-    setTimeout(() => setCopiedWalletIndex(null), 2000);
+    if (walletTimerRef.current) clearTimeout(walletTimerRef.current);
+    walletTimerRef.current = setTimeout(() => setCopiedWalletIndex(null), 2000);
   };
 
   const recipientEmail = isValidEmailAddress(profile.socials?.email || '')
@@ -242,7 +277,8 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
 
       if (result?.smtpDelivered) {
         setInquiryStatus('smtp_success');
-        setTimeout(() => {
+        if (inquiryTimerRef.current) clearTimeout(inquiryTimerRef.current);
+        inquiryTimerRef.current = setTimeout(() => {
           setInquiryStatus('idle');
         }, 7000);
         setInquiryName('');
@@ -284,9 +320,10 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
 
   const handleCopyEmail = (e: React.MouseEvent) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(recipientEmail);
+    safeCopyText(recipientEmail);
     setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 3000);
+    if (emailCopyTimerRef.current) clearTimeout(emailCopyTimerRef.current);
+    emailCopyTimerRef.current = setTimeout(() => setCopiedEmail(false), 3000);
   };
 
   const handleCopyProfileUrl = async (e: React.MouseEvent) => {
@@ -305,9 +342,10 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
         // Fall back to clipboard
       }
     }
-    navigator.clipboard.writeText(url);
+    safeCopyText(url);
     setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 3000);
+    if (linkCopyTimerRef.current) clearTimeout(linkCopyTimerRef.current);
+    linkCopyTimerRef.current = setTimeout(() => setCopiedLink(false), 3000);
   };
 
   const isHighlighted = (key: string) => activeExplainKey === key;
@@ -2182,11 +2220,12 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard?.writeText(
+                      safeCopyText(
                         sanitizeSafeHref(inspectedProject.link) || 'https://gravatar.com/mrxshahin'
                       );
                       setCopiedProjectUrl(true);
-                      setTimeout(() => setCopiedProjectUrl(false), 2000);
+                      if (projectUrlTimerRef.current) clearTimeout(projectUrlTimerRef.current);
+                      projectUrlTimerRef.current = setTimeout(() => setCopiedProjectUrl(false), 2000);
                     }}
                     className="min-h-[44px] px-4 rounded-[12px] bg-[var(--surface-2)] hover:border-[var(--gold)] border border-[var(--line)] text-xs font-mono text-[var(--ink-2)] hover:text-[var(--ink)] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
