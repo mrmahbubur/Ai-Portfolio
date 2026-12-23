@@ -23,7 +23,7 @@ export interface RemoteAssistantSyncPayload {
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const SYNC_LOG_FILE = path.join(DATA_DIR, 'assistant_cross_sync.json');
-export const CAMELLIA_ASSISTANT_URL = 'https://camellia-assistant.ai.studio/';
+export const CAMELLIA_ASSISTANT_URL = 'https://mrmahbubur.github.io/Camellia-Ai/';
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {

@@ -342,7 +342,7 @@ export function resolveSiteRoute(rawPath: string, lastUpdatedIso: string = SITE_
       path: '/',
       title: trimMetaTitle('M R S Portfolio – IT Support, Remote Admin & Web Hubs'),
       description: trimMetaDescription(
-        `Explore M R S remote IT support, ${SITE_COUNTS.services} specialized services, ${SITE_COUNTS.platforms} live digital platforms, technical guides, and direct contact.`
+        `Explore M R S remote IT support, ${SITE_COUNTS.services} specialized services, ${SITE_COUNTS.platforms} digital platforms, technical guides, and direct contact.`
       ),
       h1: 'M R S — Certified IT Support Professional & Web Manager',
       pageType: 'home',
@@ -388,11 +388,11 @@ export function resolveSiteRoute(rawPath: string, lastUpdatedIso: string = SITE_
   if (pathname === '/platforms') {
     return {
       path: '/platforms',
-      title: trimMetaTitle(`All ${SITE_COUNTS.platforms} Live Digital Platforms – M R S`),
+      title: trimMetaTitle(`All ${SITE_COUNTS.platforms} Digital Platforms – M R S`),
       description: trimMetaDescription(
-        `Browse all ${SITE_COUNTS.platforms} verified live platforms by M R S across IT services, streaming media, apps, secure communications, e-commerce, and charity.`
+        `Browse ${SITE_COUNTS.platforms} digital platforms and project showcases by M R S across IT services, streaming media, apps, secure communications, e-commerce, and charity.`
       ),
-      h1: `Verified Digital Platforms & Ventures (${SITE_COUNTS.platforms} Live Projects)`,
+      h1: `Digital Platforms & Project Showcases (${SITE_COUNTS.platforms} Projects)`,
       pageType: 'platforms',
       breadcrumbs: [
         { name: 'Home', path: '/' },

@@ -146,11 +146,17 @@ export const ProjectsGrid: React.FC<ProjectsGridProps> = ({
                     <a
                       href={project.link}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
                       className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--text-muted)] hover:text-[var(--gold)] transition-colors"
                     >
-                      <span>Visit</span>
+                      <span>
+                        {project.badge === 'UNAVAILABLE'
+                          ? 'Check Link'
+                          : project.badge === 'IN DEVELOPMENT'
+                          ? 'Preview'
+                          : 'Visit'}
+                      </span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   )}

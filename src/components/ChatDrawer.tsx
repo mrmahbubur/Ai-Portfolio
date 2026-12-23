@@ -165,10 +165,10 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
           </div>
 
           <a
-            href="https://camellia-assistant.ai.studio/"
+            href="https://mrmahbubur.github.io/Camellia-Ai/"
             target="_blank"
             rel="noopener noreferrer"
-            title="Open Dedicated Camellia Assistant Portal (Realtime Data Shared)"
+            title="Open Dedicated Camellia AI Portal"
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--gold)]/15 hover:bg-[var(--gold)]/25 text-[var(--gold)] font-mono text-[10.5px] font-semibold transition-colors shrink-0"
           >
             <span>Open AI Portal</span>

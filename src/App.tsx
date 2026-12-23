@@ -1422,6 +1422,14 @@ export default function App() {
         </div>
       )}
 
+      {/* Keyboard Accessibility Skip Link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[var(--gold)] focus:text-[var(--gold-ink)] focus:font-semibold focus:text-sm focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
+
       {/* 1. Single-Line Dismissible Announcement Bar */}
       <AnnouncementBar />
 
@@ -1447,7 +1455,7 @@ export default function App() {
       />
 
       {/* Main Full-Screen Portfolio Canvas or Dedicated Search-Ready Subpage */}
-      <main className="flex-1 w-full relative z-0 pb-[88px] lg:pb-0">
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full relative z-0 pb-[88px] lg:pb-0 focus:outline-none">
         {activeRouteMeta.pageType === 'home' ? (
           <SectionErrorBoundary sectionName="Executive Portfolio">
             <GravatarProfile

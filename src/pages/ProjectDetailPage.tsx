@@ -46,7 +46,13 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--gold)] hover:bg-[var(--gold-hover)] text-[var(--gold-ink)] text-xs sm:text-sm font-semibold transition-colors"
             >
-              <span>Open Live Platform</span>
+              <span>
+                {project.badge === 'UNAVAILABLE'
+                  ? 'External Link (Currently Unavailable)'
+                  : project.badge === 'IN DEVELOPMENT'
+                  ? 'Preview Project Link (In Development)'
+                  : 'Open Live Platform'}
+              </span>
               <ExternalLink className="w-4 h-4" />
             </a>
 

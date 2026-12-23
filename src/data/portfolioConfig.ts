@@ -407,7 +407,7 @@ export const STARTER_LAB_UPDATES: LabUpdateEntry[] = [
     title: 'Android Utilities & Tested Apps Store Index',
     date: '2026-10-29',
     category: 'Release',
-    status: 'Live',
+    status: 'In progress',
     description:
       'Curated repository of lightweight productivity APK utilities vetted for performance and compatibility.',
     link: 'https://mrmahbubur.github.io/APPS-STORE/',
