@@ -41,7 +41,7 @@ export function sanitizeEmailSubject(value: unknown, maxLength = 200): string {
  */
 export function safeEmailHref(
   url?: string,
-  fallback = 'https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app'
+  fallback = 'https://mrxshahin.ai.studio'
 ): string {
   if (!url || typeof url !== 'string') return fallback;
   const trimmed = url.trim();

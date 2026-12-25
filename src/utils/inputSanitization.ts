@@ -212,7 +212,7 @@ export function sanitizeGmailComposeHref(options: {
  * Resolves the active browser origin cleanly via URL parsing, falling back safely if unavailable.
  */
 export function resolveBrowserOrigin(
-  fallback = 'https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app'
+  fallback = 'https://mrxshahin.ai.studio'
 ): string {
   if (typeof window === 'undefined' || !window.location?.origin) return fallback;
   try {

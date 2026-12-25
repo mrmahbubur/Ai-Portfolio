@@ -26,7 +26,7 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({
       </h2>
 
       <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-        The requested path <code className="text-[var(--gold)]">{requestedPath}</code> does not exist or is restricted. Use the directory below to continue browsing Mahbubur Rahman Shahin&rsquo;s portfolio.
+        The requested path <code className="text-[var(--gold)]">{requestedPath}</code> does not exist or is restricted. Use the directory below to continue browsing M R S&rsquo;s portfolio.
       </p>
 
       <div className="flex flex-wrap gap-2.5 text-xs font-mono pt-1">

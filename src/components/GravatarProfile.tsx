@@ -916,6 +916,9 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                     title={cleanTitle}
                     badge={proj.badge || proj.category}
                     customImage={proj.customThumbnail}
+                    isUnavailable={
+                      proj.badge === 'UNAVAILABLE' || proj.badge === 'IN DEVELOPMENT'
+                    }
                     className="rounded-xl overflow-hidden border border-[var(--line)]"
                   />
 
@@ -1044,7 +1047,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                 <div className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--line)] shadow-[var(--shadow-card)]">
                   <img
                     src="/mrs_profile_avatar.webp"
-                    alt={`${PORTFOLIO_OWNER.fullName} executive portrait`}
+                    alt={`${PORTFOLIO_OWNER.brandName} executive portrait`}
                     width={480}
                     height={600}
                     loading="lazy"
@@ -1060,7 +1063,7 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
               <div className="space-y-4">
                 <span className="eyebrow">Executive profile</span>
                 <h2 className="font-heading font-semibold text-[var(--ink)]">
-                  About {PORTFOLIO_OWNER.fullName}
+                  About {PORTFOLIO_OWNER.brandName}
                 </h2>
                 <div>
                   <button
@@ -1895,10 +1898,10 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                 </div>
                 <div className="min-w-0">
                   <p className="font-heading font-semibold text-base text-[var(--ink)] truncate">
-                    {PORTFOLIO_OWNER.fullName}
+                    {PORTFOLIO_OWNER.brandName}
                   </p>
                   <p className="text-xs font-mono text-[var(--ink-2)] truncate">
-                    {PORTFOLIO_OWNER.brandName} · IT &amp; Web Management
+                    IT Support &amp; Web Management
                   </p>
                 </div>
               </div>
@@ -2165,6 +2168,10 @@ export const GravatarProfile: React.FC<GravatarProfileProps> = ({
                 title={cleanProjectTitle(inspectedProject.title)}
                 badge={inspectedProject.badge || inspectedProject.category}
                 customImage={inspectedProject.customThumbnail}
+                isUnavailable={
+                  inspectedProject.badge === 'UNAVAILABLE' ||
+                  inspectedProject.badge === 'IN DEVELOPMENT'
+                }
                 className="rounded-xl overflow-hidden"
               />
 

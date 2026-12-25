@@ -424,7 +424,7 @@ export function useCvVerificationDownload(
 
         if (onAnnounce) {
           onAnnounce(
-            `Face verification confirmed. Preparing Mahbubur Rahman Shahin's executive CV PDF.`
+            `Face verification confirmed. Preparing M R S's executive CV PDF.`
           );
         }
 

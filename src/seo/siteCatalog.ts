@@ -2,7 +2,7 @@ import { INITIAL_BIO_PROFILE } from '../data/defaultProfile.ts';
 import { SPONSOR_AD_LINKS } from '../data/sponsors.ts';
 import { Project } from '../types.ts';
 
-export const DEFAULT_SITE_ORIGIN = 'https://ais-pre-kvr65sziiqaqoqlwvajinm-369506879239.asia-southeast1.run.app';
+export const DEFAULT_SITE_ORIGIN = 'https://mrxshahin.ai.studio';
 export const OG_IMAGE_PATH = '/og-social-card.png';
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
@@ -431,7 +431,7 @@ export function resolveSiteRoute(rawPath: string, lastUpdatedIso: string = SITE_
       path: '/updates',
       title: trimMetaTitle('Lab: New Inventions & Updates – M R S'),
       description: trimMetaDescription(
-        'Track new software inventions, digital platform releases, workflow tools, and active experiments built by Mahbubur Rahman Shahin (M R S).'
+        'Track new software inventions, digital platform releases, workflow tools, and active experiments built by M R S.'
       ),
       h1: 'Lab: New Inventions & Updates',
       pageType: 'updates',

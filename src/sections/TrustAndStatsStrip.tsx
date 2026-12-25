@@ -33,9 +33,9 @@ export const TrustAndStatsStrip: React.FC<TrustAndStatsStripProps> = ({ settings
 
   const stats = [
     { value: s.yearsExperience, label: 'Experience' },
-    { value: s.tasksCompleted, label: 'Delivered' },
-    { value: s.clientSatisfaction, label: 'Client rating' },
-    { value: s.responseTime, label: 'Response SLA' },
+    { value: s.tasksCompleted, label: 'Portfolio' },
+    { value: s.clientSatisfaction, label: 'Work model' },
+    { value: s.responseTime, label: 'Contact' },
   ];
 
   return (

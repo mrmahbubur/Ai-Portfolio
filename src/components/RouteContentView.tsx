@@ -452,7 +452,7 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
         {routeMeta.pageType === 'platforms' && (
           <article className="space-y-8">
             <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-4xl">
-              Browse all {projectsList.length} live platforms maintained by M R S across IT services, high-definition streaming, software utilities, encrypted collaboration, e-commerce, charity, tech publishing, and AI tools. Select any platform to read its dedicated overview, comparison metadata, and FAQ.
+              Browse all {projectsList.length} digital platforms maintained by M R S across IT services, high-definition streaming, software utilities, encrypted collaboration, e-commerce, charity, tech publishing, and AI tools. Select any platform to read its dedicated overview, comparison metadata, and FAQ.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
@@ -470,6 +470,9 @@ export const RouteContentView: React.FC<RouteContentViewProps> = ({
                         title={proj.title}
                         badge={proj.badge || proj.category}
                         customImage={proj.customThumbnail}
+                        isUnavailable={
+                          proj.badge === 'UNAVAILABLE' || proj.badge === 'IN DEVELOPMENT'
+                        }
                         className="rounded-xl overflow-hidden"
                       />
                       <span className="text-xs font-semibold text-[var(--gold-text)] block">

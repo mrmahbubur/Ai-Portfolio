@@ -90,10 +90,10 @@ export const DownloadCvBar: React.FC<DownloadCvBarProps> = ({
                   </div>
                   <div>
                     <p className="text-base font-heading font-semibold text-[var(--ink)] leading-snug">
-                      {PORTFOLIO_OWNER.fullName}
+                      {PORTFOLIO_OWNER.brandName}
                     </p>
                     <p className="text-xs font-mono text-[var(--ink-2)] mt-1">
-                      {PORTFOLIO_OWNER.brandName} · Executive CV
+                      Executive CV
                     </p>
                   </div>
                   <div aria-hidden="true" className="space-y-2 pt-2">
@@ -126,7 +126,7 @@ export const DownloadCvBar: React.FC<DownloadCvBarProps> = ({
                 </h2>
 
                 <p className="text-base text-[var(--ink-2)] leading-[1.65]">
-                  {PORTFOLIO_OWNER.fullName} ({PORTFOLIO_OWNER.brandName}) — {PORTFOLIO_OWNER.headline}
+                  {PORTFOLIO_OWNER.brandName} — {PORTFOLIO_OWNER.headline}
                 </p>
 
                 {/* Metadata chips */}

@@ -159,7 +159,7 @@ export const LabPage: React.FC<LabPageProps> = ({ updates, loading }) => {
             <span>Lab: New Inventions and Updates</span>
           </div>
           <p className="text-base text-[var(--text-secondary)] leading-[1.65] max-w-prose">
-            Follow new digital inventions, platform releases, workflow updates, and ongoing experiments maintained by Mahbubur Rahman Shahin. Entries published in the last 30 days are marked <strong>Latest</strong>.
+            Follow new digital inventions, platform releases, workflow updates, and ongoing experiments maintained by M R S. Entries published in the last 30 days are marked <strong>Latest</strong>.
           </p>
         </div>
 

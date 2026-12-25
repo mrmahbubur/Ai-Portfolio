@@ -32,7 +32,7 @@ function ensureDataDir() {
 }
 
 /**
- * Builds the real-time shared data package to synchronize with https://camellia-assistant.ai.studio/
+ * Builds the real-time shared data package to synchronize with https://mrmahbubur.github.io/Camellia-Ai/
  */
 export function buildRealtimeAssistantPayload(extraContext?: {
   visitorIp?: string;
@@ -133,7 +133,7 @@ export async function syncUserDataWithRemoteAssistant(context?: {
 }
 
 /**
- * Returns the current live sync status between this site and https://camellia-assistant.ai.studio/
+ * Returns the current live sync status between this site and https://mrmahbubur.github.io/Camellia-Ai/
  */
 export function getAssistantSyncStatus(): {
   targetAssistantUrl: string;

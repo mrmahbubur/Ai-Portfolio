@@ -308,7 +308,7 @@ export function renderStaticBodyMarkup(meta: SiteRouteMetadata): string {
     bodyContent = `
       <article>
         <h1>${escapeAttr(meta.h1)}</h1>
-        <p>Track software inventions, digital platform releases, workflow tools, and active experiments engineered by Mahbubur Rahman Shahin (M R S).</p>
+        <p>Track software inventions, digital platform releases, workflow tools, and active experiments engineered by M R S.</p>
         <p><a href="/">Return to Executive Portfolio</a></p>
       </article>`;
   } else if (meta.pageType === 'data-deletion') {

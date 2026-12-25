@@ -33,7 +33,7 @@ export const DataDeletionPage: React.FC = () => {
         </h2>
 
         <p className="text-base text-[var(--ink-2)] leading-[1.65]">
-          To prevent automated scraping of Mahbubur Rahman Shahin&rsquo;s executive CV credentials, downloads require quick human face verification (via live camera scan or portrait photo). Only your submitted frame is analyzed to confirm a real human visitor and issue a short-lived signed download pass — no social media login is required.
+          To prevent automated scraping of M R S&rsquo;s executive CV credentials, downloads require quick human face verification (via live camera scan or portrait photo). Only your submitted frame is analyzed to confirm a real human visitor and issue a short-lived signed download pass — no social media login is required.
         </p>
 
         <ul className="space-y-2.5 text-sm text-[var(--ink-2)] list-disc pl-5 leading-relaxed">

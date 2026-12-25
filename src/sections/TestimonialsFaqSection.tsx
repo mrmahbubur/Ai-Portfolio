@@ -41,16 +41,16 @@ export const TestimonialsSection: React.FC = () => {
   return (
     <section
       id="testimonials"
-      aria-label="Client Testimonials"
+      aria-label="Work Standards and Service Commitments"
       className="reveal-section section-band w-full bg-[var(--surface-2)] border-b border-[var(--line)]"
     >
       <Container>
         <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
           <div className="flex justify-center">
-            <span className="eyebrow">Client feedback</span>
+            <span className="eyebrow">How work is delivered</span>
           </div>
           <h2 className="font-heading font-semibold text-[var(--ink)]">
-            Verified Client Testimonials
+            Work Standards &amp; Commitments
           </h2>
         </div>
 
@@ -94,13 +94,13 @@ export const TestimonialsSection: React.FC = () => {
           <button
             type="button"
             onClick={() => scrollToSlide(activeIndex - 1)}
-            aria-label="Previous testimonial"
+            aria-label="Previous standard"
             className="min-w-[44px] min-h-[44px] rounded-[12px] bg-[var(--surface)] hover:bg-[var(--bg)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--gold-text)] flex items-center justify-center cursor-pointer transition-colors"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
 
-          <div className="flex items-center gap-2" role="tablist" aria-label="Testimonial slides">
+          <div className="flex items-center gap-2" role="tablist" aria-label="Work standard slides">
             {TESTIMONIALS_LIST.map((item, idx) => {
               const isActive = idx === activeIndex;
               return (
@@ -109,7 +109,7 @@ export const TestimonialsSection: React.FC = () => {
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  aria-label={`View testimonial ${idx + 1}`}
+                  aria-label={`View standard ${idx + 1}`}
                   onClick={() => scrollToSlide(idx)}
                   className="min-w-[32px] min-h-[44px] flex items-center justify-center cursor-pointer"
                 >
@@ -128,7 +128,7 @@ export const TestimonialsSection: React.FC = () => {
           <button
             type="button"
             onClick={() => scrollToSlide(activeIndex + 1)}
-            aria-label="Next testimonial"
+            aria-label="Next standard"
             className="min-w-[44px] min-h-[44px] rounded-[12px] bg-[var(--surface)] hover:bg-[var(--bg)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--gold-text)] flex items-center justify-center cursor-pointer transition-colors"
           >
             <ChevronRight className="w-5 h-5" />

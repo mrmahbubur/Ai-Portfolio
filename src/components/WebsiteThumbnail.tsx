@@ -6,6 +6,7 @@ interface WebsiteThumbnailProps {
   title: string;
   badge?: string;
   customImage?: string;
+  isUnavailable?: boolean;
   className?: string;
 }
 
@@ -14,11 +15,17 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
   title,
   badge,
   customImage,
+  isUnavailable,
   className = '',
 }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [fallbackError, setFallbackError] = useState(false);
+
+  const normalizedBadge = (badge || '').toUpperCase();
+  const skipRemotePreview =
+    Boolean(isUnavailable) ||
+    (!customImage && (normalizedBadge === 'UNAVAILABLE' || normalizedBadge === 'IN DEVELOPMENT'));
 
   const getDomain = (rawUrl: string): string => {
     try {
@@ -38,12 +45,19 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
     url
   )}&screenshot=true&embed=screenshot.url`;
 
+  const hoverLabel =
+    normalizedBadge === 'UNAVAILABLE'
+      ? 'Check Link'
+      : normalizedBadge === 'IN DEVELOPMENT'
+      ? 'Preview Link'
+      : 'Open Website';
+
   return (
     <div
       className={`relative w-full rounded-xl overflow-hidden bg-[#0B1530] group/thumb transition-all duration-200 aspect-[16/9] ${className}`}
     >
       {/* Clean Navy & Gold Executive Brand Fallback Pattern + Subtle Shimmer */}
-      {!imageLoaded && (
+      {(!imageLoaded || skipRemotePreview) && (
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-[#0B1530] flex flex-col items-center justify-center gap-2 px-4 text-center"
@@ -58,7 +72,7 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
           />
           <div
             className={`relative z-10 w-10 h-10 rounded-full bg-[#142042] border border-[#D4AF5A]/50 text-[#D4AF5A] flex items-center justify-center ${
-              fallbackError ? '' : 'animate-pulse'
+              fallbackError || skipRemotePreview ? '' : 'animate-pulse'
             }`}
           >
             <Globe className="w-5 h-5" />
@@ -66,11 +80,16 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
           <span className="relative z-10 text-xs font-mono text-[#D4AF5A] font-medium truncate max-w-[220px]">
             {domain}
           </span>
+          {skipRemotePreview && (
+            <span className="relative z-10 text-[11px] font-mono text-[#F4F1E8]/75 uppercase tracking-wider">
+              {normalizedBadge === 'IN DEVELOPMENT' ? 'Preview in development' : 'Preview unavailable'}
+            </span>
+          )}
         </div>
       )}
 
       {/* Live Website Screenshot */}
-      {!fallbackError && (
+      {!skipRemotePreview && !fallbackError && (
         <img
           src={imageError ? fallbackScreenshotUrl : primaryScreenshotUrl}
           alt={`${title} website preview`}
@@ -101,7 +120,7 @@ export const WebsiteThumbnail: React.FC<WebsiteThumbnailProps> = ({
       {/* Center Hover Action */}
       <div className="absolute inset-0 bg-[#070D1F]/55 backdrop-blur-[2px] opacity-0 group-hover/thumb:opacity-100 transition-opacity duration-200 flex items-center justify-center z-20 pointer-events-none">
         <div className="px-4 py-2 rounded-[10px] bg-[#D4AF5A] text-[#0B1530] font-semibold text-xs flex items-center gap-2 shadow-lg">
-          <span>Open Website</span>
+          <span>{hoverLabel}</span>
           <ExternalLink className="w-3.5 h-3.5" />
         </div>
       </div>

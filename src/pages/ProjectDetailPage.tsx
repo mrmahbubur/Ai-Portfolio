@@ -24,6 +24,9 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({
             title={project.title}
             badge={project.badge || project.category}
             customImage={project.customThumbnail}
+            isUnavailable={
+              project.badge === 'UNAVAILABLE' || project.badge === 'IN DEVELOPMENT'
+            }
             className="rounded-2xl overflow-hidden border border-[var(--border)] shadow-[var(--shadow-panel)]"
           />
         </div>

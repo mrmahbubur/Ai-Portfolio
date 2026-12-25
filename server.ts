@@ -5457,7 +5457,7 @@ app.post("/api/sponsors/click", (req, res) => {
 
 // =========================================================================
 // CAMELLIA ASSISTANT INTERNAL CROSS-SYNC & REALTIME DATA SHARING
-// (Connects internally to https://camellia-assistant.ai.studio/)
+// (Connects internally to https://mrmahbubur.github.io/Camellia-Ai/)
 // =========================================================================
 
 app.get(["/api/assistant/cross-sync-status", "/api/assistant/status"], (req, res) => {
@@ -5489,7 +5489,7 @@ app.post(["/api/assistant/cross-sync", "/api/assistant/sync-now"], async (req, r
   }
 });
 
-// Full Shared State API for https://camellia-assistant.ai.studio/ (CORS allowlisted by strictApiCorsMiddleware)
+// Full Shared State API for https://mrmahbubur.github.io/Camellia-Ai/ (CORS allowlisted by strictApiCorsMiddleware)
 app.get(["/api/assistant/shared-data", "/api/assistant/shared-state"], (req, res) => {
   try {
     const cachedProfile = latestGravatarCache?.profile;

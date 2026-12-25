@@ -82,8 +82,8 @@ export const PORTFOLIO_OWNER = {
   headline: 'IT Support & Remote Administrative Professional',
   subheadline:
     'Dependable technical troubleshooting, structured Microsoft 365 document workflows, and live web operations across global time zones.',
-  location: 'Sylhet, Bangladesh',
-  timezone: 'GMT+6 (Async Global Delivery)',
+  location: 'Global / Remote',
+  timezone: 'Async Global Delivery',
   languagesSummary: 'English, Bengali, Hindi, Urdu',
   email: 'mr216873@gmail.com',
   phone: '+8809611056361',
@@ -104,39 +104,42 @@ export const FEATURE_FLAGS = {
 } as const;
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
-  yearsExperience: '6+ Years',
-  tasksCompleted: '1,200+',
-  clientSatisfaction: '99%',
-  responseTime: '< 2 Hours',
-  availabilityText: 'Available for remote IT support, M365 operations & web administration',
-  cvFilePath: 'cv/Mahbubur-Rahman-Shahin-CV.pdf',
-  cvFileName: 'Mahbubur-Rahman-Shahin-CV.pdf',
+  yearsExperience: 'Since 2018',
+  tasksCompleted: '7 Live Hubs',
+  clientSatisfaction: 'Remote & Async',
+  responseTime: 'Email & Calendly',
+  availabilityText: 'Open for remote IT support, M365 documentation & web management',
+  cvFilePath: 'cv/MRS-CV.pdf',
+  cvFileName: 'MRS-CV.pdf',
   cvFileSize: '420 KB',
   cvLastUpdated: 'December 2026',
-  updatedAt: '2026-12-17T00:00:00.000Z',
+  updatedAt: '2026-12-24T00:00:00.000Z',
 };
 
 export const TRUST_STRIP_ITEMS: TrustBadgeItem[] = [
   {
-    platform: 'Upwork & Remote Desk',
-    metric: '5.0 / 5 Client Track',
-    detail: 'Windows, M365 & documentation support',
+    platform: 'WordPress & Tech Blog',
+    metric: 'mrxshahin.blogspot.com',
+    detail: 'Troubleshooting guides & solutions since 2018',
+    href: 'https://mrxshahin.blogspot.com/',
   },
   {
-    platform: 'Fiverr Freelance',
-    metric: '4.9 / 5 Average Rating',
-    detail: 'Structured formatting & QA delivery',
+    platform: 'X (Twitter)',
+    metric: '@Mrshahinx',
+    detail: 'Public updates & tech profile',
+    href: 'https://x.com/Mrshahinx',
   },
   {
-    platform: 'LinkedIn Verified',
+    platform: 'LinkedIn Profile',
     metric: '/in/mrmahbubur',
-    detail: '6+ years continuous digital operations',
+    detail: 'Professional profile & network',
     href: 'https://www.linkedin.com/in/mrmahbubur',
   },
   {
-    platform: 'Daily Tool Stack',
-    metric: 'M365 · Workspace · WordPress',
-    detail: 'Windows 11, Android, ChromeOS & Cloud CMS',
+    platform: 'Bluesky',
+    metric: '@mrxshahin.bsky.social',
+    detail: 'Verified social identity',
+    href: 'https://bsky.app/profile/mrxshahin.bsky.social',
   },
 ];
 
@@ -238,65 +241,65 @@ export const EXPERIENCE_TIMELINE: TimelineMilestone[] = [
   {
     period: '2023 — Present',
     role: 'Independent IT Support Specialist & Multi-Platform Web Manager',
-    organization: 'M R S Digital Operations · Remote (Sylhet -> Worldwide)',
+    organization: 'M R S Digital Operations · Global Remote',
     summary:
-      'Directing technical operations across live web directories, IPTV streaming portals, digital storefront curation, and remote client IT support.',
+      'Managing live web directories, streaming portals, storefront curation, and remote IT troubleshooting workflows.',
     highlights: [
-      'Managed multi-portal architecture spanning GitHub Pages, WordPress, Blogger, and Firebase.',
-      'Delivered fast Windows/M365 troubleshooting and structured SOP documentation for global clients.',
+      'Maintained web portals spanning GitHub Pages, WordPress, Blogger, and Firebase.',
+      'Delivered Windows/M365 troubleshooting checklists and structured SOP documentation.',
     ],
   },
   {
     period: '2020 — 2023',
     role: 'Remote Administrative Specialist & Technical Documentation Writer',
-    organization: 'Global Remote Clients · Async Operations',
+    organization: 'Independent Remote Work · Async Delivery',
     summary:
-      'Provided end-to-end administrative workflow support, spreadsheet reconciliation, inbox triage, and reproducible how-to tutorials.',
+      'Provided administrative workflow support, spreadsheet organization, inbox triage, and reproducible how-to tutorials.',
     highlights: [
-      'Maintained 99% accuracy across client document pipelines, application filings, and monthly reporting.',
-      'Authored foundational Windows, network diagnostics, and office productivity guides on M R S Tech Blog.',
+      'Organized client document pipelines, application filings, and recurring reporting templates.',
+      'Authored Windows, network diagnostics, and office productivity guides on M R S Tech Blog.',
     ],
   },
   {
     period: '2018 — 2020',
     role: 'IT Operations & Computer Applications Foundation',
-    organization: 'Certified 360-Hour Computer Operations · Sylhet',
+    organization: '360-Hour Computer Applications Course',
     summary:
       'Completed intensive 360-hour hands-on computer application training while launching early troubleshooting guides and software directories.',
     highlights: [
       'Built strong command of Microsoft Office suites, OS maintenance, and structured digital literacy.',
-      'Established early web portals and humanitarian community initiatives online.',
+      'Established early web portals and community documentation projects online.',
     ],
   },
 ];
 
 export const TESTIMONIALS_LIST: TestimonialItem[] = [
   {
-    id: 'test-1',
+    id: 'std-1',
     quote:
-      'Shahin diagnosed a persistent Windows DNS and browser profile slowdown in under an hour and left us a crisp written checklist so our team never hits the snag again.',
-    author: 'Operations Lead, Distributed Agency',
-    role: 'Remote IT Support Client',
-    engagement: 'Windows & Network Diagnostics',
-    rating: '5.0 / 5',
+      'Every troubleshooting session focuses on isolating the root cause first and leaving clear written steps you can reuse anytime.',
+    author: 'Clear Documentation',
+    role: 'IT Support & Technical Writing',
+    engagement: 'Step-by-Step Handoff',
+    rating: 'Standard 01',
   },
   {
-    id: 'test-2',
+    id: 'std-2',
     quote:
-      'Our messy multi-tab Excel tracking sheets and client Word proposals came back normalized, spotless, and exported cleanly ahead of our deadline.',
-    author: 'Founder, Consulting Practice',
-    role: 'M365 Documentation Client',
-    engagement: 'Document & Workbook Overhaul',
-    rating: '5.0 / 5',
+      'Scope, deliverables, timelines, and pricing are confirmed upfront by email before any work begins — no surprise fees or vague promises.',
+    author: 'Transparent Scope',
+    role: 'Remote Administration & Web Ops',
+    engagement: 'Upfront Agreement',
+    rating: 'Standard 02',
   },
   {
-    id: 'test-3',
+    id: 'std-3',
     quote:
-      'Consistent weekly WordPress updates, clean SEO titles, zero broken links, and proactive communication across our time zone gap.',
-    author: 'Digital Publisher',
-    role: 'Web Management Client',
-    engagement: 'Ongoing CMS & Web QA',
-    rating: '5.0 / 5',
+      'Public pages minimize personal data exposure, credentials stay strictly private, and optional contact or CV verification records can be removed on request.',
+    author: 'Privacy-First Delivery',
+    role: 'Security & Data Hygiene',
+    engagement: 'Responsible Handling',
+    rating: 'Standard 03',
   },
 ];
 
@@ -304,7 +307,7 @@ export const GENERAL_FAQS: GeneralFaqItem[] = [
   {
     question: 'What hours and time zones does M R S work in?',
     answer:
-      'Based in Sylhet, Bangladesh (GMT+6) with flexible overlap for UK/EU mornings and US/Asia schedules. Most remote support requests receive a clear response in under two hours.',
+      'Work is delivered remotely across global time zones with asynchronous email follow-ups and flexible scheduling overlap via Calendly.',
   },
   {
     question: 'Do I need a complex contract to book remote help?',
